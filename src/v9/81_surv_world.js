@@ -279,13 +279,11 @@ function svChunksFrame(){ if(CUR!=='surv'||!SV.gen) return; const n=SV.CK, pu=Ma
 v9On('frame',()=>{ try{ svChunksFrame(); }catch(e){ console.warn('[Bunker] sobrevivência: pedaços',e); } });
 
 /* ---------------- entrar / sair (etapa 1: pelo console) ---------------- */
-function svStart(){ for(const z of zombies.slice()) removeZombie(z); G.toSpawn=0; G.round=1; setMap('surv'); G.rooms=new Set(['SO']);
+function svStart(){ for(const z of zombies.slice()) removeZombie(z); G.toSpawn=0; G.round=1; G.rooms=new Set(['SO']);
   const [x,z]=MAPS.surv.start; P.pos.set(x,0,z); P.y=0; P.vy=0; P.yaw=0; try{ resetMotion(); }catch(e){} flowDirty=true; svChunksFrame();
-  banner('SOBREVIVÊNCIA','Cidade nº '+(SV.seed%100000)+' · etapa 1: explore a cidade','gold'); }
-function svEnter(newCity){ if(NET.mode){ cprint('Sobrevivência por enquanto é só no solo (o cooperativo vem depois).','err'); return; }
-  if(newCity||!SV.gen) svGen((Date.now()^0x5bd1e995)>>>0);
-  try{ closeConsole(); }catch(e){} setMap('surv'); (typeof MLD!=='undefined'&&MLD.sg?MLD.sg:startGame)();   // pula a tela de carregamento (ela não conhece este mapa)
-  const t0=Date.now(); const iv=setInterval(()=>{ if(G.state==='playing'&&CUR==='surv'){ clearInterval(iv); try{ svStart(); }catch(e){ console.warn('[Bunker] sobrevivência',e); } } else if(Date.now()-t0>20000) clearInterval(iv); },150); }
+  try{ svBegin(); }catch(e){ console.warn('[Bunker] sobrevivência: início',e); } }
+function svEnter(newCity){ if(NET.mode){ try{ toast('A Sobrevivência por enquanto é só no solo (o cooperativo vem depois).',{bad:true}); }catch(e){} return; }
+  if(newCity) SV.gen=false; try{ closeConsole(); }catch(e){} setMap('surv'); startGame(); }   // o startGame da sobrevivência (82_surv_mode) cuida do resto
 CMDS.sobrevivencia={d:'sobrevivencia [nova] · entra na cidade do modo Sobrevivência (etapa 1: explorar) · "nova" sorteia outra cidade',f:a=>{ svEnter(a[0]==='nova'); }};
 CMDS.sv_ir={cheat:1,d:'sv_ir <delegacia|bombeiros|hospital|mercado|farmacia|armas|igreja|escola|posto|oficina|comando|arsenal|casa> · vai até o local na cidade',f:a=>{
   if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro (comando sobrevivencia).','err'); return; } const t=String(a[0]||'').toLowerCase();

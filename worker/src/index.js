@@ -6,7 +6,7 @@ let STORE = null;
 const MAX_PAYLOAD = 16 * 1024;
 /* Única conta com acesso aos comandos de administrador (comparado em minúsculas). */
 // contas com comandos de dev (sempre em minúsculas: o login compara sem diferenciar maiúsculas)
-const ADMIN_KEYS = new Set(['dev_draxx', 'n3kkrotm']);
+const ADMIN_KEYS = new Set(['dev_draxx', 'n3kkrotm', 'overcorefc']);
 /* Saldo de drax/rubi é entregue por "presentes": o servidor guarda até o cliente confirmar (giftAck).
    Códigos de resgate valem uma vez. Tudo é salvo no storage do Durable Object. */
 const gifts = new Map();  // conta (minúsculas) -> [{ id, drax, rubi, from }]

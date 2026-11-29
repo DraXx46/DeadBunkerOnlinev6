@@ -19,7 +19,7 @@ function giftPut(k, g) {
 const rooms = new Map();
 const clients = new Map();
 const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const MAPS = new Set(['bunker', 'hosp', 'farm', 'x1', 'tz']);
+const MAPS = new Set(['bunker', 'hosp', 'farm', 'x1', 'tz', 'city', 'fun']);   // mapas aceitos ao criar sala (outro nome vira 'bunker')
 const DIFFICULTIES = new Set(['normal', 'hard', 'nightmare']);
 
 /* ---- contas, amigos e grupo ----

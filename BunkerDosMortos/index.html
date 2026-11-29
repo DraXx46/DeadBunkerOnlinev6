@@ -18146,7 +18146,7 @@ function funBuildX1Portal(root){ const g=G3(FX(42.5),0,FZ(31),-Math.PI/2); const
   const pts=new Float32Array(90*3); for(let i=0;i<90;i++){ pts[i*3]=rand(-2.3,2.3); pts[i*3+1]=rand(0,5); pts[i*3+2]=rand(-0.6,0.6); } const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pts,3));
   const emb=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffa04a,size:0.08,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); g.add(emb);
   root.add(g); FUN.x1p={g,d1,d2,ring,halo,glyph,emb}; const L=lightTake(0xff5a1a,2.4,16,1.3); if(L){ L.position.set(FX(42.5)-1.5,H,FZ(31)); FUN.x1p.L=L; }
-  funItem('x1',FX(42.5)-2.2,FZ(31),2.2,'ARENA X1 · 1 contra 1 (online, 2 jogadores)',funX1); }
+  funItem('x1',FX(42.5)-2.2,FZ(31),2.2,'ARENA X1 · 1 contra 1 (com um amigo ou contra o Bot)',funX1); }
 
 /* ======================== QUADRO A QUADRO ======================== */
 const FHINT=v9El('div','v9poolhint',''); FHINT.hidden=true; document.body.appendChild(FHINT);
@@ -18309,9 +18309,15 @@ function funFireworks(){ if(FUN.fwT>0) return; FUN.fwT=6; for(let i=0;i<7;i++) s
 v9On('always',dt=>{ if(FUN.fwT>0) FUN.fwT-=dt; });
 
 /* ---- arena X1 ---- */
-function funX1(){ if(NET.mode!=='host'){ banner('ARENA X1',NET.mode==='client'?'O anfitrião da sala abre a arena':'Crie uma sala online com um amigo para jogar o X1','red'); return; }
-  const n=Array.from(NET.players.values()).filter(rp=>rp.has).length+1; if(n!==2){ banner('ARENA X1','Precisa de exatamente 2 jogadores na sala','red'); return; }
-  X1.fromFun=true; NET.gen++; netRequest('backToLobby').catch(()=>{}); enterRoomLobby('x1'); }
+// portal do X1: com um amigo na sala vai os dois; sozinho também vai (o Bot ocupa a vaga quando a partida começar).
+// jogando o 4FUN sem sala online, o portal cria uma sala do X1 na hora.
+function funX1(){ if(NET.mode==='client'){ banner('ARENA X1','O anfitrião da sala abre a arena','red'); return; }
+  if(NET.mode!=='host'){ if(!NET.connected){ banner('ARENA X1','Servidor online indisponível agora · tente de novo daqui a pouco','red'); return; }
+    $('#room-map').value='x1'; $('#room-cap').value='2'; banner('ARENA X1','Criando a sala · sem amigo, o Bot ocupa a vaga','gold');
+    hostGame().then(()=>{ if(NET.mode==='host') X1.fromFun=true; }).catch(()=>{}); return; }
+  const n=Array.from(NET.players.values()).filter(rp=>rp.has).length+1; if(n>2){ banner('ARENA X1','A arena é 1 contra 1 · precisa ter no máximo 2 jogadores na sala','red'); return; }
+  X1.fromFun=true; NET.gen++; netRequest('backToLobby').catch(()=>{}); enterRoomLobby('x1');
+  if(n===1) setTimeout(()=>{ try{ banner('ARENA X1','Sem amigo na sala · aperte Começar e o Bot ocupa a vaga','gold'); }catch(e){} },400); }
 { const _xf=x1Finish; x1Finish=function(){ const back=X1.fromFun; const r=_xf.apply(this,arguments); if(back&&NET.mode==='host'){ X1.fromFun=false; setTimeout(()=>{ try{ NET.gen++; netRequest('backToLobby').catch(()=>{}); enterRoomLobby('fun'); }catch(e){} },300); } return r; }; }
 
 /* ---- cabine do bicho ---- */

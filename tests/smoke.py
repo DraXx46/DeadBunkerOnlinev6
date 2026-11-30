@@ -31,9 +31,9 @@ async def main():
         await D("svEnter(true)"); await pg.wait_for_timeout(16000); await D("G.state='playing'")
         await pg.wait_for_timeout(4000)
         sv=await D("CUR+'|'+SVC.list.length+'|'+SVB.items.length+'|'+(SVN.fome<100)+'|'+Math.round(P.hp)+'/'+P.maxHp")
-        rv=await D("const c=SVC.list.find(q=>q.type==='arsenal_pol')||SVC.list[0]; c.items=null; c.seen=false; svcSearch(c); if(!SVI.open) svInvOpen(c); svTakeAll(); const o=SVI.open; svInvClose(true); o+'|'+SVB.items.length")
+        rv=await D("const c=SVC.list.find(q=>q.type==='arsenal_pol')||SVC.list[0]; c.items=null; c.seen=false; svcSearch(c); if(!SVI.open) svInvOpen(c); svTakeAll(); const o=SVI.open; svInvClose(true); SVW.wounds.push('arr'); svCloseWound(1); o+'|'+SVB.items.length+'|'+SVW.wounds.length")
         hk=await D('JSON.stringify(Object.keys(V9.hooks).map(k=>k+":"+V9.hooks[k].filter(f=>f._err).length).filter(s=>!s.endsWith(":0")))')
-        p_=sv.split('|'); ok=p_[0]=='surv' and int(p_[1])>100 and int(p_[2])>=4 and p_[3]=='true' and rv.startswith('true|') and hk=='[]'
+        p_=sv.split('|'); ok=p_[0]=='surv' and int(p_[1])>100 and int(p_[2])>=4 and p_[3]=='true' and rv.startswith('true|') and rv.endswith('|0') and hk=='[]'
         print(f'surv     móveis={p_[1]} mochila={p_[2]} vida={p_[4]} painel={rv} hooks={hk} {"OK" if ok else "FALHOU"}')
         if not ok: fails.append('surv')
         await D("CMDS.map.f(['bunker'])"); await pg.wait_for_timeout(6000)

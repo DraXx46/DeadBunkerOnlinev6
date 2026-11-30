@@ -31,5 +31,5 @@ v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVN.el) svNeedHud(); return; } if(G.stat
   // fraco: a mira treme um pouco
   const weak=(SVN.fome<25?1:0)+(SVN.sede<25?1:0); if(weak&&!P.ads){ const a=G.t*1.7; P.yaw+=Math.sin(a)*0.00025*weak; P.pitch+=Math.cos(a*1.3)*0.0002*weak; }
   SVN.hudT=(SVN.hudT||0)-dt; if(SVN.hudT<=0){ SVN.hudT=0.5; svNeedHud(); } });
-v9On('always',()=>{ if(SVN.el&&CUR!=='surv'&&SVN.el.style.display!=='none') SVN.el.style.display='none'; });
+v9On('always',()=>{ const on=CUR==='surv'&&(G.state==='playing'||G.state==='paused'); if(SVN.el&&!on&&SVN.el.style.display!=='none') SVN.el.style.display='none'; });
 CMDS.sv_fome={cheat:1,d:'sv_fome <fome> [sede] · define a fome e a sede (0 a 100)',f:a=>{ if(a[0]!=null) SVN.fome=clamp(+a[0]||0,0,100); if(a[1]!=null) SVN.sede=clamp(+a[1]||0,0,100); svNeedHud(); cprint(`fome ${SVN.fome.toFixed(0)} · sede ${SVN.sede.toFixed(0)}`); }};

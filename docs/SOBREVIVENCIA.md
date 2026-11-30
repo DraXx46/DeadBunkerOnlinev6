@@ -11,13 +11,15 @@ morte permanente. Tudo vive em módulos próprios em `src/v9/` e só liga quando
 | `82_surv_mode.js` | Cartão no menu, só o Sargento (volta o personagem de antes ao sair), morte permanente, ~740 zumbis "dormindo" e só 34 de verdade perto, visão/audição, mapa com névoa (M) |
 | `84_surv_loot.js` | Móveis para revistar em cada prédio, mochila com peso, munição contada por calibre, armas achadas, curativos, montes no chão, painel de inventário (I), limpeza do HUD do modo rodadas |
 | `85_surv_needs.js` | Fome e sede, regeneração lenta só quando bem alimentado |
+| `86_surv_wounds.js` | Ferimentos (arranhão, mordida) que sangram, infecção pela mordida, antibiótico, armas brancas com desgaste, ataque furtivo |
 
 ## Etapas
 
 - [x] **1 · Mundo e cidade** (81)
 - [x] **2 · O modo** (82): menu, Sargento, zumbis vagando, morte permanente, mapa
 - [x] **3 · Saque e necessidades** (84, 85)
-- [ ] **4 · Ferimentos e combate corpo a corpo**: sangramento ao levar mordida/arranhão (bandagem estanca), infecção rara, armas brancas achadas (taco, machado, pé de cabra) que gastam com o uso, barulho do tiro chamando hordas maiores
+- [x] **4 · Ferimentos e armas brancas** (86)
+- [ ] **4b · Pendências da 4**: modelo 3D de cada arma branca na mão (hoje aparece a faca), barulho do tiro chamando hordas maiores
 - [ ] **5 · Dia e noite + cansaço**: ciclo de dia (noite mais escura e perigosa, zumbis mais rápidos), cansaço e dormir em camas (só com a porta trancada), relógio e dias sobrevividos
 - [ ] **6 · Salvar a campanha**: cidade (semente), móveis revistados, mochila, posição, fome/sede, dia (o 82 já zera `PROG.run`; o salvamento entra aqui)
 - [ ] **7 · Base e construção**: tábuas nas janelas e portas, barricadas, guardar coisas num baú da base
@@ -52,7 +54,23 @@ Fome e sede zeradas tiram vida até matar.
 
 **Limpeza.** Na cidade: sem escolha de cartas, sem painel "Ordem de operação", sem pontos/drax/rodada na tela (`body.svmode`).
 
+## Etapa 4 em detalhe
+
+**Ferimentos.** Cada golpe de zumbi (`hurtPlayer` com zumbi) tem 22% de virar arranhão (sangra 0,35/s) e 8% de virar mordida
+(sangra 0,8/s; 30% de chance de infectar). Ferimentos somam. Bandagem fecha um (a mordida primeiro), kit fecha todos.
+
+**Infecção.** Sobe de 0 a 100 em ~14 min. Aos 15 aparece febre (aviso e "INFECTADO" no HUD), depois a tela embaça e esverdeia,
+a sede cai mais rápido e, a partir de 60, o teto da vida diminui. Em 100, morre. Antibiótico (hospital, farmácia, raro no exército) cura.
+
+**Armas brancas (`SVMEL`).** Taco, pé de cabra, facão e machado de incêndio. Empunhar no painel põe a arma no lugar da faca (F/V);
+o dano da faca é multiplicado e o alcance aumenta (`knifeDamage`/`knifeStrike`). Cada golpe acertado gasta 1 (golpe pesado gasta 2);
+quebrou, volta a faca. O nome e o desgaste aparecem no HUD da arma.
+
+**Ataque furtivo.** Golpe corpo a corpo num zumbi que ainda está vagando (não viu o jogador) dá dano triplo.
+
+**Tela de morte.** Mostra a causa: sangrando, da infecção, de fome ou de sede.
+
 ## Console
 
 `sobrevivencia [nova]`, `sv_mapa`, `sv_zumbis`, `sv_mochila` · com `sv_cheats 1`: `sv_ir <local>`, `sv_revelar`,
-`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`.
+`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`.

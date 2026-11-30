@@ -298,7 +298,7 @@ try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyI','Mo
 v9Css(`body.svmode #mission,body.svmode #pts,body.svmode #dx,body.svmode #roundc,body.svmode #cardhud,body.svmode #threat{display:none!important}`);
 { const oc=offerCards; offerCards=function(){ if(CUR==='surv') return; return oc.apply(this,arguments); }; }
 v9On('always',()=>{ const on=CUR==='surv'&&(G.state==='playing'||G.state==='paused'); if(document.body.classList.contains('svmode')!==on) document.body.classList.toggle('svmode',on);
-  if(on){ const h=document.getElementById('svhint'); if(h&&!h._sv){ h._sv=1; h.textContent='M · mapa   I · mochila'; } } });
+  const h=document.getElementById('svhint'); if(h){ if(on&&!h._sv){ h._sv=1; h.textContent='M · mapa   I · mochila'; } if(!on&&h.style.display!=='none') h.style.display='none'; } });   // a dica não fica por cima da tela de morte
 
 /* ---------------- console ---------------- */
 CMDS.sv_item={cheat:1,d:'sv_item <id> [qtd] · põe um item na mochila (ids: '+Object.keys(SVIT).join(', ')+', m:p9 m:c12…, w:<arma>)',f:a=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } const id=String(a[0]||''), q=Math.max(1,parseInt(a[1])||1);

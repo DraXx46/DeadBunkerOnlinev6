@@ -11,8 +11,10 @@
    · caminho dos zumbis com raio limitado (a grade é enorme).
    Grade: '.' chão livre · '#' parede/árvore · 'W' janela (bala passa no meio) · 'k' cerca/bomba (bala passa por cima) · 'c' carro. */
 const SV={in:false,OX:56,CW:384,CH:384,CK:32,R:2,seed:0,gen:false,save:null,bld:[],chunks:new Map(),GK:null,SK:null,BI:null,rx:[],rz:[],isRX:null,isRZ:null,spawn:null,specials:{}};
-const SVG={grass:0,road:1,side:2,floor:3,conc:4,dirt:5,forest:6,park:7};
-const SVS={none:0,wall:1,win:2,fence:3,tree:4,car:5,pump:6};
+const SVG={grass:0,road:1,side:2,floor:3,conc:4,dirt:5,forest:6,park:7,water:8};
+// a cidade é sempre a mesma (desenhada por esta semente); o que muda a cada campanha é o ponto de partida, o que tem nos móveis e os zumbis
+const SV_MAP_SEED=0x0D8B2611;
+const SVS={none:0,wall:1,win:2,fence:3,tree:4,car:5,pump:6,water:7};
 const SVT={   // tipos de prédio: nome na placa, cor da parede, cor do chão, cor do telhado
   casa:{n:'',w:[0xd8cdb4,0xa8bcb0,0xe0d2b8,0xc2a898,0xd8b890,0x9cb0c4,0xe8e2d4,0xc8a87a],f:'#6b4f36',r:0x5a3a2c},
   loja:{n:'',w:[0x8c7a6a,0x9a8f84,0x7d6f62],f:'#7d7a72',r:0x3a3634},
@@ -51,11 +53,15 @@ function svGen(seed){
       const step=big?60:ri(28,38); if(p+w+step+6>hi){ break; } p+=w+step; i++; }
     const last=L[L.length-1]; if(hi-(last.p+last.w)>8) L.push({p:hi-5,w:5}); return L; };
   const rx=lines(M,W-M,false,true), rz=lines(M,H-M,true,false);
+  // ---- rio: troca uma rua leste-oeste da metade sul por um rio de 10 células (20 m) que atravessa o mapa de ponta a ponta
+  { let j=-1; for(let i=Math.max(3,Math.floor(rz.length*0.6));i<rz.length-2;i++){ if(rz[i+1].p-rz[i].p>=26){ j=i; break; } }
+    if(j>=0){ const r=rz[j]; r.river=true; r.p=r.p-3; r.w=10; } }
   const isRX=new Uint8Array(W), isRZ=new Uint8Array(H);
   for(const r of rx){ for(let u=r.p;u<r.p+r.w;u++) if(u>=0&&u<W) isRX[u]=1; setG(r.p,M,r.p+r.w-1,H-1-M,SVG.road); }
-  for(const r of rz){ for(let v=r.p;v<r.p+r.w;v++) if(v>=0&&v<H) isRZ[v]=1; setG(M,r.p,W-1-M,r.p+r.w-1,SVG.road); }
+  for(const r of rz){ if(r.river) continue; for(let v=r.p;v<r.p+r.w;v++) if(v>=0&&v<H) isRZ[v]=1; setG(M,r.p,W-1-M,r.p+r.w-1,SVG.road); }
+  for(const r of rz) if(r.river) for(let v=r.p;v<r.p+r.w;v++) for(let u=0;u<W;u++){ if(isRX[u]&&u>=M&&u<W-M) continue; GK[id(u,v)]=SVG.water; SK[id(u,v)]=SVS.water; }   // ponte onde as ruas cruzam
   // saídas de terra pela mata (duas, em lados opostos)
-  { const a=rz[Math.floor(rz.length/2)], b=rx[Math.floor(rx.length/2)]; setG(0,a.p+1,M-1,a.p+a.w-2,SVG.dirt); setG(b.p+1,H-M,b.p+b.w-2,H-1,SVG.dirt); }
+  { const rzs=rz.filter(r=>!r.river), a=rzs[Math.floor(rzs.length/2)], b=rx[Math.floor(rx.length/2)]; setG(0,a.p+1,M-1,a.p+a.w-2,SVG.dirt); setG(b.p+1,H-M,b.p+b.w-2,H-1,SVG.dirt); }
   // ---- quarteirões
   const blocks=[];
   for(let i=0;i+1<rx.length;i++) for(let j=0;j+1<rz.length;j++){
@@ -157,25 +163,30 @@ function svGen(seed){
   // ---- carros parados nas ruas (perto da guia, fora dos cruzamentos)
   const car=(u,v,du,dv)=>{ const a=id(u,v), b=id(u+du,v+dv); if(!inC(u+du,v+dv)) return; if(GK[a]!==SVG.road||GK[b]!==SVG.road||SK[a]||SK[b]) return; SK[a]=SK[b]=SVS.car; WD[a]=WD[b]=du?1:2; };
   for(const r of rx) for(let v=M;v<H-M-1;v+=ri(5,11)){ if(isRZ[v]||isRZ[v+1]) continue; if(R()<0.35) car(R()<0.5?r.p:r.p+r.w-1,v,0,1); }
-  for(const r of rz) for(let u=M;u<W-M-1;u+=ri(5,11)){ if(isRX[u]||isRX[u+1]) continue; if(R()<0.35) car(u,R()<0.5?r.p:r.p+r.w-1,1,0); }
+  for(const r of rz) if(!r.river) for(let u=M;u<W-M-1;u+=ri(5,11)){ if(isRX[u]||isRX[u+1]) continue; if(R()<0.35) car(u,R()<0.5?r.p:r.p+r.w-1,1,0); }
   // ---- mata
   for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=id(u,v); if(GK[k]===SVG.forest&&!SK[k]&&R()<0.11) SK[k]=SVS.tree; }
+  // ---- andares: o centro tem prédios altos (só a casca sobe; por dentro continua um andar com forro)
+  for(const b of bld){ const dd=Math.max(Math.abs((b.x0+b.x1)/2-W/2),Math.abs((b.z0+b.z1)/2-H/2))/(W/2); const t=b.type; let f=1;
+    if(t==='escritorio') f=dd<0.18?ri(5,9):dd<0.32?ri(3,5):ri(2,3); else if(t==='loja'||t==='bar') f=dd<0.22?ri(2,4):R()<0.4?2:1;
+    else if(t==='hospital') f=5; else if(t==='delegacia'||t==='escola'||t==='bombeiros'||t==='comando') f=2; else if(t==='farmacia'||t==='armas') f=dd<0.25?2:1; b.floors=f; }
   // ---- onde o jogador nasce: dentro de uma casa a meio caminho entre o centro e a borda
-  const casas=bld.filter(b=>b.type==='casa'); casas.sort((a,b)=>Math.abs(Math.hypot((a.x0+a.x1)/2-W/2,(a.z0+a.z1)/2-H/2)-W*0.3)-Math.abs(Math.hypot((b.x0+b.x1)/2-W/2,(b.z0+b.z1)/2-H/2)-W*0.3));
-  const home=casas[Math.floor(R()*Math.min(6,casas.length))]||bld[0];
-  SV.spawn={u:Math.floor((home.x0+home.x1)/2)+0.5, v:Math.floor((home.z0+home.z1)/2)+0.5, home};
-  // garante que o centro da casa está livre (pode cair numa divisória)
-  for(const [du,dv] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){ const k=id(Math.floor(SV.spawn.u)+du,Math.floor(SV.spawn.v)+dv); if(!SK[k]){ SV.spawn.u=Math.floor(SV.spawn.u)+du+0.5; SV.spawn.v=Math.floor(SV.spawn.v)+dv+0.5; break; } }
   Object.assign(SV,{seed,gen:true,GK,SK,BI,WD,bld,rx,rz,isRX,isRZ}); SV.chunks.forEach(c=>{ try{ MAPG.surv.remove(c.g); svDispose(c.g); }catch(e){} }); SV.chunks.clear();
+  svPickSpawn(svRng(seed^0x51ed)); return SV; }
+// ponto de partida: uma casa qualquer entre o centro e a borda (sorteada a cada campanha; a cidade é a mesma)
+function svPickSpawn(R){ R=R||Math.random; const W=SV.CW, H=SV.CH, id=(u,v)=>v*W+u;
+  const casas=SV.bld.filter(b=>{ if(b.type!=='casa') return false; const r=Math.hypot((b.x0+b.x1)/2-W/2,(b.z0+b.z1)/2-H/2)/(W/2); return r>0.25&&r<0.8; });
+  const home=casas[Math.floor(R()*casas.length)]||SV.bld[0];
+  SV.spawn={u:Math.floor((home.x0+home.x1)/2)+0.5, v:Math.floor((home.z0+home.z1)/2)+0.5, home};
+  for(const [du,dv] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){ const k=id(Math.floor(SV.spawn.u)+du,Math.floor(SV.spawn.v)+dv); if(!SV.SK[k]){ SV.spawn.u=Math.floor(SV.spawn.u)+du+0.5; SV.spawn.v=Math.floor(SV.spawn.v)+dv+0.5; break; } }
   const wx=u=>(u+SV.OX)*S, wz=v=>v*S;
-  MAPS.surv.start=[wx(SV.spawn.u),wz(SV.spawn.v)]; MAPS.surv.start2=[wx(SV.spawn.u)+0.8,wz(SV.spawn.v)]; MAPS.surv.menu={x:wx(SV.spawn.u),z:wz(SV.spawn.v),yaw:0};
-  return SV; }
+  MAPS.surv.start=[wx(SV.spawn.u),wz(SV.spawn.v)]; MAPS.surv.start2=[wx(SV.spawn.u)+0.8,wz(SV.spawn.v)]; MAPS.surv.menu={x:wx(SV.spawn.u),z:wz(SV.spawn.v),yaw:0}; return SV.spawn; }
 MAPS.surv={name:'Sobrevivência',start:[0,0],start2:[0,0],room:'SO',menu:{x:0,z:0,yaw:0},fog:0x8c949e,fogD:0.0135,bg:0x8c949e,sky:'farm'};
 MAPG.surv=new THREE.Group(); scene.add(MAPG.surv); MAPG.surv.visible=false;
 OUTR.add('SO');
 
 /* ---------------- troca de grade ---------------- */
-function svSwapIn(){ if(SV.in) return; if(!SV.gen) svGen((Date.now()^0x5bd1e995)>>>0);
+function svSwapIn(){ if(SV.in) return; if(!SV.gen) svGen(SV_MAP_SEED);
   // altura = a maior entre a cidade e a grade normal: o reinício das portas/janelas dos outros mapas escreve nas linhas deles
   // (sempre em colunas < 48, que aqui são a faixa vazia antes da cidade), então essas linhas precisam existir
   const W=SV.OX+SV.CW, H=Math.max(SV.CH,MH);
@@ -245,20 +256,23 @@ function svWMat(key,o){ const T=(typeof PH!=='undefined'&&PH.tex)?PH.tex[SVTXN[k
 // chão: pintura do pedaço × detalhe por tipo
 function svGroundMat(map,typ){ const D=SVM.det; const m=new THREE.MeshLambertMaterial({map});
   if(!D) return m;
-  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{svTy:{value:typ},svD0:{value:D[0]},svD1:{value:D[1]},svD2:{value:D[2]},svD3:{value:D[3]},svD4:{value:D[4]},svD5:{value:D[5]}});
+  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{svTime:SVM.time,svGlint:SVM.glint,svTy:{value:typ},svD0:{value:D[0]},svD1:{value:D[1]},svD2:{value:D[2]},svD3:{value:D[3]},svD4:{value:D[4]},svD5:{value:D[5]}});
     sh.vertexShader='varying vec3 svWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n svWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform sampler2D svTy,svD0,svD1,svD2,svD3,svD4,svD5;\nvarying vec3 svWP;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+    sh.fragmentShader='uniform sampler2D svTy,svD0,svD1,svD2,svD3,svD4,svD5; uniform float svTime,svGlint;\nvarying vec3 svWP;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
       vec4 texelColor=texture2D(map,vUv); float ty=floor(texture2D(svTy,vUv).r*12.75+0.5); vec2 w=svWP.xz; vec3 d;
       if(ty<0.5) d=texture2D(svD0,w*0.23).rgb*1.9;            // asfalto
       else if(ty<1.5) d=texture2D(svD1,w*0.5).rgb*1.7;        // calçada de placas
       else if(ty<2.5) d=mix(vec3(1.0),texture2D(svD2,w*0.21).rgb*2.0,0.6);   // grama / mata / parque
       else if(ty<3.5) d=texture2D(svD3,w*0.42).rgb*1.55;      // taco de madeira (casas)
       else if(ty<4.5) d=texture2D(svD4,w*0.38).rgb*1.05;      // cerâmica (comércio)
-      else if(ty<5.5) d=texture2D(svD5,w*0.2).rgb*1.6;        // concreto
-      else d=texture2D(svD2,w*0.25).rgb*1.9;                  // terra
+      else if(ty<5.5) d=texture2D(svD5,w*0.2).rgb*1.15;       // concreto
+      else if(ty<6.5) d=texture2D(svD2,w*0.25).rgb*1.9;       // terra
+      else { vec2 q=w*0.07+vec2(svTime*0.018,svTime*0.011); float n=texture2D(svD0,q).r*0.6+texture2D(svD0,w*0.13-vec2(svTime*0.012,0.0)).r*0.4;   // água: correnteza e brilho
+        d=vec3(0.55+n*0.4); d+=vec3(0.9,0.85,0.7)*pow(max(0.0,n-0.55)*2.2,3.0)*svGlint; }
       vec3 base=texelColor.rgb; float own=(ty>2.5&&ty<4.5)?0.75:0.0;   // madeira e cerâmica: a cor da própria textura manda
       diffuseColor.rgb*=mix(base*d*1.15,d*0.62,own);`); };
   m.customProgramCacheKey=()=>'svground'; return m; }
+SVM.time={value:0}; SVM.glint={value:1};
 function svMats(){ if(SVM.wall) return SVM;
   SVM.box=new THREE.BoxGeometry(1,1,1); SVM.cyl=new THREE.CylinderGeometry(0.22,0.32,1,7); SVM.ico=new THREE.IcosahedronGeometry(1,1);
   SVM.wheel=new THREE.CylinderGeometry(0.34,0.34,0.24,12); SVM.wheel.rotateZ(Math.PI/2);
@@ -267,6 +281,7 @@ function svMats(){ if(SVM.wall) return SVM;
   SVM.wallT={}; for(const k of ['p','b','c','k']) SVM.wallT[k]=svWMat(k);
   SVM.wall=SVM.wallT.p; SVM.roofT=svWMat('roof'); SVM.flat=svWMat('flat'); SVM.woodT=svWMat('wood');
   SVM.glass=new THREE.MeshPhongMaterial({color:0x8aa4b8,emissive:0x05080c,specular:0xc8d8e8,shininess:110,transparent:true,opacity:0.22,depthWrite:false});
+  SVM.fglass=new THREE.MeshPhongMaterial({color:0x1e2a36,emissive:0x060a0e,specular:0x8aa0b8,shininess:120});   // vidro das fachadas dos andares de cima (opaco, reflete)
   SVM.trim=new THREE.MeshLambertMaterial({color:0xe6e0d2}); SVM.dark=new THREE.MeshLambertMaterial({color:0x2a2622});
   SVM.metal=new THREE.MeshLambertMaterial({color:0x7a7e80});
   { const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d'); c.strokeStyle='rgba(170,176,178,1)'; c.lineWidth=2;
@@ -287,11 +302,11 @@ const _svO=new THREE.Object3D(), _svC=new THREE.Color();
 function svInst(geo,mat,list,g){ if(!list.length) return; const m=new THREE.InstancedMesh(geo,mat,list.length);
   list.forEach((it,i)=>{ _svO.position.set(it[0],it[1],it[2]); _svO.rotation.set(it[8]||0,it[6]||0,it[9]||0); _svO.scale.set(it[3],it[4],it[5]); _svO.updateMatrix(); m.setMatrixAt(i,_svO.matrix); if(it[7]!=null) m.setColorAt(i,_svC.setHex(it[7])); });
   m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; m.matrixAutoUpdate=false; m.updateMatrix(); g.add(m); return m; }
-const SVGTY=k=>k===SVG.road?0:k===SVG.side?1:(k===SVG.grass||k===SVG.park||k===SVG.forest)?2:k===SVG.conc?5:k===SVG.dirt?6:4;
+const SVGTY=k=>k===SVG.water?7:k===SVG.road?0:k===SVG.side?1:(k===SVG.grass||k===SVG.park||k===SVG.forest)?2:k===SVG.conc?5:k===SVG.dirt?6:4;
 function svGroundTex(u0,v0){ const n=SV.CK, PX=8, W=SV.CW; const cv=document.createElement('canvas'); cv.width=cv.height=n*PX; const c=cv.getContext('2d');
   const tv=document.createElement('canvas'); tv.width=tv.height=n; const tc=tv.getContext('2d');
   const R=svRng((SV.seed^(u0*73856093)^(v0*19349663))>>>0);
-  const col=(k,b)=>k===SVG.road?'#3a3b3e':k===SVG.side?'#8e8a82':k===SVG.grass?'#475232':k===SVG.park?'#4a5834':k===SVG.conc?'#7a7a74':k===SVG.dirt?'#6a5a40':k===SVG.forest?'#3a4628':k===SVG.floor?(b>=0&&SV.bld[b]?SVT[SV.bld[b].type].f:'#6b4f36'):'#333';
+  const col=(k,b)=>k===SVG.road?'#3a3b3e':k===SVG.side?'#8e8a82':k===SVG.grass?'#475232':k===SVG.park?'#4a5834':k===SVG.conc?'#7a7a74':k===SVG.dirt?'#6a5a40':k===SVG.forest?'#3a4628':k===SVG.water?'#1a2c34':k===SVG.floor?(b>=0&&SV.bld[b]?SVT[SV.bld[b].type].f:'#6b4f36'):'#333';
   for(let v=0;v<n;v++) for(let u=0;u<n;u++){ const gu=u0+u, gv=v0+v; if(gu>=W||gv>=SV.CH) continue; const k=gv*W+gu, gk=SV.GK[k]; c.fillStyle=col(gk,SV.BI[k]); c.fillRect(u*PX,v*PX,PX,PX);
     let ty=SVGTY(gk); if(gk===SVG.floor){ const b=SV.bld[SV.BI[k]]; ty=b&&b.type==='casa'?3:b&&(b.type==='armazem'||b.type==='hangar'||b.type==='oficina'||SVTX[b.type]==='k')?5:4; }
     tc.fillStyle=`rgb(${ty*20},0,0)`; tc.fillRect(u,v,1,1); }
@@ -314,10 +329,15 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   // chão
   const [gt,gty]=svGroundTex(u0,v0); const gm=new THREE.Mesh(new THREE.PlaneGeometry(n*S,n*S),svGroundMat(gt,gty)); gm.userData.svOwn=true;
   gm.rotation.x=-Math.PI/2; gm.position.set((u0+SV.OX)*S+n*S/2,0,v0*S+n*S/2); g.add(gm);
-  const walls={p:[],b:[],c:[],k:[]}, glass=[], trim=[], dark=[], wood=[], metal=[], net=[], trunk=[], leaf=[], cars=[], tops=[], tires=[], roofs=[], flats=[], gables={p:[],b:[],c:[],k:[]}, pumps=[], lamps=[];
+  const walls={p:[],b:[],c:[],k:[]}, glass=[], fglass=[], trim=[], dark=[], wood=[], metal=[], net=[], trunk=[], leaf=[], cars=[], tops=[], tires=[], roofs=[], flats=[], gables={p:[],b:[],c:[],k:[]}, pumps=[], lamps=[];
   const R=svRng((SV.seed*31+ci*977+cj*131)>>>0);
   const bOf=k=>{ const b=SV.BI[k]; return b>=0?SV.bld[b]:null; };
+  const NB=[[1,0],[-1,0],[0,1],[0,-1]];
   for(let v=v0;v<Math.min(v0+n,H);v++) for(let u=u0;u<Math.min(u0+n,W);u++){ const k=K(u,v), s=SV.SK[k]; const x=wx(u), z=wz(v);
+    if(s===SVS.water){ for(const [a,c] of NB){ if(!inC(u+a,v+c)) continue; const g2=SV.GK[K(u+a,v+c)]; if(g2===SVG.water||g2===SVG.road) continue;   // margem de concreto
+        walls.k.push([x+a*(S/2-0.15),0.35,z+c*(S/2-0.15),a?0.3:S,0.7,a?S:0.3,0,0x8a8a84]); } continue; }
+    if(!s&&SV.GK[k]===SVG.road) for(const [a,c] of NB){ if(!inC(u+a,v+c)||SV.GK[K(u+a,v+c)]!==SVG.water) continue;   // ponte: guarda-corpo e meio-fio
+        const ex=x+a*(S/2-0.08), ez=z+c*(S/2-0.08); metal.push([ex,1.05,ez,a?0.08:S,0.08,a?S:0.08,0]); metal.push([ex,0.55,ez,a?0.06:S,0.06,a?S:0.06,0]); metal.push([ex,0.55,ez,0.08,1.1,0.08,0]); walls.k.push([ex,0.12,ez,a?0.25:S,0.24,a?S:0.25,0,0x9a9a94]); }
     if(!s){ // postes nas calçadas (sem colisão), a cada 12 células, do lado da rua
       if(SV.GK[k]===SVG.side&&(u+v)%12===0){ const rd=[[1,0],[-1,0],[0,1],[0,-1]].find(([a,c])=>inC(u+a,v+c)&&SV.GK[K(u+a,v+c)]===SVG.road);
         if(rd){ const px=x+rd[0]*0.7, pz=z+rd[1]*0.7; metal.push([px,2.6,pz,0.12,5.2,0.12,0]); metal.push([px+rd[0]*0.6,5.15,pz+rd[1]*0.6,rd[0]?1.3:0.08,0.08,rd[1]?1.3:0.08,0]); lamps.push([px+rd[0]*1.15,5.05,pz+rd[1]*1.15,0.45,0.14,0.3,rd[0]?0:Math.PI/2]); } }
@@ -368,18 +388,27 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       for(const sd of [-1,1]){ const off=sd*Math.cos(a)*sl/2, y=WH+rise-Math.sin(a)*sl/2+0.06;
         if(ridgeX) roofs.push([CX,y,CZ+off,len,0.14,sl,0,T.r,sd*a,0]); else roofs.push([CX+off,y,CZ,sl,0.14,len,0,T.r,0,-sd*a]); }
       if(R()<0.55){ const chx=CX+(ridgeX?Wd*0.25:span*0.18), chz=CZ+(ridgeX?span*0.18:Dp*0.25); walls.b.push([chx,WH+rise*0.8,chz,0.7,rise*1.3,0.7,0,0xd0c8b8]); } }   // chaminé
-    else { flats.push([CX,WH+0.15,CZ,Wd+0.3,0.3,Dp+0.3,0,svLight(T.r,0.35)]);
-      for(const [px,pz,sx,sz] of [[CX,Z0-0.05,Wd+0.3,0.2],[CX,Z1+0.05,Wd+0.3,0.2],[X0-0.05,CZ,0.2,Dp+0.3],[X1+0.05,CZ,0.2,Dp+0.3]]) walls[tk].push([px,WH+0.5,pz,sx,0.7,sz,0,colW]);   // platibanda
-      const na=Math.min(4,Math.floor(Wd*Dp/120)); for(let i=0;i<na;i++) metal.push([X0+2+R()*(Wd-4),WH+0.75,Z0+2+R()*(Dp-4),1.4,0.9,1.0,0]);   // caixas de ar e de água
+    else { const fl=Math.max(1,b.floors|0), FH2=3.2, TOP=WH+(fl-1)*FH2;
+      flats.push([CX,WH+0.15,CZ,Wd+0.3,0.3,Dp+0.3,0,svLight(T.r,0.35)]);   // forro do térreo (e laje, se for de um andar)
+      if(fl>1){ const hh=TOP-WH; for(const [px,pz,sx,sz] of [[CX,Z0+0.15,Wd,0.3],[CX,Z1-0.15,Wd,0.3],[X0+0.15,CZ,0.3,Dp],[X1-0.15,CZ,0.3,Dp]]) walls[tk].push([px,WH+hh/2+0.15,pz,sx,hh,sz,0,colW]);
+        for(let f=1;f<fl;f++){ const y=WH+(f-1)*FH2+1.75; trim.push([CX,WH+(f-1)*FH2+0.2,CZ,Wd+0.12,0.16,Dp+0.12,0]);   // faixa entre andares
+          for(const [px,pz,len,ax] of [[CX,Z0-0.02,Wd-1.2,1],[CX,Z1+0.02,Wd-1.2,1],[X0-0.02,CZ,Dp-1.2,0],[X1+0.02,CZ,Dp-1.2,0]]){ fglass.push([px,y,pz,ax?len:0.06,1.5,ax?0.06:len,0]);
+            const nm=Math.max(1,Math.floor(len/2.2)); for(let m=0;m<=nm;m++){ const o=-len/2+m*len/nm; trim.push([px+(ax?o:0),y,pz+(ax?0:o),ax?0.1:0.09,1.56,ax?0.09:0.1,0]); }
+            trim.push([px,y-0.8,pz,ax?len:0.1,0.07,ax?0.1:len,0]); trim.push([px,y+0.8,pz,ax?len:0.1,0.07,ax?0.1:len,0]); } }
+        flats.push([CX,TOP+0.15,CZ,Wd+0.3,0.3,Dp+0.3,0,svLight(T.r,0.35)]); }
+      for(const [px,pz,sx,sz] of [[CX,Z0-0.05,Wd+0.3,0.2],[CX,Z1+0.05,Wd+0.3,0.2],[X0-0.05,CZ,0.2,Dp+0.3],[X1+0.05,CZ,0.2,Dp+0.3]]) walls[tk].push([px,TOP+0.5,pz,sx,0.7,sz,0,colW]);   // platibanda
+      const na=Math.min(4,Math.floor(Wd*Dp/120)); for(let i=0;i<na;i++) metal.push([X0+2+R()*(Wd-4),TOP+0.75,Z0+2+R()*(Dp-4),1.4,0.9,1.0,0]);   // caixas de ar e de água
+      if(fl>=5) metal.push([CX,TOP+2.6,CZ,0.12,5,0.12,0]);   // antena
       if(b.type==='igreja'){ walls.p.push([CX,WH+3,Z0+1.2,2.4,6,2.4,0,colW]); trim.push([CX,WH+6.9,Z0+1.2,0.18,1.6,0.18,0]); trim.push([CX,WH+7.2,Z0+1.2,0.9,0.16,0.18,0]); } }   // torre e cruz
     if(b.canopy){ const C=b.canopy; flats.push([((C.u0+C.u1)/2+SV.OX)*S+S/2,4.2,(C.v0+C.v1)/2*S+S/2,(C.u1-C.u0+1)*S,0.35,(C.v1-C.v0+1)*S,0,0xd8d8d0]);
       for(const [a,c] of [[C.u0,C.v0],[C.u1,C.v0],[C.u0,C.v1],[C.u1,C.v1]]) metal.push([wx(a),2.1,wz(c),0.25,4.2,0.25,0]); }
     if(b.name&&b.door){ const sg=svSign(b.name,'#'+new THREE.Color(T.w[0]).getHexString()); const [du,dv]=b.door; const side=b.side, off=S/2+0.06;
       sg.position.set(wx(du)+(side===2?-off:side===3?off:0),WH-0.55,wz(dv)+(side===0?-off:side===1?off:0)); sg.rotation.y=side===0?Math.PI:side===1?0:side===2?-Math.PI/2:Math.PI/2; g.add(sg); } }
   for(const k in walls){ svInst(M.box,M.wallT[k],walls[k],g); svInst(M.gable,M.wallT[k],gables[k],g); }
-  svInst(M.box,M.glass,glass,g); svInst(M.box,M.trim,trim,g); svInst(M.box,M.dark,dark,g); svInst(M.box,M.woodT,wood,g); svInst(M.box,M.metal,metal,g); svInst(M.box,M.net,net,g);
+  svInst(M.box,M.glass,glass,g); svInst(M.box,M.fglass,fglass,g); svInst(M.box,M.trim,trim,g); svInst(M.box,M.dark,dark,g); svInst(M.box,M.woodT,wood,g); svInst(M.box,M.metal,metal,g); svInst(M.box,M.net,net,g);
   svInst(M.cyl,M.trunk,trunk,g); svInst(M.ico,M.leaf,leaf,g); svInst(M.box,M.car,cars,g); svInst(M.box,M.carTop,tops,g); svInst(M.wheel,M.tire,tires,g);
   svInst(M.box,M.roofT,roofs,g); svInst(M.box,M.flat,flats,g); svInst(M.box,M.pump,pumps,g); svInst(M.box,M.lampHead,lamps,g);
+  g.userData.lamps=lamps.map(l=>[l[0],l[1],l[2]]);   // o dia e noite (91) acende luzes nos postes mais perto
   return g; }
 /* colisão do tamanho real: cerca é uma faixa fina no meio da célula (dá para pular), árvore é o tronco, carro é a lataria.
    O CELLBOX do jogo é indexado pela grade; a da cidade tem outra largura, então as caixas dos outros mapas saem enquanto ela está ligada. */
@@ -401,7 +430,7 @@ function svChunksFrame(){ if(CUR!=='surv'||!SV.gen) return; const n=SV.CK, pu=Ma
 v9On('frame',()=>{ try{ svChunksFrame(); }catch(e){ console.warn('[Bunker] sobrevivência: pedaços',e); } });
 
 /* ---------------- entrar / sair (etapa 1: pelo console) ---------------- */
-function svStart(){ for(const z of zombies.slice()) removeZombie(z); G.toSpawn=0; G.round=1; G.rooms=new Set(['SO']);
+function svStart(){ SV.run=(Math.random()*4294967296)>>>0; try{ svPickSpawn(svRng(SV.run)); }catch(e){} for(const z of zombies.slice()) removeZombie(z); G.toSpawn=0; G.round=1; G.rooms=new Set(['SO']);
   const [x,z]=MAPS.surv.start; P.pos.set(x,0,z); P.y=0; P.vy=0; P.yaw=0; try{ resetMotion(); }catch(e){} flowDirty=true; svChunksFrame();
   try{ svBegin(); }catch(e){ console.warn('[Bunker] sobrevivência: início',e); } }
 function svEnter(newCity){ if(NET.mode){ try{ toast('A Sobrevivência por enquanto é só no solo (o cooperativo vem depois).',{bad:true}); }catch(e){} return; }
@@ -415,11 +444,11 @@ CMDS.sv_ir={cheat:1,d:'sv_ir <delegacia|bombeiros|hospital|mercado|farmacia|arma
 /* mapa da cidade inteira (depuração; a base do item Mapa da etapa 2) */
 function svDrawMap(c,px){ const W=SV.CW, H=SV.CH; c.canvas.width=W*px; c.canvas.height=H*px;
   const col=(g,s,b)=>s===SVS.wall||s===SVS.win?(b>=0&&SV.bld[b]&&SVT[SV.bld[b].type].n?'#c8452e':'#2a2622'):s===SVS.fence?'#8a7a5a':s===SVS.tree?'#24361c':s===SVS.car?'#9a9a90':s===SVS.pump?'#c8452e':
-    g===SVG.road?'#55565a':g===SVG.side?'#8a867e':g===SVG.grass?'#4d5a36':g===SVG.park?'#557040':g===SVG.conc?'#6e6e6a':g===SVG.dirt?'#6a5a40':g===SVG.forest?'#33402a':'#a08a6a';
+    g===SVG.road?'#55565a':g===SVG.side?'#8a867e':g===SVG.grass?'#4d5a36':g===SVG.park?'#557040':g===SVG.conc?'#6e6e6a':g===SVG.dirt?'#6a5a40':g===SVG.forest?'#33402a':g===SVG.water?'#2a4a5a':'#a08a6a';
   for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=v*W+u; c.fillStyle=col(SV.GK[k],SV.SK[k],SV.BI[k]); c.fillRect(u*px,v*px,px,px); }
   c.font=`bold ${Math.max(10,px*5)}px sans-serif`; c.textAlign='center'; c.fillStyle='#fff'; c.strokeStyle='#000'; c.lineWidth=3;
   for(const b of SV.bld){ const T=SVT[b.type]; if(!T.n) continue; const x=(b.x0+b.x1)/2*px, y=(b.z0+b.z1)/2*px; c.strokeText(T.n,x,y); c.fillText(T.n,x,y); }
   const u=P.pos.x/S-SV.OX, v=P.pos.z/S; if(CUR==='surv'){ c.fillStyle='#ffdc3a'; c.beginPath(); c.arc(u*px,v*px,px*2.5,0,7); c.fill(); } }
-CMDS.sv_mapa={d:'sv_mapa · mostra a cidade inteira (depuração)',f:()=>{ if(!SV.gen) svGen((Date.now()^0x5bd1e995)>>>0); let el=document.getElementById('svmap'); if(el){ el.remove(); return; }
+CMDS.sv_mapa={d:'sv_mapa · mostra a cidade inteira (depuração)',f:()=>{ if(!SV.gen) svGen(SV_MAP_SEED); let el=document.getElementById('svmap'); if(el){ el.remove(); return; }
   el=document.createElement('canvas'); el.id='svmap'; el.style.cssText='position:fixed;inset:0;margin:auto;max-width:96vmin;max-height:96vmin;z-index:9999;border:2px solid #c9a24a;background:#000;image-rendering:pixelated';
   svDrawMap(el.getContext('2d'),3); el.onclick=()=>el.remove(); document.body.appendChild(el); cprint('Cidade nº '+(SV.seed%100000)+': '+SV.bld.length+' prédios. Clique no mapa para fechar.'); }};

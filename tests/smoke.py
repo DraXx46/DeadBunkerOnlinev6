@@ -30,10 +30,10 @@ async def main():
         # Sobrevivência: cidade gerada, móveis para revistar, mochila com o kit inicial, fome/sede andando
         await D("svEnter(true)"); await pg.wait_for_timeout(16000); await D("G.state='playing'")
         await pg.wait_for_timeout(4000)
-        sv=await D("CUR+'|'+SVC.list.length+'|'+SVB.items.length+'|'+(SVN.fome<100)+'|'+Math.round(P.hp)+'/'+P.maxHp")
+        sv=await D("CUR+'|'+SVC.list.length+'|'+SVB.items.length+'|'+(SVN.fome<100)+'|'+Math.round(P.hp)+'/'+P.maxHp+'|'+SVB.pack+'|'+SV.rz.some(r=>r.river)+'|'+(SVDN.h>7)")
         rv=await D("const c=SVC.list.find(q=>q.type==='arsenal_pol')||SVC.list[0]; c.items=null; c.seen=false; svcSearch(c); for(const it of SVI.cont.items) delete it.rv; svTakeAll(); const o=SVI.open; svInvClose(true); SVW.wounds.push('arr'); svCloseWound(1); SVB.pack='m_militar'; CMDS.sv_materiais.f([]); const r=SVRC.find(q=>q.id==='bancada'); svCraftDone(r); const b=SVBN.list.length; o+'|'+(SVB.items.length+Wp.inv.length)+'|'+SVW.wounds.length+'|'+b")
         hk=await D('JSON.stringify(Object.keys(V9.hooks).map(k=>k+":"+V9.hooks[k].filter(f=>f._err).length).filter(s=>!s.endsWith(":0")))')
-        p_=sv.split('|'); rv_=rv.split('|'); ok=p_[0]=='surv' and int(p_[1])>100 and p_[2]=='0' and p_[3]=='true' and rv_[0]=='true' and int(rv_[1])>0 and rv_[2]=='0' and rv_[3]=='1' and hk=='[]'
+        p_=sv.split('|'); rv_=rv.split('|'); ok=p_[0]=='surv' and int(p_[1])>100 and int(p_[2])>=3 and p_[5]=='bolsa' and p_[6]=='true' and p_[7]=='true' and p_[3]=='true' and rv_[0]=='true' and int(rv_[1])>0 and rv_[2]=='0' and rv_[3]=='1' and hk=='[]'
         print(f'surv     móveis={p_[1]} mochila={p_[2]} vida={p_[4]} painel={rv} hooks={hk} {"OK" if ok else "FALHOU"}')
         if not ok: fails.append('surv')
         await D("CMDS.map.f(['bunker'])"); await pg.wait_for_timeout(6000)

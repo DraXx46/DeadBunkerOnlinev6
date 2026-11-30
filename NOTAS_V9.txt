@@ -32,3 +32,10 @@
 - Punhos: as mãos só aparecem no soco (a arma branca continua na mão).
 - Tab abre o inventário normal (personagem + mochila); E num recipiente abre o mesmo com uma coluna a mais, revelando os itens.
 - 90_surv_tps.js: terceira pessoa na tecla O (ou F5), salva entre partidas.
+
+== 91/92 + 81 · mapa fixo, rio e prédios altos, dia e noite, lixo e kit inicial ==
+- Cidade sempre a mesma (SV_MAP_SEED); sorteados a cada campanha: casa de partida, conteúdo dos móveis, zumbis.
+- Rio com pontes, margem de concreto e água animada; prédios altos no centro com fachada de vidro.
+- Dia e noite com céu em shader, sol e lua, sombras, neblina, postes acesos à noite; zumbis mais perigosos à noite; relógio no alto.
+- Itens inúteis de ambientação, garrafa com nível de água, água do rio, comida estragada; o kit do começo é sorteado.
+- Terceira pessoa mais perto (cintura para cima).

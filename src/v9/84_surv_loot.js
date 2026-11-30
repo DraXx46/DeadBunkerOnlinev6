@@ -153,19 +153,19 @@ v9On('kill',(x,z,kind)=>{ if(CUR!=='surv'||Math.random()>0.2) return; const it=s
    SVB.items é a lista do que está na mochila; cada item tem it.s = o espaço que ocupa (0..svSlots()-1). Uma pilha por espaço,
    com limite por item (svStk). svBagAdd junta nas pilhas que têm folga e depois ocupa espaços livres; o que não couber devolve. */
 const SVSTKM={p9:60,p357:36,c12:30,r556:90,r762:60,b50:10};
-function svStk(it){ if(it.id==='w') return 1; if(it.id.startsWith('m:')) return SVSTKM[it.id.slice(2)]||60; const D=SVIT[it.id]||{};
+function svStk(it){ if(it.id==='w'||(it.fill!=null&&it.fill<1)) return 1; if(it.id.startsWith('m:')) return SVSTKM[it.id.slice(2)]||60; const D=SVIT[it.id]||{};
   if(D.st) return D.st; return D.cat==='pack'||D.cat==='melee'?1:D.cat==='comida'||D.cat==='bebida'?3:D.cat==='med'?(it.id==='kit'?2:5):D.cat==='mat'?10:5; }
 function svSlots(){ return SVB.pack&&SVIT[SVB.pack]?SVIT[SVB.pack].slots:6; }
 function svCap(){ return svSlots(); }
 function svBagKg(){ return 0; }
 function svFreeSlot(){ const used=new Set(SVB.items.map(i=>i.s)); for(let k=0;k<svSlots();k++) if(!used.has(k)) return k; return -1; }
-function svSame(a,b){ return a.id===b.id&&a.id!=='w'&&svStk(a)>1; }
+function svSame(a,b){ return a.id===b.id&&a.id!=='w'&&svStk(a)>1&&(a.fill??1)===(b.fill??1); }
 // quantas unidades de "it" cabem
-function svFits(it){ const q=it.q||1, mx=svStk(it); let room=0; if(mx>1) for(const o of SVB.items) if(o.id===it.id) room+=Math.max(0,mx-(o.q||1));
+function svFits(it){ const q=it.q||1, mx=svStk(it); let room=0; if(mx>1) for(const o of SVB.items) if(o.id===it.id&&(o.fill??1)===(it.fill??1)) room+=Math.max(0,mx-(o.q||1));
   const used=new Set(SVB.items.map(i=>i.s)); for(let k=0;k<svSlots();k++) if(!used.has(k)) room+=mx; return Math.min(q,room); }
 // põe na mochila (num espaço preferido, se der); devolve quantas unidades entraram
 function svBagAdd(it,slot){ let q=it.q||1, put=0; const mx=svStk(it);
-  if(mx>1) for(const o of SVB.items){ if(q<=0) break; if(o.id!==it.id) continue; const f=Math.min(q,mx-(o.q||1)); if(f>0){ o.q=(o.q||1)+f; q-=f; put+=f; } }
+  if(mx>1) for(const o of SVB.items){ if(q<=0) break; if(o.id!==it.id||(o.fill??1)!==(it.fill??1)) continue; const f=Math.min(q,mx-(o.q||1)); if(f>0){ o.q=(o.q||1)+f; q-=f; put+=f; } }
   while(q>0){ let k=slot!=null&&slot>=0&&slot<svSlots()&&!SVB.items.some(o=>o.s===slot)?slot:svFreeSlot(); slot=null; if(k<0) break;
     const n=Math.min(q,mx); const o=Object.assign({},it,{q:n,s:k}); SVB.items.push(o); q-=n; put+=n; }
   return put; }
@@ -206,7 +206,7 @@ v9On('frame',dt=>{ if(CUR!=='surv') return; if(!IN.use) SVC.searchT=0;
 function svUseStart(it){ const D=SVIT[it.id]; if(!D||!D.use||SVU.it||P.down) return; SVU.it=it; SVU.t=0; SVU.dur=D.use.t; SVU.label=D.use.v+' · '+D.n; try{ D.use.snd==='gulp'?Snd.gulp():Snd.ui('tick'); }catch(e){} if(SVI.open) svInvDraw(); }
 function svUseFrame(dt){ if(SVU.hotT>0){ const k=Math.min(SVU.hotT,dt); const per=SVU.hot/SVU.hotT*k; P.hp=Math.min(P.maxHp,P.hp+per); SVU.hot-=per; SVU.hotT-=k; }
   if(!SVU.it) return; if(P.down||G.state==='over'){ SVU.it=null; return; } SVU.t+=dt; Wp.swapT=Math.max(Wp.swapT,0.2); Wp.reloading=false;
-  if(SVU.t>=SVU.dur){ const it=SVU.it; SVU.it=null; const D=SVIT[it.id]; const i=SVB.items.indexOf(it); if(i>=0){ it.q=(it.q||1)-1; if(it.q<=0) SVB.items.splice(i,1); try{ D.use.f(); }catch(e){ console.warn(e); } }
+  if(SVU.t>=SVU.dur){ const it=SVU.it; SVU.it=null; const D=SVIT[it.id]; const i=SVB.items.indexOf(it); if(i>=0){ it.q=(it.q||1)-1; if(it.q<=0) SVB.items.splice(i,1); try{ D.use.f(it); }catch(e){ console.warn(e); } }
     if(SVI.open) svInvDraw(); }
   else if(SVI.open){ const b=SVI.el&&SVI.el.querySelector('.sv-use i'); if(b) b.style.width=Math.round(SVU.t/SVU.dur*100)+'%'; } }
 { const b0=busy; busy=function(){ return b0.apply(this,arguments)||(CUR==='surv'&&!!SVU.it); }; }

@@ -1,6 +1,6 @@
 /* ================= v9 · SOBREVIVÊNCIA · TERCEIRA PESSOA =================
    · O (ou F5) alterna entre primeira e terceira pessoa na Sobrevivência; a escolha fica salva
-   · câmera sobre o ombro direito, atrás do Sargento; mirando (botão direito) ela chega mais perto. Encosta nas paredes em vez de
+   · câmera sobre o ombro direito, perto (da cintura para cima); mirando (botão direito) ela chega mais perto. Encosta nas paredes em vez de
      atravessá-las (rayWall). O olhar e a mira continuam os mesmos: o centro da tela é para onde o tiro vai
    · o corpo é o mesmo avatar dos parceiros no online (makeAvatar + animAvatar): anda, corre, agacha, pula, mira, atira e soca
    · a arma e as mãos da primeira pessoa somem enquanto a terceira pessoa está ligada */
@@ -29,7 +29,7 @@ v9On('always',dt=>{ try{ tpsBody(Math.min(0.05,dt||0.016)); }catch(e){ console.w
 // câmera: depois que o jogo põe a câmera no olho (v9Cam roda logo antes de desenhar)
 const _tpsO=new THREE.Vector3(), _tpsD=new THREE.Vector3(), _tpsR=new THREE.Vector3();
 { const c0=v9Cam; v9Cam=function(dt){ const r=c0.apply(this,arguments); if(!tpsLive()||(typeof V9CAM!=='undefined'&&V9CAM.fn)){ TPS.dist=0; return r; }
-    const want=lerp(3.1,1.55,P.ads||0), side=lerp(0.62,0.52,P.ads||0), up=0.22;
+    const want=lerp(1.75,1.05,P.ads||0), side=lerp(0.58,0.5,P.ads||0), up=0.12;   // sobre o ombro, perto: enquadra da cintura para cima
     const cp=Math.cos(P.pitch), fx=-Math.sin(P.yaw)*cp, fy=Math.sin(P.pitch), fz=-Math.cos(P.yaw)*cp; const rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
     _tpsO.copy(camera.position); _tpsO.y+=up;
     // ombro (para o lado) e depois para trás, parando antes de parede

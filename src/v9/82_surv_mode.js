@@ -14,7 +14,7 @@ function svBegin(){ SV.dead=false; SVP.killed=0; SVP.t0=G.t; G.zhp=zombieHp(3);
   banner('SOBREVIVÊNCIA',`Cidade nº ${SV.seed%100000} · M abre o mapa · morreu, a campanha acaba`,'gold'); }
 // o startGame da sobrevivência: cidade nova se a anterior acabou, sem tela de carregamento (ela não conhece este mapa)
 { const sg1=startGame; startGame=function(){ if(CUR!=='surv') return sg1.apply(this,arguments);
-    if(!SV.gen||SV.dead){ svSwapOut(); svGen((Date.now()^0x5bd1e995)>>>0); svSwapIn(); SV.dead=false; }
+    if(!SV.gen){ svSwapOut(); svGen(SV_MAP_SEED); svSwapIn(); } SV.dead=false;   // a cidade é sempre a mesma; o svStart sorteia o resto
     const r=(typeof MLD!=='undefined'&&MLD.sg?MLD.sg:sg1).apply(this,arguments); try{ svStart(); }catch(e){ console.warn('[Bunker] sobrevivência',e); } return r; }; }
 // ---------------- só o Sargento (volta o personagem de antes ao sair) ----------------
 function svCharOn(){ if(PROG.char!=='moreira'){ try{ localStorage.setItem('bdm_sv_prev',JSON.stringify({c:PROG.char,cv:PROG.cv})); }catch(e){} pickApply('moreira'); } }
@@ -32,7 +32,7 @@ setTimeout(()=>{ try{ if(CUR!=='surv'&&localStorage.getItem('bdm_sv_prev')) svCh
     return r; }; }
 
 /* ---------------- população de zumbis ---------------- */
-function svPopInit(){ const W=SV.CW, H=SV.CH, R=svRng((SV.seed*7+13)>>>0); SVP.pop=[]; for(const z of zombies.slice()) removeZombie(z);
+function svPopInit(){ const W=SV.CW, H=SV.CH, R=svRng(((SV.run||SV.seed)*7+13)>>>0);   // zumbis diferentes a cada campanha SVP.pop=[]; for(const z of zombies.slice()) removeZombie(z);
   const su=SV.spawn.u, sv=SV.spawn.v; let tries=0;
   const add=(u,v)=>SVP.pop.push({x:(u+SV.OX)*S+S/2,z:v*S+S/2,tx:null,tz:null});
   while(SVP.pop.length<SVP.N&&tries<SVP.N*30){ tries++; const u=Math.floor(R()*W), v=Math.floor(R()*H), k=v*W+u; if(SV.SK[k]) continue;
@@ -62,7 +62,7 @@ function svNoise(x,z,r){ if(CUR!=='surv') return;
   for(const q of zombies){ if(q.dead) continue; if(Math.hypot(q.pos.x-x,q.pos.z-z)<r) svAlert(q); }
   for(const p of SVP.pop){ if(Math.hypot(p.x-x,p.z-z)<r*1.2){ p.tx=x+rand(-4,4); p.tz=z+rand(-4,4); } } }
 function svSenses(dt){ if(CUR!=='surv'||G.state!=='playing'||P.down) return; const px=P.pos.x, pz=P.pos.z, crouch=P.crouch>0.5;
-  const see=crouch?9:19, feel=crouch?1.6:3.2;
+  const see=(crouch?9:19)*(typeof svSeeK==='function'?svSeeK():1), feel=crouch?1.6:3.2;   // svSeeK: a noite (91) muda o quanto os zumbis enxergam
   for(const z of zombies){ if(z.dead||z.state!=='inside') continue; z.svAwT=(z.svAwT||0)-dt; if(z.svAwT>0) continue; z.svAwT=0.3;
     const d=Math.hypot(z.pos.x-px,z.pos.z-pz);
     if(z.svIdle){ if(d<feel||(P.sprinting&&d<13)||(d<see&&losClear(z.pos,P.pos))) svAlert(z); }
@@ -92,7 +92,7 @@ function svRevealInit(){ const W=SV.CW, H=SV.CH, P2=SVMAP.PX; SVMAP.rev=new Uint
   SVMAP.fog=f; }
 function svDrawMapBase(c,px){ const W=SV.CW, H=SV.CH;
   const col=(g,s,b)=>s===SVS.wall||s===SVS.win?(b>=0&&SV.bld[b]&&SVT[SV.bld[b].type].n?'#8e3a26':'#3a332b'):s===SVS.fence?'#7a6a4a':s===SVS.tree?'#2c4022':s===SVS.car?'#8a8a80':s===SVS.pump?'#8e3a26':
-    g===SVG.road?'#4c4d50':g===SVG.side?'#7e7a72':g===SVG.grass?'#55623c':g===SVG.park?'#5c7444':g===SVG.conc?'#6a6a66':g===SVG.dirt?'#6a5a40':g===SVG.forest?'#34442a':'#a8916c';
+    g===SVG.water?'#26404c':g===SVG.road?'#4c4d50':g===SVG.side?'#7e7a72':g===SVG.grass?'#55623c':g===SVG.park?'#5c7444':g===SVG.conc?'#6a6a66':g===SVG.dirt?'#6a5a40':g===SVG.forest?'#34442a':'#a8916c';
   const img=c.createImageData(W*px,H*px), D=img.data; const cache={};
   const rgb=h=>cache[h]||(cache[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
   for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=v*W+u, cc=rgb(col(SV.GK[k],SV.SK[k],SV.BI[k]));

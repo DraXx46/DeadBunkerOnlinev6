@@ -132,7 +132,7 @@ function svCraftOpen(){ if(CUR!=='surv'||G.state!=='playing') return; if(typeof 
   el.addEventListener('mousedown',e=>{ if(e.target===el) svCraftClose(); }); IN.fire=false; IN.ads=false; if(!SVCR.sel) SVCR.sel=SVRC[0].id; svCraftDraw(); try{ Snd.ui('tab'); }catch(e){} }
 function svCraftClose(quiet){ if(!SVCR.open) return; SVCR.open=false; if(SVCR.el) SVCR.el.remove(); SVCR.el=null; if(!quiet&&G.state==='playing'&&!isTouch) try{ requestLock(); }catch(e){} }
 function svCraftDraw(){ const el=SVCR.el; if(!el) return; const bench=!!svBenchNear(); const cats=[...new Set(SVRC.map(r=>r.cat))];
-  const ic=id=>typeof svIcon==='function'?svIcon(id.startsWith('w:')?{id:'w',w:id.slice(2)}:{id}):'';
+  const ic=id=>typeof svIcon==='function'?svIcon(typeof id==='string'&&id.startsWith('w:')?{id:'w',w:id.slice(2)}:{id}):'';
   let L=''; for(const c of cats){ L+=`<div class="sccg">${c.toUpperCase()}</div>`; for(const r of SVRC.filter(q=>q.cat===c)){ const ok=svCanCraft(r), mat=r.need.every(([id,q])=>svHave(id)>=q);
     L+=`<div class="sccr${r.id===SVCR.sel?' scsel':''}${ok?'':' scno'}" data-r="${r.id}"><div class="scic">${ic(r.out[0])}</div><span class="scnm">${svRcName(r)}</span>${r.b&&!bench?'<span class="sclk">bancada</span>':mat?'<span class="scok">pronto</span>':''}</div>`; } }
   const r=SVRC.find(q=>q.id===SVCR.sel)||SVRC[0]; const busy=!!SVCR.r;

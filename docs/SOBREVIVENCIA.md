@@ -14,6 +14,8 @@ morte permanente. Tudo vive em módulos próprios em `src/v9/` e só liga quando
 | `86_surv_wounds.js` | Ferimentos (arranhão, mordida) que sangram, infecção pela mordida, antibiótico, armas brancas com desgaste, ataque furtivo |
 | `87_surv_hands.js` | Começa sem nada; socos fracos e arma branca na mão de verdade (coreografia do 42_abanim); pular cercas |
 | `88_surv_craft.js` | Materiais (sucata, molas, peças…), lixeiras e caçambas, receitas, menu de fabricação (K), bancada montada no mundo |
+| `91_surv_daynight.js` | Dia e noite: relógio, céu em shader, sol/lua com sombras, neblina, postes acesos à noite, zumbis mais perigosos no escuro |
+| `92_surv_junk.js` | Lixo e itens inúteis, garrafa com nível de água, água do rio, comida estragada, kit inicial sorteado, sacos de lixo |
 | `90_surv_tps.js` | Terceira pessoa (O ou F5): câmera de ombro que encosta nas paredes, corpo do avatar do online animado pelo jogador |
 | `89_surv_inv.js` | Inventário no Tab estilo Arc Raiders: espaços, arrastar e soltar, revelar um por vez, Sargento em 3D com equipamentos |
 
@@ -103,7 +105,23 @@ tudo; clique pega/usa/equipa; botão direito larga ou pega 1; R pega tudo. Rarid
 
 **Cercas.** Colisão fina (`svCellBoxesIn`). O pulo passa por cima; perto de uma cerca o pulo sai mais alto. Zumbis dão a volta.
 
+## Mapa fixo, dia e noite, kit inicial
+
+**Mapa fixo.** A cidade é sempre a mesma (`SV_MAP_SEED` no 81). Sorteados a cada campanha: a casa onde se começa (`svPickSpawn`),
+o conteúdo dos móveis e os zumbis (`SV.run`). O mapa tem um rio de 20 m de largura atravessando a metade sul, com pontes onde as
+avenidas cruzam (guarda-corpo, margem de concreto, água animada), e prédios altos no centro (`b.floors`: escritórios de até 9 andares,
+hospital de 5; só a fachada sobe, por dentro continua o térreo com forro).
+
+**Dia e noite (91).** 1 hora = 80 s. Começa às 7h. Céu em shader (`SVDNK`: tabela de cores por hora), sol de leste a oeste entre
+6h e 19h, lua no resto; a mesma luz direcional faz as sombras (2048², ±48 m em volta do jogador, desligadas no Modo PC fraco).
+À noite: postes acendem (60% funcionam, alguns piscam; 6 luzes reais nos mais perto), até 44 zumbis acordados, 15% mais rápidos;
+no escuro eles enxergam a ~55% da distância, com a lanterna ligada a 160% (`svSeeK`, usado no `svSenses` do 82).
+
+**Kit inicial e lixo (92).** Bolsa pequena (8 espaços), 1–3 trapos (servem como pano), garrafa com 0–40% de água e um lixo.
+Lixo e itens inúteis por toda parte (papel, jornal, latas, vasilha, sapato, brinquedo, comida estragada); três latas viram sucata
+na bancada; garrafa vazia enche no rio (água suja); comida estragada e água suja podem fazer passar mal.
+
 ## Console
 
 `sobrevivencia [nova]`, `sv_mapa`, `sv_zumbis`, `sv_mochila` · com `sv_cheats 1`: `sv_ir <local>`, `sv_revelar`,
-`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`, `cano_m`, `taco_pregos`, `bandagem_s` e os materiais. `sv_materiais` enche a mochila de materiais.
+`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`, `cano_m`, `taco_pregos`, `bandagem_s` e os materiais. `sv_materiais` enche a mochila de materiais. `sv_hora <0-24>` muda a hora; `sv_camera` alterna a câmera.

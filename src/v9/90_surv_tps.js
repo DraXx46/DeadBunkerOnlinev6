@@ -46,5 +46,5 @@ function tpsToggle(){ TPS.on=!TPS.on; try{ localStorage.setItem('bdm_sv_tps',TPS
 addEventListener('keydown',e=>{ if(CUR!=='surv'||G.state!=='playing') return; if((typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof SVI!=='undefined'&&SVI.open)||(typeof SVCR!=='undefined'&&SVCR.open)) return;
   if((e.code==='KeyO'||e.code==='F5')&&!e.repeat){ e.preventDefault(); e.stopImmediatePropagation(); tpsToggle(); } },true);
 try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyO','Terceira pessoa (Sobrevivência)']); kbRender(); }catch(e){}
-v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&h._sv!==3){ h._sv=3; h.textContent='M · mapa   Tab · mochila   K · fabricar   O · câmera'; } });
+v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&!(h._sv>=3)){ h._sv=3; h.textContent='M · mapa   Tab · mochila   K · fabricar   O · câmera'; } });
 CMDS.sv_camera={d:'sv_camera · alterna primeira/terceira pessoa na Sobrevivência (tecla O)',f:()=>{ tpsToggle(); cprint(TPS.on?'terceira pessoa':'primeira pessoa'); }};

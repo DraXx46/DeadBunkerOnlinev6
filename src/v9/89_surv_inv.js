@@ -148,7 +148,12 @@ function svDragMove(e){ const d=SVI.drag; if(!d) return; if(!d.on&&Math.hypot(e.
   const t=document.elementFromPoint(e.clientX,e.clientY); const tgt=t&&t.closest('[data-drop]'); if(d.over&&d.over!==tgt) d.over.classList.remove('sv2over'); if(tgt&&tgt.classList.contains('sv2sl')){ tgt.classList.add('sv2over'); d.over=tgt; } else d.over=null; }
 function svDragUp(e){ const d=SVI.drag; removeEventListener('mousemove',svDragMove,true); removeEventListener('mouseup',svDragUp,true); if(!d) return;
   if(!d.on){ SVI.drag=null; svQuick(d.src,false); return; }
-  const t=document.elementFromPoint(e.clientX,e.clientY); const tgt=t&&t.closest('[data-drop]'); svDragEnd(); if(tgt) svMove(d.src,tgt.dataset.drop); svInvDraw(); }
+  const t=document.elementFromPoint(e.clientX,e.clientY); const tgt=t&&t.closest('[data-drop]'); svDragEnd();
+  // solto fora dos painéis (ou num espaço travado): vai para o chão aos pés do jogador
+  const out=!tgt||tgt.dataset.drop==='x'||!(t.closest('.sv2pn')||t.closest('.sv2ce'));
+  if(out){ if(!d.src.startsWith('c:')) svDropGround(d.src); } else svMove(d.src,tgt.dataset.drop); svInvDraw(); }
+function svDropGround(src){ const got=svPull(src); if(!got) return; delete got.s; const p=svPileAt(P.pos.x,P.pos.z,'chao'); svStackIn(p.items,got); if(SVI.cont&&SVI.cont.virt){ p.items.push(...SVI.cont.items.filter(q=>!p.items.includes(q))); SVI.cont=p; SVI.side=true; }
+  if(src==='e:pack') svPackOverflow(); try{ Snd.place(); }catch(e){} toast('Largou no chão: '+svItN(got)+((got.q||1)>1?' ×'+got.q:'')); }
 function svDragEnd(){ const d=SVI.drag; if(!d) return; if(d.g) d.g.remove(); if(d.el) d.el.classList.remove('sv2drag'); if(d.over) d.over.classList.remove('sv2over'); SVI.drag=null; removeEventListener('mousemove',svDragMove,true); removeEventListener('mouseup',svDragUp,true); }
 // tira um item da origem (devolve o objeto) / põe de volta se der errado
 function svPull(src){ const [w,k]=src.split(':');

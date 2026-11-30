@@ -16,6 +16,8 @@ morte permanente. Tudo vive em módulos próprios em `src/v9/` e só liga quando
 | `88_surv_craft.js` | Materiais (sucata, molas, peças…), lixeiras e caçambas, receitas, menu de fabricação (K), bancada montada no mundo |
 | `91_surv_daynight.js` | Dia e noite: relógio, céu em shader, sol/lua com sombras, neblina, postes acesos à noite, zumbis mais perigosos no escuro |
 | `92_surv_junk.js` | Lixo e itens inúteis, garrafa com nível de água, água do rio, comida estragada, kit inicial sorteado, sacos de lixo |
+| `93_surv_build.js` | Construção 7a: modo construir (B), parede, porta, cerca, barricada, caixa; madeira → metal → alvenaria; consertar; apodrecer; martelo e marreta; zumbis quebram; demolir a cidade |
+| `94_surv_invctx.js` | Inventário: status no mouse e menu do botão direito (usar, equipar, largar 1/metade/tudo/quantidade, dividir, pegar) |
 | `90_surv_tps.js` | Terceira pessoa (O ou F5): câmera de ombro que encosta nas paredes, corpo do avatar do online animado pelo jogador |
 | `89_surv_inv.js` | Inventário no Tab estilo Arc Raiders: espaços, arrastar e soltar, revelar um por vez, Sargento em 3D com equipamentos |
 
@@ -33,7 +35,7 @@ carros com rodas, chão com detalhe por tipo) e a colisão fina (cerca, árvore 
 - [ ] **5 · Dia e noite + cansaço**: ciclo de dia (noite mais escura e perigosa, zumbis mais rápidos), cansaço e dormir em camas (só com a porta trancada), relógio e dias sobrevividos
 - [ ] **6 · Salvar a campanha**: cidade (semente), móveis revistados, mochila, posição, fome/sede, dia (o 82 já zera `PROG.run`; o salvamento entra aqui)
 - [ ] **7 · Construção** (pedido do Leonardo, em partes):
-  - 7a · base do sistema: modo construir em grade, peças com vida e material (madeira → metal → alvenaria), melhorar, desmontar; zumbis atacam e quebram;
+  - [x] 7a · base do sistema (93): modo construir em grade, peças com vida e material (madeira → metal → alvenaria), melhorar, desmontar; zumbis atacam e quebram;
     portas arrombadas; madeira apodrece; ferramentas quebram; quebrar cercas e paredes da cidade para abrir espaço
   - 7b · abrigo: paredes, muros, cercas, portões reforçados, barricadas, torres de observação, casas de madeira
   - 7c · móveis e utilidades: caixas, prateleiras, camas, fogão improvisado, chaminé, iluminação, gerador, painel solar
@@ -121,7 +123,23 @@ no escuro eles enxergam a ~55% da distância, com a lanterna ligada a 160% (`svS
 Lixo e itens inúteis por toda parte (papel, jornal, latas, vasilha, sapato, brinquedo, comida estragada); três latas viram sucata
 na bancada; garrafa vazia enche no rio (água suja); comida estragada e água suja podem fazer passar mal.
 
+## Construção 7a em detalhe
+
+**Modo construir (B, precisa de martelo).** Barra: 1 parede, 2 porta, 3 cerca, 4 barricada, 5 caixa, 6 demolir; roda/1-6 troca, R gira
+(automático, leste-oeste, norte-sul), clique constrói na célula 2,4 m à frente (fantasma verde/vermelho). Cada peça ocupa uma célula
+da grade (`grid`): parede, porta fechada e barricada viram `#`, cerca vira `k` (dá para pular), caixa não bloqueia. Colisão fina pelo
+`CELLBOX`. Peças em `SVBM.pieces` (`svPlace`, `svRemovePiece`, `svDamagePiece`), custos e vida em `SVPC`.
+
+**Material e desgaste.** Madeira → metal → alvenaria (E mirando numa peça sua: melhora; se danificada, conserta pela metade do custo).
+Madeira perde 0,5% da vida por hora do jogo, metal 0,15%, alvenaria nada (`SVROT`). Martelo (80 usos) e marreta (60) gastam e quebram.
+
+**Zumbis.** Um zumbi caçando que fica parado (preso) a mais de 1,7 m do jogador procura a peça mais perto (2,4 m) e bate nela
+(15 por golpe, brutamontes 40) até quebrar (`svZombieBash`). Porta fechada é arrombada; aberta, eles passam.
+
+**Demolir (6, segurar o clique).** Cerca da cidade (martelo, marreta, pé de cabra ou machado): tábuas e pregos. Parede e janela da
+cidade (marreta): tijolos. Peça sua: devolve metade. Demolir a cidade muda `SV.SK` e a grade e remonta o pedaço (`svCityRemove`).
+
 ## Console
 
 `sobrevivencia [nova]`, `sv_mapa`, `sv_zumbis`, `sv_mochila` · com `sv_cheats 1`: `sv_ir <local>`, `sv_revelar`,
-`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`, `cano_m`, `taco_pregos`, `bandagem_s` e os materiais. `sv_materiais` enche a mochila de materiais. `sv_hora <0-24>` muda a hora; `sv_camera` alterna a câmera.
+`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`, `cano_m`, `taco_pregos`, `bandagem_s` e os materiais. `sv_materiais` enche a mochila de materiais. `sv_hora <0-24>` muda a hora; `sv_camera` alterna a câmera; `sv_construir` dá martelo, marreta e material.

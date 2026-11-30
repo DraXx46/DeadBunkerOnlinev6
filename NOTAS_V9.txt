@@ -39,3 +39,9 @@
 - Dia e noite com céu em shader, sol e lua, sombras, neblina, postes acesos à noite; zumbis mais perigosos à noite; relógio no alto.
 - Itens inúteis de ambientação, garrafa com nível de água, água do rio, comida estragada; o kit do começo é sorteado.
 - Terceira pessoa mais perto (cintura para cima).
+
+== 93/94 · construção (base) e inventário com status e menu ==
+- B: modo construir (martelo). Parede, porta, cerca, barricada, caixa de armazenamento; madeira → metal → alvenaria; consertar; apodrece/enferruja; ferramentas quebram.
+- Zumbis presos batem nas peças até quebrar; portas fechadas são arrombadas.
+- Demolir cercas (tábuas, pregos) e paredes/janelas da cidade (marreta → tijolos) para abrir espaço.
+- Inventário: caixinha com nome e status ao passar o mouse; botão direito com usar, equipar, largar 1/metade/tudo/quantidade, dividir, pegar; arrastar para fora joga no chão.

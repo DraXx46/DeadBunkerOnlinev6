@@ -41,6 +41,8 @@ Foco atual: **modo Sobrevivência** (inspirado em Project Zomboid, DayZ e Days G
   - 94 tooltip `#svtip`, menu do botão direito `#svctx`, painel `#svinfo` (onde encontrar, para que serve, receitas)
   - 95 casas: móveis por cômodo, portas (25% trancadas, hp 1500), gazua (5 usos, segurar E), granada/bomba, machado arromba, loot melhor em casa trancada
   - 96 grama/moitas/mato (`vegBuild('surv',spots,kind)`), entulho, barris, pneus, sacos de areia nas barricadas, carros queimados
+  - 97 correções: sem faca sem arma branca (`SVMEL.faca` achável/fabricável), estado das armas de fogo (`s.cond` 0–1, `s.kn` conferida; `svWX` copia entre mochila e mão; revela no fim do conferir/segurar R), móveis fora das passagens (`svClearLanes`), móveis encostados nas paredes finas (`svWallShift`), `cellPush` com várias caixas, `rayWall` acerta a parede fina
+- **Paredes finas** (81): `SV.WT=0.3` no meio da célula; `svWallBoxes(u,v)` dá as caixas (pilar + braços) usadas no desenho, na colisão (`CELLBOX` pode guardar uma lista de caixas) e no tiro. Telhados/lajes usam o contorno de fora da parede fina. Cercas também ligam nos cantos.
 - Já existe `35_car.js` (carro dirigível de outro modo) — olhar antes de fazer carros dirigíveis na Sobrevivência.
 
 ## Testes
@@ -48,6 +50,7 @@ Foco atual: **modo Sobrevivência** (inspirado em Project Zomboid, DayZ e Days G
 - Testes rápidos no navegador: `python3 tests/dev/surv_test.py '[["js","svEnter(true)"],["wait",16000],["js","..."],["shot","/tmp/a.png"],["key","e"]]'` (Playwright + Chrome swiftshader, FPS baixo: `Wp.swapT` e timers andam devagar; forçar valores quando precisar).
 
 ## PRÓXIMA TAREFA (pedido do usuário em 30/11, fazer tudo, depois publicar)
+Feito e publicado em 30/11: 1, 2 (desfoque de movimento sem acumulador preto, um pedaço do mapa por quadro), 3, 4, 5 (cantos das cercas), 6.
 Correções:
 1. Jogador **não pode ter faca no início** (só se construir ou achar). Conferir kit inicial (92) e o padrão do jogo (`Wp.knifeOut`, faca base).
 2. Tela às vezes **pisca preto** — provável desempenho (sombras/luzes/recompilação de shader/criação de chunks no mesmo quadro). Investigar e corrigir (pré-compilar materiais, espalhar criação de chunks em vários quadros, limitar luzes).

@@ -4,7 +4,7 @@ const PP={rt:null,accA:null,accB:null,q:null,mat:null,cam:null,scn:null,lastYaw:
 const V9BLUR={k:0};   // desfoque do mundo por trás da arma (0 a 1): inspecionar
 function v9PostOn(){ return (!!(CFG.mblur||CFG.bloom||CFG.sharp||CFG.grain||CFG.chroma)&&!CFG.potato)||V9BLUR.k>0.001; }   // o desfoque do inspecionar vale até no modo batata
 function ppEnsure(){ const sz=renderer.getDrawingBufferSize(new THREE.Vector2()); const w=sz.x|0, h=sz.y|0;
-  if(PP.rt&&PP.w===w&&PP.h===h) return; PP.w=w; PP.h=h; for(const r of [PP.rt,PP.accA,PP.accB]) if(r) r.dispose();
+  if(PP.rt&&PP.w===w&&PP.h===h) return; PP.w=w; PP.h=h; PP.fresh=true; for(const r of [PP.rt,PP.accA,PP.accB]) if(r) r.dispose();
   const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat};
   PP.rt=new THREE.WebGLRenderTarget(w,h,Object.assign({depthBuffer:true},o)); PP.accA=new THREE.WebGLRenderTarget(w,h,o); PP.accB=new THREE.WebGLRenderTarget(w,h,o);
   if(!PP.mat){ PP.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1); PP.scn=new THREE.Scene();
@@ -23,13 +23,13 @@ function ppEnsure(){ const sz=renderer.getDrawingBufferSize(new THREE.Vector2())
           if(uGrain>0.){ c+= (rnd(vUv*uRes+fract(uT)*91.)-.5)*.07*uGrain; }
           gl_FragColor=vec4(clamp(c,0.,1.),1.); }`});
     PP.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),PP.mat); PP.q.frustumCulled=false; PP.scn.add(PP.q); } }
-function v9RenderPost(dt){ ppEnsure(); PP.t+=dt||0.016;
+function v9RenderPost(dt){ ppEnsure(); PP.t+=dt||0.016; const now=performance.now(); if(!PP.lastMs||now-PP.lastMs>120) PP.fresh=true; PP.lastMs=now;   /* pós-processo voltou depois de desligado (ou a tela mudou de tamanho): o acumulador do desfoque de movimento tem lixo ou está preto, então o primeiro quadro não mistura com ele (era a tela piscando preto) */
   renderer.setRenderTarget(PP.rt); renderer.clear(); renderer.render(scene,camera);
   let src=PP.rt.texture;
   if(CFG.mblur){ // desfoque proporcional à velocidade de giro da câmera (e um pouco ao correr)
     const dy=Math.abs(angLerp(PP.lastYaw,P.yaw,1)-PP.lastYaw)+Math.abs(P.pitch-PP.lastPitch); PP.lastYaw=P.yaw; PP.lastPitch=P.pitch;
     const sp=dy/Math.max(0.004,dt||0.016); const w=clamp((sp-0.6)*0.09+(P.sprinting?0.12:0),0,0.72)*CFG.mblurAmt*(G.state==='playing'?1:0.4);
-    PP.q.material=PP.blend; PP.blend.uniforms.tCur.value=PP.rt.texture; PP.blend.uniforms.tPrev.value=PP.accA.texture; PP.blend.uniforms.uW.value=w;
+    PP.q.material=PP.blend; PP.blend.uniforms.tCur.value=PP.rt.texture; PP.blend.uniforms.tPrev.value=PP.accA.texture; PP.blend.uniforms.uW.value=PP.fresh?0:w; PP.fresh=false;
     renderer.setRenderTarget(PP.accB); renderer.render(PP.scn,PP.cam); const t=PP.accA; PP.accA=PP.accB; PP.accB=t; src=PP.accA.texture; }
   PP.q.material=PP.mat; const U=PP.mat.uniforms; U.tCol.value=src; U.uRes.value.set(PP.w,PP.h); U.uT.value=PP.t; U.uBlur.value=V9BLUR.k; U.uBloom.value=CFG.bloom?1:0; U.uSharp.value=CFG.sharp?1:0; U.uGrain.value=CFG.grain?1:0; U.uChroma.value=CFG.chroma?1:0;
   renderer.setRenderTarget(null); renderer.render(PP.scn,PP.cam); }

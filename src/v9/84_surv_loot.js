@@ -219,11 +219,13 @@ function svUseFrame(dt){ if(SVU.hotT>0){ const k=Math.min(SVU.hotT,dt); const pe
 { const s0=v9SpeedK; v9SpeedK=function(){ let k=s0.apply(this,arguments); if(CUR==='surv'){ if(SVU.it) k*=0.55; } return k; }; }
 
 /* ---------------- armas: da mochila para a mão e de volta ---------------- */
-function svEquip(it){ if(!WEAPONS[it.w]) return; const s={id:it.w,lvl:0,mag:it.mag|0,reserve:0}; const i=SVB.items.indexOf(it);
+/* estado da arma (cond 0–1, kn = já conferida) acompanha a arma da mochila para a mão e de volta */
+function svWX(a,b){ if(a){ if(a.cond!=null) b.cond=a.cond; if(a.kn) b.kn=1; } return b; }
+function svEquip(it){ if(!WEAPONS[it.w]) return; const s=svWX(it,{id:it.w,lvl:0,mag:it.mag|0,reserve:0}); const i=SVB.items.indexOf(it);
   if(Wp.inv.length<v9Slots()){ if(i>=0) SVB.items.splice(i,1); Wp.inv.push(s); Wp.cur=Wp.inv.length-1; }
-  else { const old=Wp.inv[Wp.cur]; const back={id:'w',w:old.id,mag:old.mag|0,q:1}; if(i>=0){ back.s=it.s; SVB.items[i]=back; } else svStackIn(SVB.items,back); Wp.inv[Wp.cur]=s; }
+  else { const old=Wp.inv[Wp.cur]; const back=svWX(old,{id:'w',w:old.id,mag:old.mag|0,q:1}); if(i>=0){ back.s=it.s; SVB.items[i]=back; } else svStackIn(SVB.items,back); Wp.inv[Wp.cur]=s; }
   Wp.knifeOut=false; Wp.kAct=null; Wp.reloading=false; Wp.swapT=0.45; setGunModel(); svAmmoSync(); hudAmmo(); try{ Snd.place(); }catch(e){} }
-function svStow(i){ if(Wp.inv.length<2){ toast('Você precisa ficar com pelo menos uma arma na mão.',{bad:true}); return; } const s=Wp.inv[i]; if(!s) return; const it={id:'w',w:s.id,mag:s.mag|0};
+function svStow(i){ if(Wp.inv.length<2){ toast('Você precisa ficar com pelo menos uma arma na mão.',{bad:true}); return; } const s=Wp.inv[i]; if(!s) return; const it=svWX(s,{id:'w',w:s.id,mag:s.mag|0});
   if(svFits(it)<1){ const p=svPileAt(P.pos.x,P.pos.z); p.items.push(it); toast('A mochila está cheia: a arma ficou no chão.'); } else svBagAdd(it);
   Wp.inv.splice(i,1); Wp.cur=Math.min(Wp.cur,Wp.inv.length-1); Wp.reloading=false; Wp.swapT=0.45; setGunModel(); hudAmmo(); }
 // H (largar arma) na cidade: guarda na mochila em vez de jogar no chão (no chão a munição ficaria duplicada)

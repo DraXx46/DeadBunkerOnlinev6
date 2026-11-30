@@ -127,7 +127,7 @@ function svHandsHud(){ if(!svUnarmed()) return; const el=$('#wname'); if(!el) re
 /* ---------------- começa sem nada ---------------- */
 { const b0=svBegin; svBegin=function(){ const r=b0.apply(this,arguments); Wp.inv=[]; Wp.cur=0; Wp.knifeOut=false; Wp.reloading=false; try{ setGunModel(); }catch(e){} SVB.melee=null; SVH.cd=0; svHandsHud(); return r; }; }
 // sem arma de fogo não dá para guardar "a última arma": agora pode ficar só com os punhos
-{ const st=svStow; svStow=function(i){ if(CUR==='surv'&&Wp.inv.length<2&&Wp.inv[i]){ const s=Wp.inv[i]; const it={id:'w',w:s.id,mag:s.mag|0}; if(svFits(it)<1){ svPileAt(P.pos.x,P.pos.z).items.push(it); toast('A mochila está cheia: a arma ficou no chão.'); } else svStackIn(SVB.items,it);
+{ const st=svStow; svStow=function(i){ if(CUR==='surv'&&Wp.inv.length<2&&Wp.inv[i]){ const s=Wp.inv[i]; const it=svWX(s,{id:'w',w:s.id,mag:s.mag|0}); if(svFits(it)<1){ svPileAt(P.pos.x,P.pos.z).items.push(it); toast('A mochila está cheia: a arma ficou no chão.'); } else svStackIn(SVB.items,it);
     Wp.inv=[]; Wp.cur=0; Wp.reloading=false; setGunModel(); svHandsHud(); return; } return st.apply(this,arguments); }; }
 
 /* ---------------- pular cercas ---------------- */

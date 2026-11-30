@@ -65,6 +65,7 @@ Ambiente/animações:
 10. Água do rio sob a ponte: correnteza, meio transparente, parecer água de verdade.
 11. **Animação de pular cerca** (~1,2 s; cercas altas o dobro).
 12. Trocar os modelos do pé de cabra, machado e outras armas brancas por modelos melhores.
-13. Depois: derrubar árvores com machado e quebrar a árvore caída em tábuas; segundo andar (pelo menos fachada); construção 7b–7e; salvar o jogo; cooperativo.
+13. **Destruir cercas e paredes da cidade com o machado** (93 já tem demolição com `svCityDemo`/`svCityRemove` e marreta; estender ao machado e conferir se funciona bem), integrado ao sistema de construção de base. Quando o jogador destruir **50% das paredes de uma casa, o telhado dela some sozinho** (cai, com poeira/som). Pensar no sistema completo: hp das paredes, rachaduras visuais, zumbis entrando pelo buraco, reconstruir no lugar com o build.
+14. Depois: derrubar árvores com machado e quebrar a árvore caída em tábuas; segundo andar (pelo menos fachada); construção 7b–7e; salvar o jogo; cooperativo.
 
-Sugestão de ordem (publicar a cada etapa): 1–6 correções → 10–11 → 12 → 8 → 7 → 9 → 13.
+Sugestão de ordem (publicar a cada etapa): 1–6 correções → 10–11 → 12 → 8 → 7 → 9 → 13 → 14.

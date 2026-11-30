@@ -13,7 +13,8 @@ async def main():
     from playwright.async_api import async_playwright
     fails=[]
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio'])
+        exe=os.environ.get('CHROME')   # opcional: caminho de um Chrome já instalado (ex.: CHROME=/usr/bin/google-chrome)
+        b=await p.chromium.launch(**({'executable_path':exe} if exe else {}),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--mute-audio'])
         pg=await b.new_page(viewport={'width':1280,'height':720}); errs=[]
         pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
         await pg.goto(f'http://127.0.0.1:{PORT}/index.html'); await pg.wait_for_timeout(12000)
@@ -26,6 +27,16 @@ async def main():
             z=await D("zlist().length"); hk=await D('JSON.stringify(Object.keys(V9.hooks).map(k=>k+":"+V9.hooks[k].filter(f=>f._err).length).filter(s=>!s.endsWith(":0")))')
             ok=('ERR' not in st) and hk=='[]'; print(f'{m:8s} {st:20s} zumbis={z:4s} hooks={hk} {"OK" if ok else "FALHOU"}'); 
             if not ok: fails.append(m)
+        # Sobrevivência: cidade gerada, móveis para revistar, mochila com o kit inicial, fome/sede andando
+        await D("svEnter(true)"); await pg.wait_for_timeout(16000); await D("G.state='playing'")
+        await pg.wait_for_timeout(4000)
+        sv=await D("CUR+'|'+SVC.list.length+'|'+SVB.items.length+'|'+(SVN.fome<100)+'|'+Math.round(P.hp)+'/'+P.maxHp")
+        rv=await D("const c=SVC.list.find(q=>q.type==='arsenal_pol')||SVC.list[0]; c.items=null; c.seen=false; svcSearch(c); if(!SVI.open) svInvOpen(c); svTakeAll(); const o=SVI.open; svInvClose(true); o+'|'+SVB.items.length")
+        hk=await D('JSON.stringify(Object.keys(V9.hooks).map(k=>k+":"+V9.hooks[k].filter(f=>f._err).length).filter(s=>!s.endsWith(":0")))')
+        p_=sv.split('|'); ok=p_[0]=='surv' and int(p_[1])>100 and int(p_[2])>=4 and p_[3]=='true' and rv.startswith('true|') and hk=='[]'
+        print(f'surv     móveis={p_[1]} mochila={p_[2]} vida={p_[4]} painel={rv} hooks={hk} {"OK" if ok else "FALHOU"}')
+        if not ok: fails.append('surv')
+        await D("CMDS.map.f(['bunker'])"); await pg.wait_for_timeout(6000)
         # X1 sozinho na sala: o bot tem que ocupar a vaga, renascer e sair no fim
         await D("NET.mode='host'; NET.me='smoke'; CUR='x1'; startGame()"); await pg.wait_for_timeout(8000)
         await D("G.state='playing'")

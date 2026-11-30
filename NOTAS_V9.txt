@@ -3,3 +3,11 @@
 - 35_car.js: sedã novo (lataria em perfil extrudado, cabine oca), bancos por jogador, colisão do carro desligada enquanto sentado, saída pela porta do lado. Teste: carro_entrar.
 - 27_more.js: som da chuva da cidade = loops rain_city (rua) e rain_roof (telhado de zinco, dentro das lojas), mistura por dentro/fora.
 - 36_finisher.js: finalização de cinema do golpe pesado (FX2). Mão esquerda agarra, câmera lenta no impacto, lâmina cortada por plano de recorte (some dentro do crânio), empurra/torce/arranca, faixas de cinema e respingos na tela. Teste: finalizar.
+
+== 84/85 · Sobrevivência, etapa 3: saque, mochila, munição contada, fome e sede ==
+- 84_surv_loot.js: móveis para revistar em todos os prédios (por tipo) e porta-malas/caçambas; segurar E revista, depois abre o painel mochila ↔ móvel. I abre a mochila em qualquer lugar (o outro lado é o chão).
+  Mochila com peso (bolsos 6 kg, mochilas de 14/20/28 kg), munição por calibre dentro da mochila (é a reserva das armas), armas achadas com meio pente, bandagem/kit/analgésico/pilhas, zumbis às vezes deixam itens.
+  Sem vida voltando sozinha na cidade. Limpeza: sem cartas, sem painel de objetivo, sem pontos e drax na tela. Começa com a vida cheia do Sargento (antes começava em 100/130).
+- 85_surv_needs.js: fome e sede (barras ao lado da vida); zeradas tiram vida; acima de 55 a vida volta devagar.
+- tests/smoke.py: entra na Sobrevivência e confere móveis, mochila e painel. CHROME=/caminho/do/chrome usa um Chrome já instalado.
+- Plano das próximas etapas: docs/SOBREVIVENCIA.md

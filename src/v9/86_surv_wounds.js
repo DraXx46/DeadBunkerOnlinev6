@@ -29,14 +29,14 @@ SVCATC.melee=['#d0a070','⚒']; try{ SVVERB.melee='empunhar'; }catch(e){}
   add('vitrine',['facao',1.2]); add('armario_mil',['facao',1]); add('caixa_mil',['facao',0.4]);
   add('armario_med',['antibiotico',0.9]); add('prateleira_farm',['antibiotico',1.1]); add('armario_bomb',['antibiotico',0.3]); add('armario_mil',['antibiotico',0.4]); }
 // armas brancas não empilham (cada uma tem o próprio desgaste)
-{ const si=svStackIn; svStackIn=function(list,it){ if(SVMEL[it.id]){ if(it.dur==null) it.dur=SVMEL[it.id].dur; for(let k=1;k<(it.q||1);k++) list.push({id:it.id,q:1,dur:SVMEL[it.id].dur}); it.q=1; list.push(it); return it; } return si.apply(this,arguments); }; }
+{ const si=svStackIn; svStackIn=function(list,it){ if(SVMEL[it.id]){ if(it.dur==null) it.dur=SVMEL[it.id].dur; if(list===SVB.items) return si.apply(this,arguments); for(let k=1;k<(it.q||1);k++) list.push({id:it.id,q:1,dur:SVMEL[it.id].dur}); it.q=1; list.push(it); return it; } return si.apply(this,arguments); }; }
 
 /* ---------------- arma branca na mão ---------------- */
 // empunhar: o item sai da mochila e a arma branca de antes volta para ela
 { const us=svUseStart; svUseStart=function(it){ if(it&&SVMEL[it.id]){ svMeleeEquip(it); return; } return us.apply(this,arguments); }; }
-function svMeleeEquip(it){ const i=SVB.items.indexOf(it); if(i<0) return; SVB.items.splice(i,1); if(SVB.melee) SVB.items.push(SVB.melee); SVB.melee=it;
+function svMeleeEquip(it){ const i=SVB.items.indexOf(it); if(i<0) return; SVB.items.splice(i,1); if(SVB.melee) svBagAdd(SVB.melee,it.s); SVB.melee=it;
   if(it.dur==null) it.dur=SVMEL[it.id].dur; try{ Snd.kdraw&&Snd.kdraw(); }catch(e){ try{ Snd.place(); }catch(_){} } try{ hudAmmo(); }catch(e){} if(SVI.open) svInvDraw(); }
-function svMeleeStow(){ if(!SVB.melee) return; const it=SVB.melee; SVB.melee=null; if(svFits(it)<1){ svPileAt(P.pos.x,P.pos.z).items.push(it); toast('A mochila está cheia: ficou no chão.'); } else SVB.items.push(it); try{ hudAmmo(); }catch(e){} }
+function svMeleeStow(){ if(!SVB.melee) return; const it=SVB.melee; SVB.melee=null; if(svFits(it)<1){ svPileAt(P.pos.x,P.pos.z).items.push(it); toast('A mochila está cheia: ficou no chão.'); } else svBagAdd(it); try{ hudAmmo(); }catch(e){} }
 function svMel(){ return CUR==='surv'&&SVB.melee?SVMEL[SVB.melee.id]:null; }
 { const kd=knifeDamage; knifeDamage=function(heavy,z){ let d=kd.apply(this,arguments); if(CUR!=='surv') return d; const M=svMel(); if(M) d*=M.dmg;
     if(z&&z.svIdle&&!z.dead){ d*=3; z._svSneak=1; } return d; }; }
@@ -45,14 +45,7 @@ function svMel(){ return CUR==='surv'&&SVB.melee?SVMEL[SVB.melee.id]:null; }
     if(r&&CUR==='surv') for(const z of zombies) if(z._svSneak){ z._svSneak=0; if(z.dead) try{ popPoints('furtivo',true); }catch(e){} }
     return r; }; }
 { const ha=hudAmmo; hudAmmo=function(){ const r=ha.apply(this,arguments); if(CUR==='surv'&&Wp.knifeOut&&SVB.melee){ const M=SVMEL[SVB.melee.id], el=$('#wname'); if(el){ el.textContent=M.n+' · '+Math.max(0,Math.round(SVB.melee.dur/M.dur*100))+'%'; el.style.color='#d0a070'; } } return r; }; }
-// painel: linha da arma branca em "NA MÃO" (clique guarda na mochila)
-{ const dr=svInvDraw; svInvDraw=function(){ const r=dr.apply(this,arguments); const el=SVI.el; if(!el) return r; const secs=el.querySelectorAll('.sv-sec'); const at=secs[1]; if(!at) return r;
-    const row=document.createElement('div'); row.className='sv-it sv-hand';
-    if(SVB.melee){ const M=SVMEL[SVB.melee.id]; row.innerHTML=`<span class="sv-g" style="color:${SVCATC.melee[0]}">${SVCATC.melee[1]}</span><span class="sv-nm">${M.n}</span><span class="sv-q">${Math.max(0,Math.round(SVB.melee.dur/M.dur*100))}%</span><span class="sv-w">faca</span>`;
-      row.onmouseenter=()=>{ SVI.hover={w:'m',i:0,it:SVB.melee}; const f=el.querySelector('.sv-ft'); if(f) f.innerHTML=`<b>${M.n}</b> · ${SVIT[SVB.melee.id].d}<br><span style="color:#8a7e6a">fica no lugar da faca (F/V) · clique: guardar na mochila</span>`; };
-      row.onmousedown=e=>{ e.preventDefault(); e.stopPropagation(); svMeleeStow(); svInvDraw(); }; }
-    else row.innerHTML=`<span class="sv-g" style="color:#8a7e6a">${SVCATC.melee[1]}</span><span class="sv-nm" style="color:#8a7e6a">Faca (sem arma branca)</span><span class="sv-q"></span><span class="sv-w"></span>`;
-    at.parentNode.insertBefore(row,at); return r; }; }
+// no inventário (89) a arma branca tem o próprio espaço de equipamento, ao lado do personagem
 
 /* ---------------- ferimentos ---------------- */
 { const hp0=hurtPlayer; hurtPlayer=function(amt,z){ const before=P.hp; const r=hp0.apply(this,arguments);

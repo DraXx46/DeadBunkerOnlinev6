@@ -12,6 +12,12 @@ morte permanente. Tudo vive em módulos próprios em `src/v9/` e só liga quando
 | `84_surv_loot.js` | Móveis para revistar em cada prédio, mochila com peso, munição contada por calibre, armas achadas, curativos, montes no chão, painel de inventário (I), limpeza do HUD do modo rodadas |
 | `85_surv_needs.js` | Fome e sede, regeneração lenta só quando bem alimentado |
 | `86_surv_wounds.js` | Ferimentos (arranhão, mordida) que sangram, infecção pela mordida, antibiótico, armas brancas com desgaste, ataque furtivo |
+| `87_surv_hands.js` | Começa sem nada; socos fracos e arma branca na mão de verdade (coreografia do 42_abanim); pular cercas |
+| `88_surv_craft.js` | Materiais (sucata, molas, peças…), lixeiras e caçambas, receitas, menu de fabricação (K), bancada montada no mundo |
+| `89_surv_inv.js` | Inventário no Tab estilo Arc Raiders: espaços, arrastar e soltar, revelar um por vez, Sargento em 3D com equipamentos |
+
+O desenho da cidade (texturas projetadas pelo mundo, telhados de duas águas, cercas de ripas e alambrado, janelas, postes,
+carros com rodas, chão com detalhe por tipo) e a colisão fina (cerca, árvore e carro do tamanho real) ficam no `81_surv_world.js`.
 
 ## Etapas
 
@@ -19,10 +25,17 @@ morte permanente. Tudo vive em módulos próprios em `src/v9/` e só liga quando
 - [x] **2 · O modo** (82): menu, Sargento, zumbis vagando, morte permanente, mapa
 - [x] **3 · Saque e necessidades** (84, 85)
 - [x] **4 · Ferimentos e armas brancas** (86)
-- [ ] **4b · Pendências da 4**: modelo 3D de cada arma branca na mão (hoje aparece a faca), barulho do tiro chamando hordas maiores
+- [x] **4b · Começo do zero e fabricação** (87, 88, 89 + visual no 81): sem nada no início, socos, sucata, bancada, inventário estilo Arc Raiders
+- [ ] **4c · Pendências**: com arma de fogo na mão, o V/F ainda mostra a faca (a arma branca só aparece na mão quando está sem arma de fogo); barulho do tiro chamando hordas maiores
 - [ ] **5 · Dia e noite + cansaço**: ciclo de dia (noite mais escura e perigosa, zumbis mais rápidos), cansaço e dormir em camas (só com a porta trancada), relógio e dias sobrevividos
 - [ ] **6 · Salvar a campanha**: cidade (semente), móveis revistados, mochila, posição, fome/sede, dia (o 82 já zera `PROG.run`; o salvamento entra aqui)
-- [ ] **7 · Base e construção**: tábuas nas janelas e portas, barricadas, guardar coisas num baú da base
+- [ ] **7 · Construção** (pedido do Leonardo, em partes):
+  - 7a · base do sistema: modo construir em grade, peças com vida e material (madeira → metal → alvenaria), melhorar, desmontar; zumbis atacam e quebram;
+    portas arrombadas; madeira apodrece; ferramentas quebram; quebrar cercas e paredes da cidade para abrir espaço
+  - 7b · abrigo: paredes, muros, cercas, portões reforçados, barricadas, torres de observação, casas de madeira
+  - 7c · móveis e utilidades: caixas, prateleiras, camas, fogão improvisado, chaminé, iluminação, gerador, painel solar
+  - 7d · comida e água: coletor de chuva, poço artesiano, horta, galinheiro, criação de animais
+  - 7e · subterrâneo: bunker e abrigo subterrâneo (a cidade hoje é plana, um andar)
 - [ ] **8 · Veículos**: carros com gasolina achada no posto, chave nos porta-malas/casas
 - [ ] **9 · Cooperativo**: o anfitrião é dono da cidade (semente + móveis revistados via `V9HS`), cada um com a própria mochila
 
@@ -70,7 +83,26 @@ quebrou, volta a faca. O nome e o desgaste aparecem no HUD da arma.
 
 **Tela de morte.** Mostra a causa: sangrando, da infecção, de fome ou de sede.
 
+## Começo do zero, fabricação e inventário (4b)
+
+**Começo.** Sem arma, mochila vazia (bolsos: 6 espaços). Sem arma de fogo, clique/V/F soca (16 de dano, empurra; furtivo ×3).
+Com arma branca equipada (espaço CORPO A CORPO), ela aparece na mão e o golpe usa o dano dela, com desgaste.
+
+**Materiais e onde achar.** Sucata, molas, peças de arma, pano, fita, tábuas, pregos, pólvora e cano. Lixeiras nas calçadas e
+caçambas de lixo no comércio (`svTrashPlace`), todos os carros (porta-malas), oficina, armazém, loja de armas, delegacia e exército.
+
+**Fabricação (`SVRC`).** K abre. Sem bancada: bandagem simples, cano com fita, bancada (montada à frente do jogador, `SVBN`).
+Perto de uma bancada (3 m): bandagem, kit, taco com pregos, facão, machado, pistola, revólver, espingarda de cano duplo, munição
+9 mm/.357/12 e mochila improvisada. Leva tempo (mesmo andamento do "usar item").
+
+**Inventário (Tab ou I).** Mochila por espaços (`it.s`, uma pilha por espaço, limite por item em `svStk`); `svBagAdd` junta e ocupa.
+Esquerda: o móvel (os itens têm `rv` até serem revelados, um por vez); centro: o Sargento em 3D (o GLB carregado num segundo
+renderizador, braços baixados da pose T) com ARMA 1, ARMA 2, CORPO A CORPO e MOCHILA; direita: a mochila. Arrastar e soltar entre
+tudo; clique pega/usa/equipa; botão direito larga ou pega 1; R pega tudo. Raridade por cor (comum, incomum, raro, épico, lendário).
+
+**Cercas.** Colisão fina (`svCellBoxesIn`). O pulo passa por cima; perto de uma cerca o pulo sai mais alto. Zumbis dão a volta.
+
 ## Console
 
 `sobrevivencia [nova]`, `sv_mapa`, `sv_zumbis`, `sv_mochila` · com `sv_cheats 1`: `sv_ir <local>`, `sv_revelar`,
-`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`.
+`sv_item <id> [qtd]` (ex.: `sv_item m:p9 30`, `sv_item w:stg44`, `sv_item m_militar`), `sv_fome <fome> [sede]`, `sv_ferir <arr|mor|inf>`. Itens novos para `sv_item`: `taco`, `pe_de_cabra`, `facao`, `machado`, `antibiotico`, `cano_m`, `taco_pregos`, `bandagem_s` e os materiais. `sv_materiais` enche a mochila de materiais.

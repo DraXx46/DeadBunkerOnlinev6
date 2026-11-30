@@ -174,5 +174,5 @@ try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyB','Co
 // campanha nova: base zerada
 { const b0=svBegin; svBegin=function(){ for(const p of SVBM.pieces.slice()) svRemovePiece(p,false); SVBM.pieces=[]; SVBM.byCell.clear(); svBuildToggle(false); return b0.apply(this,arguments); }; }
 { const go=gameOver; gameOver=function(){ if(CUR==='surv') svBuildToggle(false); return go.apply(this,arguments); }; }
-v9On('always',()=>{ const h=document.getElementById('svhint'); if(h) h.style.visibility=SVBM.on?'hidden':''; if(h&&CUR==='surv'&&h._sv!==4){ h._sv=4; h.textContent='M · mapa   Tab · mochila   K · fabricar   B · construir   O · câmera'; } });
+v9On('always',()=>{ const h=document.getElementById('svhint'); if(h) h.style.visibility=SVBM.on?'hidden':''; if(h&&CUR==='surv'&&!(h._sv>=4)){ h._sv=4; h.textContent='M · mapa   Tab · mochila   K · fabricar   B · construir   O · câmera'; } });
 CMDS.sv_construir={cheat:1,d:'sv_construir · dá martelo, marreta e material de construção (teste)',f:()=>{ SVB.pack='m_militar'; for(const [id,q] of [['martelo',1],['marreta',1],['madeira',10],['pregos',40],['sucata',20],['tijolo',20]]) svStackIn(SVB.items,{id,q}); cprint('material de construção na mochila'); }};

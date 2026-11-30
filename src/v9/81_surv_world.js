@@ -94,6 +94,20 @@ function svGen(seed){
     for(let s=1;s<=2;s++){ const k=id(du+out[0]*s,dv+out[1]*s); if(inC(du+out[0]*s,dv+out[1]*s)&&SK[k]!==SVS.wall) SK[k]=SVS.none; }
     if(T.n) SV.specials[type]=SV.specials[type]||b;
     return b; }
+  // cômodos da casa: parede paralela à frente separa a frente (sala + cozinha) do fundo (quarto + banheiro); cada metade é dividida
+  // por uma parede com passagem. Os cômodos ficam em b.rooms (usados pelos móveis e pelo que tem para achar em cada um)
+  function houseRooms(b){ const ix0=b.x0+1, ix1=b.x1-1, iz0=b.z0+1, iz1=b.z1-1; if(ix1-ix0<4||iz1-iz0<4) return; const front0=b.side===0;
+    for(let v=iz0;v<=iz1;v++) for(let u=ix0;u<=ix1;u++){ const k=id(u,v); if(SK[k]===SVS.wall&&BI[k]===b.n) SK[k]=SVS.none; }   // tira as divisórias genéricas
+    const D=iz1-iz0+1, zm=front0?iz0+Math.floor((D-1)/2):iz1-Math.floor((D-1)/2);
+    const wall=(u,v,wd)=>{ const k=id(u,v); SK[k]=SVS.wall; WD[k]=wd; BI[k]=b.n; GK[k]=SVG.floor; };
+    for(let u=ix0;u<=ix1;u++) wall(u,zm,1); SK[id(ri(ix0+1,ix1-1),zm)]=SVS.none;
+    const fz0=front0?iz0:zm+1, fz1=front0?zm-1:iz1, bz0=front0?zm+1:iz0, bz1=front0?iz1:zm-1;
+    const du=b.door?b.door[0]:Math.floor((ix0+ix1)/2); const um=ix0+Math.floor((ix1-ix0)*0.5)+(du<=ix0+Math.floor((ix1-ix0)*0.5)?1:0);
+    if(fz1>=fz0){ for(let v=fz0;v<=fz1;v++) wall(um,v,2); SK[id(um,ri(fz0,fz1))]=SVS.none; }
+    const salaLeft=du<um; const ub=ix1-2;
+    if(bz1>=bz0){ for(let v=bz0;v<=bz1;v++) wall(ub,v,2); SK[id(ub,ri(bz0,bz1))]=SVS.none; }
+    b.rooms=[{t:'sala',x0:salaLeft?ix0:um+1,x1:salaLeft?um-1:ix1,z0:fz0,z1:fz1},{t:'cozinha',x0:salaLeft?um+1:ix0,x1:salaLeft?ix1:um-1,z0:fz0,z1:fz1},
+      {t:'quarto',x0:ix0,x1:ub-1,z0:bz0,z1:bz1},{t:'banheiro',x0:ub+1,x1:ix1,z0:bz0,z1:bz1}].filter(r=>r.x1>=r.x0&&r.z1>=r.z0); }
   const faceSide=(B,x0,z0,x1,z1)=>{ // lado do lote mais perto da calçada do quarteirão
     const ds=[z0-B.v0,B.v1-z1,x0-B.u0,B.u1-x1]; let s=0; for(let k=1;k<4;k++) if(ds[k]<ds[s]) s=k; return s; };
   const fenceRect=(x0,z0,x1,z1,gate)=>{ for(let u=x0;u<=x1;u++) for(const v of [z0,z1]){ const k=id(u,v); if(SK[k]===SVS.none){ SK[k]=SVS.fence; WD[k]=1; } }
@@ -155,7 +169,7 @@ function svGen(seed){
         fenceRect(x0,lz0,x1,lz1,[[gm,front],[gm+1,front]]);
         const hw=Math.min(lw-4,ri(8,10)), hd=Math.min(depth-6,ri(7,9)); const hx0=x0+Math.floor((lw-hw)/2);
         const hz0=row===0?lz0+3:lz1-3-hd;
-        if(hd>=6) mkB('casa',hx0,hz0,hx0+hw-1,hz0+hd,row===0?0:1,1);
+        if(hd>=6){ const hb=mkB('casa',hx0,hz0,hx0+hw-1,hz0+hd,row===0?0:1,1); houseRooms(hb); }
         // caminho do portão até a porta
         for(let s=1;s<=3;s++){ const vv=row===0?front+s:front-s; const k=id(gm,vv); if(GK[k]===SVG.grass) GK[k]=SVG.conc; }
         trees(x0+1,lz0+1,x1-1,lz1-1,0.05);
@@ -368,7 +382,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       leaf.push([x,h+r*0.45,z,r,r*1.05,r,R()*6,gc]); for(let q=0;q<2;q++){ const a=R()*6.28, d=r*0.55; leaf.push([x+Math.cos(a)*d,h+r*(0.1+R()*0.4),z+Math.sin(a)*d,r*0.7,r*0.7,r*0.7,R()*6,svLight(gc,0.08*q)]); } }
     else if(s===SVS.car){ const along=SV.WD[k]===1; const kn=along?k+1:k+W; if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue;
       const cx=along?x+S/2:x, cz=along?z:z+S/2, ry=along?Math.PI/2:0, mil=SV.BI[k]===-3; const cc=mil?0x4a5232:[0x6a2a22,0x2a3a5a,0x8a8a86,0x2a2a2a,0x5a5a3a,0x9a7a3a,0x3a4a3a,0xb0aca0][Math.floor(R()*8)];
-      const Lx=mil?2.3:1.85, Lz=mil?5.4:4.3, Hb=mil?1.1:0.72; cars.push([cx,0.36+Hb/2,cz,Lx,Hb,Lz,ry,cc]);
+      const burnt=!mil&&R()<0.15, Lx=mil?2.3:1.85, Lz=mil?5.4:4.3, Hb=mil?1.1:0.72; cars.push([cx,0.36+Hb/2,cz,Lx,Hb,Lz,ry,burnt?[0x1c1a18,0x2a2420,0x3a2a1e][Math.floor(R()*3)]:cc]);   /* alguns carros queimados */
       if(mil){ tops.push([cx+(along?1.6:0),1.62,cz+(along?0:-1.6),Lx-0.1,0.95,1.5,ry]); cars.push([cx+(along?-0.6:0),1.75,cz+(along?0:0.6),Lx,1.4,3.2,ry,0x3e4630]); }
       else { tops.push([cx+(along?-0.15:0),1.02+0.26,cz+(along?0:0.15),Lx-0.22,0.55,2.0,ry]); if(R()<0.35) dark.push([cx,0.55,cz,Lx+0.02,0.08,Lz+0.02,ry]); }
       for(const a of [-1,1]) for(const c of [-1,1]){ const wx2=a*(Lx/2-0.12), wz2=c*(Lz/2-0.75); tires.push([cx+(along?wz2:wx2),0.34,cz+(along?wx2:wz2),1,1,1,ry]); } }

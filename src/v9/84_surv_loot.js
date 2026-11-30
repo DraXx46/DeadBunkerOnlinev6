@@ -100,18 +100,20 @@ function svcAdd(c){ SVC.list.push(c); const k=svCK(c.u,c.v); let a=SVC.byChunk.g
 function svcPlace(){ SVC.list=[]; SVC.byChunk=new Map(); SVC.near=null; const W=SV.CW, H=SV.CH, R=svRng((SV.seed*131+7)>>>0), ri=(a,b)=>a+Math.floor(R()*(b-a+1));
   const id=(u,v)=>v*W+u, wallAt=(u,v)=>u>=0&&v>=0&&u<W&&v<H&&(SV.SK[id(u,v)]===SVS.wall||SV.SK[id(u,v)]===SVS.win);
   const wx=u=>(u+SV.OX)*S+S/2, wz=v=>v*S+S/2;
-  for(const b of SV.bld){ const plan=SVFUR[b.type]; if(!plan) continue;
-    const cand=[]; const [du0,dv0]=b.door||[-99,-99];
-    for(let v=b.z0+1;v<b.z1;v++) for(let u=b.x0+1;u<b.x1;u++){ const k=id(u,v); if(SV.SK[k]!==SVS.none||SV.BI[k]!==b.n) continue; if(Math.abs(u-du0)+Math.abs(v-dv0)<=2) continue;
-      const dirs=[[0,-1],[0,1],[-1,0],[1,0]].filter(([a,c])=>wallAt(u+a,v+c)); if(!dirs.length) continue;
-      // não tapar passagem: a célula do outro lado (para dentro) precisa estar livre
-      const [a,c]=dirs[Math.floor(R()*dirs.length)]; if(SV.SK[id(u-a,v-c)]!==SVS.none) continue; cand.push([u,v,a,c]); }
-    for(let i=cand.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
-    const used=[];
-    for(const [type,mn,mx] of plan){ const n=ri(mn,mx); for(let k=0;k<n;k++){ let pick=null;
+  // casas com cômodos (81): cada cômodo tem os móveis dele; os outros prédios usam a lista do tipo (SVFUR)
+  const ROOMPLAN={cozinha:[['geladeira',1,1],['armario_coz',1,2]],quarto:[['guarda_roupa',1,1],['comoda',1,1]],banheiro:[['banheiro',1,1]],sala:[['estante',0,1],['comoda',0,1]]};
+  for(const b of SV.bld){ const plan=SVFUR[b.type]; if(!plan) continue; const [du0,dv0]=b.door||[-99,-99];
+    const cands=(x0,z0,x1,z1)=>{ const cand=[]; for(let v=z0;v<=z1;v++) for(let u=x0;u<=x1;u++){ const k=id(u,v); if(SV.SK[k]!==SVS.none||SV.BI[k]!==b.n) continue; if(Math.abs(u-du0)+Math.abs(v-dv0)<=2) continue;
+        if((wallAt(u-1,v)&&wallAt(u+1,v))||(wallAt(u,v-1)&&wallAt(u,v+1))) continue;   // passagem numa parede: não tapa
+        const dirs=[[0,-1],[0,1],[-1,0],[1,0]].filter(([a,c])=>wallAt(u+a,v+c)); if(!dirs.length) continue;
+        const [a,c]=dirs[Math.floor(R()*dirs.length)]; if(SV.SK[id(u-a,v-c)]!==SVS.none) continue; cand.push([u,v,a,c]); }
+      for(let i=cand.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; } return cand; };
+    const used=[]; const put=(plan2,cand,room)=>{ for(const [type,mn,mx] of plan2){ const n=ri(mn,mx); for(let k=0;k<n;k++){ let pick=null;
         for(let i=0;i<cand.length;i++){ const [u,v]=cand[i]; if(used.some(([x,z])=>Math.abs(x-u)<=1&&Math.abs(z-v)<=1)) continue; pick=cand.splice(i,1)[0]; break; }
-        if(!pick) break; const [u,v,a,c]=pick; used.push([u,v]); const T=SVLT[type], dd=T.m[2], off=S/2-dd/2-0.03;
-        svcAdd({type,u,v,b:b.n,x:wx(u)+a*off,z:wz(v)+c*off,ry:a?Math.PI/2:0,ix:wx(u)-a*0.15,iz:wz(v)-c*0.15,items:null,seen:false}); } } }
+        if(!pick||!SVLT[type]) break; const [u,v,a,c]=pick; used.push([u,v]); const T=SVLT[type], dd=T.m[2], off=S/2-dd/2-0.03;
+        svcAdd({type,u,v,b:b.n,room,x:wx(u)+a*off,z:wz(v)+c*off,ry:a?Math.PI/2:0,ix:wx(u)-a*0.15,iz:wz(v)-c*0.15,items:null,seen:false}); } } };
+    if(b.rooms) for(const r of b.rooms) put(ROOMPLAN[r.t]||[],cands(r.x0,r.z0,r.x1,r.z1),r.t);
+    else put(plan,cands(b.x0+1,b.z0+1,b.x1-1,b.z1-1),null); }
   // carros (porta-malas) e caminhões do exército (caçamba): sem móvel desenhado, o ponto fica ao lado do veículo
   for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=id(u,v); if(SV.SK[k]!==SVS.car) continue; const along=SV.WD[k]===1, kn=along?k+1:k+W;
     if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue; const mil=SV.BI[k]===-3;
@@ -136,7 +138,7 @@ const SVCM={mat:null};
 { const bc0=svBuildChunk; svBuildChunk=function(ci,cj){ const g=bc0.apply(this,arguments); try{ svcMeshChunk(g,ci,cj); }catch(e){ console.warn('[Bunker] sobrevivência: móveis (desenho)',e); } return g; }; }
 function svcMeshChunk(g,ci,cj){ const L=SVC.byChunk.get(ci+','+cj); if(!L||!L.length) return; const M=svMats(); if(!SVCM.mat) SVCM.mat=new THREE.MeshLambertMaterial({color:0xffffff});
   const body=[], seam=[];
-  for(const c of L){ const T=SVLT[c.type]; if(!T.m) continue; const [w,h,d,col,y0]=T.m, y=(y0||0)+h/2; body.push([c.x,y,c.z,w,h,d,c.ry,col]);
+  for(const c of L){ const T=SVLT[c.type]; if(!T.m||(T.model&&typeof svPhOk==='function'&&svPhOk(T.model))) continue;   /* com modelo 3D (95), o móvel é desenhado lá */ const [w,h,d,col,y0]=T.m, y=(y0||0)+h/2; body.push([c.x,y,c.z,w,h,d,c.ry,col]);
     const dk=new THREE.Color(col).multiplyScalar(0.55).getHex(); const fa=c.ry?1:0, fx=c.ry?(c.ix>c.x?1:-1):0, fz=c.ry?0:(c.iz>c.z?1:-1);
     seam.push([c.x+fx*(d/2+0.012),y+(h>1.2?0.05:0),c.z+fz*(d/2+0.012),w>1.1?0.035:w*0.9,h>1.2?h*0.86:0.04,0.02,c.ry,dk]); }
   svInst(M.box,SVCM.mat,body,g); svInst(M.box,SVCM.mat,seam,g); }

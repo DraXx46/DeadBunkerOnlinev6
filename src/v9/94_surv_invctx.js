@@ -65,3 +65,42 @@ const svQuick0=svQuick;
 svQuick=function(src,right){ if(right&&SVI.open){ svCtxOpen(src); return; } return svQuick0.apply(this,arguments); };
 addEventListener('mousedown',e=>{ const m=document.getElementById('svctx'); if(m&&!m.contains(e.target)) svCtxClose(); },true);
 addEventListener('keydown',e=>{ if(e.code==='Escape'&&document.getElementById('svctx')){ e.preventDefault(); e.stopImmediatePropagation(); svCtxClose(); } },true);
+
+/* ---------------- painel de informações (botão direito › Informações) ----------------
+   nome, raridade, tipo, o que faz (status), onde encontrar (os móveis que podem ter, do mais provável para o menos, e em que
+   lugares eles ficam), como fabricar e em que receitas entra */
+const SVWHERE={geladeira:'casas, bombeiros, hospital',armario_coz:'cozinhas, bares, igreja',guarda_roupa:'quartos',comoda:'quartos e salas',banheiro:'banheiros',estante:'salas',
+  prateleira:'lojas e posto',balcao:'lojas, bares, farmácia, posto',geladeira_bar:'bares, mercado, posto',mesa:'escritórios, delegacia, hospital, escola',arquivo:'escritórios e delegacia',
+  armario_pol:'delegacia',arsenal_pol:'delegacia',armario_bomb:'bombeiros',armario_med:'hospital e bombeiros',prateleira_merc:'mercado',prateleira_farm:'farmácia',vitrine:'loja de armas',
+  prateleira_mun:'loja de armas',armario_esc:'escola',bancada:'oficina',caixa_ferr:'oficina',caixote:'armazéns e hangar',armario_mil:'base do exército',caixa_mil:'base do exército',
+  arsenal_mil:'base do exército',porta_malas:'carros abandonados',cacamba:'caminhões do exército',lixeira:'calçadas',cacamba_lixo:'atrás das lojas',zumbi:'zumbis abatidos'};
+function svWhereFound(it){ const key=it.id==='w'?'w:'+it.w:it.id; const out=[];
+  for(const t in SVLT){ const T=SVLT[t]; if(!T.L||!T.L.length) continue; const tot=T.L.reduce((s,e)=>s+e[1],0); let w=0; for(const e of T.L) if(e[0]===key) w+=e[1]; if(w>0) out.push([t,w/tot]); }
+  return out.sort((a,b)=>b[1]-a[1]); }
+v9Css(`#svinfo{position:fixed;inset:0;z-index:98;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:"Special Elite",monospace;color:#c8bba6}
+#svinfo .ip{width:min(560px,92vw);max-height:84vh;overflow-y:auto;background:#141210;border:1px solid rgba(201,162,74,.55);box-shadow:0 18px 50px rgba(0,0,0,.75);padding:16px 18px}
+#svinfo .ih{display:flex;gap:14px;align-items:center;margin-bottom:10px}#svinfo .ii{width:72px;height:72px;flex:none;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}#svinfo .ii svg{width:100%;height:100%}
+#svinfo .in{font:700 21px "Stardos Stencil",Impact,sans-serif;letter-spacing:.04em}#svinfo .ik{font-size:11px;letter-spacing:.14em;margin-top:3px}
+#svinfo h5{margin:12px 0 5px;font-size:11px;letter-spacing:.16em;color:#9a8a6a;font-weight:normal}#svinfo .tr{display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid rgba(255,255,255,.05);font-size:13px}#svinfo .tr b{color:#efe6d2;font-weight:normal}
+#svinfo .dd{font-size:13px;line-height:1.45;color:#c8bba6}#svinfo .wr{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}#svinfo .wr small{color:#8a8070}
+#svinfo .bar{height:4px;background:#0c0c0e;margin-top:2px}#svinfo .bar i{display:block;height:100%;background:#c9a24a}#svinfo .cl{margin-top:14px;text-align:right}#svinfo button{all:unset;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:6px 14px;font-size:13px;color:#efe6d2}`);
+function svInfoOpen(it){ svInfoClose(); const cat=svItCat(it), R=SVRAR[svRar(it)]; const key=it.id==='w'?'w:'+it.w:it.id;
+  const tip=document.createElement('div'); tip.innerHTML=svTipHtml(it); const stats=[...tip.querySelectorAll('.tr')].map(e=>e.outerHTML).join('');
+  const where=svWhereFound(it).slice(0,8); const mx=where.length?where[0][1]:1;
+  const whereH=where.length?where.map(([t,p])=>`<div class="wr"><span>${SVLT[t].n}<br><small>${SVWHERE[t]||''}</small></span><span>${p>=0.2?'comum':p>=0.08?'às vezes':'raro'}</span></div><div class="bar"><i style="width:${Math.round(p/mx*100)}%"></i></div>`).join(''):'<div class="dd">Não aparece nos móveis: só fabricando ou com outros sobreviventes.</div>';
+  const made=(typeof SVRC!=='undefined'?SVRC:[]).filter(r=>r.out[0]===key||(r.out[0]==='w:'+it.w)); const used=(typeof SVRC!=='undefined'?SVRC:[]).filter(r=>r.need.some(([id])=>(Array.isArray(id)?id:[id]).includes(it.id)));
+  const madeH=made.map(r=>`<div class="dd">• ${svRcName(r)}${r.b?' (na bancada)':''}: ${r.need.map(([id,q])=>q+' '+svItN({id,q}).toLowerCase()).join(', ')} · ${r.t} s</div>`).join('');
+  const usedH=used.map(r=>svRcName(r)).join(', ');
+  const uses={comida:'Comer: mata a fome.',bebida:'Beber: mata a sede.',med:'Usar: cura e trata ferimentos.',util:'Usar.',pack:'Vestir no espaço MOCHILA do personagem: mais espaços.',mun:'Fica na mochila: é a reserva das armas desse calibre (recarregar tira daqui).',
+    arma:'Equipar em ARMA 1 ou ARMA 2. Atira com a munição do calibre dela que estiver na mochila.',melee:'Equipar em CORPO A CORPO: sem arma de fogo, aparece na mão; com arma de fogo, vale no golpe de faca (V/F).',
+    mat:'Material de fabricação (K) e construção (B).',lixo:'Não serve para muita coisa.',ferr:'Fica na mochila e é usada quando precisa (construir, demolir, abrir portas).',expl:'Fica na mochila: a tecla G joga.'}[cat]||'';
+  const el=v9El('div',''); el.id='svinfo'; el.innerHTML=`<div class="ip"><div class="ih"><div class="ii">${svIcon(it)}</div><div><div class="in" style="color:${R[0]}">${svItN(it)}</div><div class="ik"><span style="color:${R[0]}">${R[1]}</span> · ${SVCATN[cat]||''}</div></div></div>
+    <div class="dd">${svItD(it)}</div><h5>PARA QUE SERVE</h5><div class="dd">${uses}</div>${stats?`<h5>STATUS</h5>${stats}`:''}
+    <h5>ONDE ENCONTRAR</h5>${whereH}${madeH?`<h5>COMO FABRICAR</h5>${madeH}`:''}${usedH?`<h5>USADO EM</h5><div class="dd">${usedH}</div>`:''}<div class="cl"><button type="button">Fechar</button></div></div>`;
+  document.body.appendChild(el); el.addEventListener('mousedown',e=>{ e.stopPropagation(); if(e.target===el) svInfoClose(); }); el.querySelector('button').onclick=()=>svInfoClose(); try{ Snd.ui('tab'); }catch(e){} }
+function svInfoClose(){ const e=document.getElementById('svinfo'); if(e) e.remove(); }
+addEventListener('keydown',e=>{ if(document.getElementById('svinfo')&&(e.code==='Escape'||e.code==='Tab'||e.code==='KeyE'||e.code==='KeyI')){ e.preventDefault(); e.stopImmediatePropagation(); svInfoClose(); } },true);
+{ const ic=svInvClose; svInvClose=function(){ svInfoClose(); return ic.apply(this,arguments); }; }
+// "Informações" no topo do menu do botão direito
+{ const co=svCtxOpen; svCtxOpen=function(src){ co.apply(this,arguments); const m=document.getElementById('svctx'), it=svItemAt(src); if(!m||!it) return; const r=document.createElement('div'); r.className='co'; r.textContent='Informações';
+    r.onclick=e=>{ e.stopPropagation(); svCtxClose(); svInfoOpen(it); }; const h=m.querySelector('.ch'); h.after(r); const sp=document.createElement('div'); sp.className='sp'; r.after(sp); }; }

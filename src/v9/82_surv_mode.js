@@ -32,7 +32,7 @@ setTimeout(()=>{ try{ if(CUR!=='surv'&&localStorage.getItem('bdm_sv_prev')) svCh
     return r; }; }
 
 /* ---------------- população de zumbis ---------------- */
-function svPopInit(){ const W=SV.CW, H=SV.CH, R=svRng(((SV.run||SV.seed)*7+13)>>>0);   // zumbis diferentes a cada campanha SVP.pop=[]; for(const z of zombies.slice()) removeZombie(z);
+function svPopInit(){ const W=SV.CW, H=SV.CH, R=svRng(((SV.run||SV.seed)*7+13)>>>0);   /* zumbis diferentes a cada campanha */ SVP.pop=[]; for(const z of zombies.slice()) removeZombie(z);
   const su=SV.spawn.u, sv=SV.spawn.v; let tries=0;
   const add=(u,v)=>SVP.pop.push({x:(u+SV.OX)*S+S/2,z:v*S+S/2,tx:null,tz:null});
   while(SVP.pop.length<SVP.N&&tries<SVP.N*30){ tries++; const u=Math.floor(R()*W), v=Math.floor(R()*H), k=v*W+u; if(SV.SK[k]) continue;

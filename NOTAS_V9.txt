@@ -45,3 +45,7 @@
 - Zumbis presos batem nas peças até quebrar; portas fechadas são arrombadas.
 - Demolir cercas (tábuas, pregos) e paredes/janelas da cidade (marreta → tijolos) para abrir espaço.
 - Inventário: caixinha com nome e status ao passar o mouse; botão direito com usar, equipar, largar 1/metade/tudo/quantidade, dividir, pegar; arrastar para fora joga no chão.
+
+95_surv_house · casas com cômodos (sala, cozinha, quarto, banheiro), móveis 3D por cômodo, portas (25% trancadas, loot melhor), gazua (5 usos), granada/bomba e machado arrombam; zoom DayZ sem arma/faca; painel "Informações" no botão direito (94).
+96_surv_props · grama alta, moitas e mato nas rachaduras; pneus, tambores, galões, botijões, pedras, troncos, carros com lona, entulho, sacos de lixo, sacos de areia nas barricadas; carros queimados.
+87 · golpes novos (balanço alternado, machadada com as duas mãos, talho do facão), câmera acompanha o golpe, parada de impacto, mão balança ao andar; conserto: com arma branca na mão o E voltou a abrir recipientes.

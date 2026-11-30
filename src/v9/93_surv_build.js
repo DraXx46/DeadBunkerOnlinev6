@@ -78,7 +78,7 @@ function svPlace(t,gx,gz,ax){ const D=SVPC[t]; const p={t,tier:0,gx,gz,ax,hp:D.h
   svPieceGrid(p,true); svPieceRedraw(p);
   if(t==='box'){ const pile={type:'caixa_arm',pile:true,keep:true,x:(gx+0.5)*S,z:(gz+0.5)*S,ix:(gx+0.5)*S,iz:(gz+0.5)*S,items:[],seen:true}; SVC.piles.push(pile); p.pile=pile; }
   if(t==='door'){ p.it={get x(){ return (p.gx+0.5)*S; }, get z(){ return (p.gz+0.5)*S; }, r:1.9,enabled:()=>CUR==='surv'&&SVBM.pieces.includes(p)&&!SVBM.on,text:()=>`${PRESS} para ${p.open?'fechar':'abrir'} a porta`,use:()=>svDoorToggle(p)}; interacts.push(p.it); }
-  try{ Snd.repair?Snd.repair(0,(gx+0.5)*S,(gz+0.5)*S):Snd.place(); }catch(e){} return p; }
+  if(!SVBM.silent) try{ Snd.repair?Snd.repair(0,(gx+0.5)*S,(gz+0.5)*S):Snd.place(); }catch(e){} return p; }
 function svDoorToggle(p){ p.open=!p.open;   /* não fecha com zumbi dentro da célula */ if(!p.open){ const cx=(p.gx+0.5)*S, cz=(p.gz+0.5)*S; for(const z of zombies) if(!z.dead&&Math.hypot(z.pos.x-cx,z.pos.z-cz)<0.9){ p.open=true; toast('Tem algo na porta.',{bad:true}); return; } }
   svPieceGrid(p,true); svDoorPose(p,true); try{ Snd.door?Snd.door():Snd.place(); }catch(e){} }
 function svRemovePiece(p,refund){ const i=SVBM.pieces.indexOf(p); if(i<0) return; SVBM.pieces.splice(i,1); SVBM.byCell.delete(svCellKey(p.gx,p.gz)); svPieceGrid(p,false);

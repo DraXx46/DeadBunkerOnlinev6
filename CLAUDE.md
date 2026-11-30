@@ -43,6 +43,8 @@ Foco atual: **modo Sobrevivência** (inspirado em Project Zomboid, DayZ e Days G
   - 96 grama/moitas/mato (`vegBuild('surv',spots,kind)`), entulho, barris, pneus, sacos de areia nas barricadas, carros queimados
   - 97 correções: sem faca sem arma branca (`SVMEL.faca` achável/fabricável), estado das armas de fogo (`s.cond` 0–1, `s.kn` conferida; `svWX` copia entre mochila e mão; revela no fim do conferir/segurar R), móveis fora das passagens (`svClearLanes`), móveis encostados nas paredes finas (`svWallShift`), `cellPush` com várias caixas, `rayWall` acerta a parede fina
   - 98 rio (chão abre no rio, fundo `SVRV.BED`, água `svRiverMat` com correnteza/espuma/fresnel, laje e pilares da ponte) · 99 pular cerca animado (`SVV`, `svVaultFind/Start/Tick`, espaço perto da cerca; ripas 1,2 s, alambrado 2,4 s; console `sv_pular`)
+  - Módulos depois do 99 usam prefixo de letra (`A0_`, `A1_`…) porque o build ordena por nome
+  - A0 modelos 3D das armas brancas (`svM3Model(id)`, torno/extrusão/texturas em canvas; também no lugar da faca com arma de fogo) · A1 ícones pintados (`img/icons/<id>.webp` 128 px, lista `SVICO`; item sem ícone pintado usa o SVG antigo) e desmontar (`SVDES` id → {t,out:[[id,min,max,chance]]}, botão direito → Desmontar, martelo acelera e dá +1)
 - **Paredes finas** (81): `SV.WT=0.3` no meio da célula; `svWallBoxes(u,v)` dá as caixas (pilar + braços) usadas no desenho, na colisão (`CELLBOX` pode guardar uma lista de caixas) e no tiro. Telhados/lajes usam o contorno de fora da parede fina. Cercas também ligam nos cantos.
 - Já existe `35_car.js` (carro dirigível de outro modo) — olhar antes de fazer carros dirigíveis na Sobrevivência.
 
@@ -51,7 +53,7 @@ Foco atual: **modo Sobrevivência** (inspirado em Project Zomboid, DayZ e Days G
 - Testes rápidos no navegador: `python3 tests/dev/surv_test.py '[["js","svEnter(true)"],["wait",16000],["js","..."],["shot","/tmp/a.png"],["key","e"]]'` (Playwright + Chrome swiftshader, FPS baixo: `Wp.swapT` e timers andam devagar; forçar valores quando precisar).
 
 ## PRÓXIMA TAREFA (pedido do usuário em 30/11, fazer tudo, depois publicar)
-Feito e publicado em 30/11: 1, 2 (desfoque de movimento sem acumulador preto, um pedaço do mapa por quadro), 3, 4, 5 (cantos das cercas), 6, 10, 11.
+Feito e publicado em 30/11: 1, 2 (desfoque de movimento sem acumulador preto, um pedaço do mapa por quadro), 3, 4, 5 (cantos das cercas), 6, 10, 11, 12. Pedido extra de 30/11 feito: ícones das folhas do usuário e desmontar itens.
 Correções:
 1. Jogador **não pode ter faca no início** (só se construir ou achar). Conferir kit inicial (92) e o padrão do jogo (`Wp.knifeOut`, faca base).
 2. Tela às vezes **pisca preto** — provável desempenho (sombras/luzes/recompilação de shader/criação de chunks no mesmo quadro). Investigar e corrigir (pré-compilar materiais, espalhar criação de chunks em vários quadros, limitar luzes).

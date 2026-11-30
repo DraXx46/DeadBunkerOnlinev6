@@ -26160,6 +26160,197 @@ function svVaultTick(dt){ SVV.t+=dt; const k=Math.min(1,SVV.t/SVV.dur), A=SVV.a,
 v9On('reset',()=>{ if(SVV.on){ SVV.on=false; P.y=0; try{ vmRoot.visible=true; }catch(e){} } });
 CMDS.sv_pular={cheat:1,d:'sv_pular · pula a cerca à frente (teste da animação)',f:()=>{ const f=svVaultFind(); if(f){ svVaultStart(f); cprint('pulando ('+(f.chain?'alambrado':'ripas')+')'); } else cprint('sem cerca à frente'); }};
 
+/* ---- A0_surv_melee3d.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · MODELOS NOVOS DAS ARMAS BRANCAS =================
+   Troca os bastões de caixa/cilindro por modelos de verdade, feitos aqui com perfil torneado, extrusão e texturas pintadas na hora:
+   · taco: perfil de taco de beisebol (pomo, cabo fino, barril), veio da madeira e fita no cabo; com pregos: pregos atravessados, tortos, com cabeça
+   · pé de cabra: barra sextavada, gancho curvo com unha rachada, ponta chata do outro lado, tinta vermelha gasta mostrando o ferro
+   · machado de incêndio: cabo de madeira com fita, cabeça vermelha com fio polido e esporão atrás
+   · facão: lâmina curva com dorso, fio claro, cabo preto com rebites e guarda
+   · cano com fita: cano de ferro enferrujado, rosca e luva na ponta, fita prateada no cabo
+   · faca de cozinha: lâmina com fio, cabo com três rebites
+   Mesmo encaixe de antes (cabo ao longo de +y a partir do punho), então as animações do 87 continuam batendo certo.
+   Com arma de fogo na mão, V/F mostra a arma branca equipada no lugar da faca */
+const SVM3={tex:{},mat:{}};
+function svM3Canvas(key,w,h,draw){ if(SVM3.tex[key]) return SVM3.tex[key]; const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d'); draw(c,w,h);
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; return SVM3.tex[key]=t; }
+function svM3Rng(s){ return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+function svM3Mats(){ if(SVM3.mat.wood) return SVM3.mat; const P=(o)=>new THREE.MeshPhongMaterial(o);
+  const wood=(key,base,dark,seed)=>svM3Canvas(key,64,256,(c,w,h)=>{ const R=svM3Rng(seed); c.fillStyle=base; c.fillRect(0,0,w,h);
+    for(let i=0;i<46;i++){ const x=R()*w; c.strokeStyle=`rgba(${dark},${0.08+R()*0.22})`; c.lineWidth=0.6+R()*1.8; c.beginPath(); c.moveTo(x,0); for(let y=0;y<=h;y+=16) c.lineTo(x+Math.sin(y*0.05+i)*2.5+(R()-0.5)*1.5,y); c.stroke(); }
+    for(let i=0;i<5;i++){ const x=R()*w, y=R()*h; c.strokeStyle=`rgba(${dark},0.35)`; c.lineWidth=1; for(let k=1;k<4;k++){ c.beginPath(); c.ellipse(x,y,k*1.6,k*5,0,0,6.28); c.stroke(); } }
+    for(let i=0;i<30;i++){ c.fillStyle=`rgba(20,12,6,${R()*0.25})`; c.fillRect(R()*w,R()*h,1+R()*3,1+R()*8); } });
+  const paint=(key,col,seed)=>svM3Canvas(key,128,128,(c,w,h)=>{ const R=svM3Rng(seed); c.fillStyle='#5a5a58'; c.fillRect(0,0,w,h);
+    c.fillStyle=col; c.fillRect(0,0,w,h); for(let i=0;i<70;i++){ const x=R()*w, y=R()*h, r=1+R()*(i<12?9:3); c.fillStyle=`rgba(${110+R()*40|0},${105+R()*30|0},${100+R()*30|0},${0.6+R()*0.4})`; c.beginPath(); c.ellipse(x,y,r,r*(0.3+R()),R()*3,0,6.28); c.fill(); }
+    for(let i=0;i<40;i++){ c.strokeStyle=`rgba(200,200,195,${0.2+R()*0.4})`; c.lineWidth=0.5; c.beginPath(); const x=R()*w, y=R()*h; c.moveTo(x,y); c.lineTo(x+(R()-0.5)*20,y+(R()-0.5)*6); c.stroke(); }
+    for(let i=0;i<25;i++){ c.fillStyle=`rgba(70,30,12,${0.2+R()*0.3})`; c.beginPath(); c.arc(R()*w,R()*h,1+R()*3,0,6.28); c.fill(); } });
+  const metal=svM3Canvas('metal',64,128,(c,w,h)=>{ const R=svM3Rng(7); const g=c.createLinearGradient(0,0,w,0); g.addColorStop(0,'#8a8e92'); g.addColorStop(0.5,'#d4d8dc'); g.addColorStop(1,'#7a7e82'); c.fillStyle=g; c.fillRect(0,0,w,h);
+    for(let i=0;i<120;i++){ c.strokeStyle=`rgba(${R()<0.5?255:40},${R()<0.5?255:40},${R()<0.5?255:40},${R()*0.12})`; c.beginPath(); const y=R()*h; c.moveTo(0,y); c.lineTo(w,y+(R()-0.5)*3); c.stroke(); }
+    for(let i=0;i<10;i++){ c.fillStyle=`rgba(90,50,30,${R()*0.35})`; c.beginPath(); c.arc(R()*w,R()*h,1+R()*4,0,6.28); c.fill(); } });
+  const rust=svM3Canvas('rust',64,256,(c,w,h)=>{ const R=svM3Rng(11); c.fillStyle='#5e5a54'; c.fillRect(0,0,w,h);
+    for(let i=0;i<160;i++){ c.fillStyle=`rgba(${120+R()*60|0},${55+R()*30|0},${20+R()*20|0},${0.15+R()*0.5})`; c.beginPath(); c.ellipse(R()*w,R()*h,1+R()*6,1+R()*10,R()*3,0,6.28); c.fill(); }
+    for(let i=0;i<20;i++){ c.strokeStyle='rgba(180,180,175,0.25)'; c.beginPath(); const y=R()*h; c.moveTo(0,y); c.lineTo(w,y); c.stroke(); } });
+  const tape=(key,a,b)=>svM3Canvas(key,32,128,(c,w,h)=>{ const R=svM3Rng(3); c.fillStyle=a; c.fillRect(0,0,w,h); for(let y=-20;y<h+20;y+=9){ c.strokeStyle=b; c.lineWidth=1.4; c.beginPath(); c.moveTo(0,y); c.lineTo(w,y+12); c.stroke(); }
+    for(let i=0;i<40;i++){ c.fillStyle=`rgba(0,0,0,${R()*0.15})`; c.fillRect(R()*w,R()*h,2,2); } });
+  const blood=svM3Canvas('blood',64,256,(c,w,h)=>{ const R=svM3Rng(23); c.clearRect(0,0,w,h); for(let i=0;i<26;i++){ c.fillStyle=`rgba(${70+R()*40|0},6,4,${0.35+R()*0.5})`; c.beginPath(); c.ellipse(R()*w,h*0.45+R()*h*0.55,1+R()*5,2+R()*9,R(),0,6.28); c.fill(); } });
+  Object.assign(SVM3.mat,{
+    wood:P({map:wood('wood','#b48654','60,35,15',5),shininess:18}), woodD:P({map:wood('woodD','#7a5434','40,22,10',9),shininess:14}),
+    tapeB:P({map:tape('tapeB','#1e1e1e','#2c2c2c'),shininess:8}), tapeS:P({map:tape('tapeS','#9a9c9e','#7a7c7e'),shininess:40,specular:0x666666}),
+    red:P({map:paint('red','#a81c16',13),shininess:45}), redA:P({map:paint('redA','#b8221a',17),shininess:60}),
+    steel:P({map:metal,shininess:120,specular:0xcccccc}), edge:P({color:0xdfe4e8,shininess:180,specular:0xffffff}),
+    dark:P({color:0x2a2a2c,shininess:70,specular:0x444444}), rust:P({map:rust,shininess:20}), grip:P({color:0x141414,shininess:22}),
+    brass:P({color:0xb8913a,shininess:110,specular:0xffe0a0}), nail:P({color:0x9a9a96,shininess:90,specular:0x999999}),
+    blood:new THREE.MeshPhongMaterial({map:blood,transparent:true,depthWrite:false,shininess:60,polygonOffset:true,polygonOffsetFactor:-2}) });
+  return SVM3.mat; }
+function svM3Lathe(pts,seg){ return new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||18); }
+function svM3Extrude(pts,depth,bevel){ const sh=new THREE.Shape(); sh.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++){ const p=pts[i]; if(p.length===4) sh.quadraticCurveTo(p[0],p[1],p[2],p[3]); else sh.lineTo(p[0],p[1]); }
+  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:bevel>0,bevelThickness:bevel||0,bevelSize:bevel||0,bevelSegments:2,curveSegments:12}); g.translate(0,0,-depth/2); return g; }
+function svM3Model(id){ const M=svM3Mats(), g=new THREE.Group(); const add=(geo,mat,x,y,z,rx,ry,rz,s)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); m.rotation.set(rx||0,ry||0,rz||0); if(s) m.scale.set(...s); g.add(m); return m; };
+  if(id==='taco'||id==='taco_pregos'){
+    const prof=[[0,-0.075],[0.021,-0.074],[0.024,-0.066],[0.019,-0.058],[0.012,-0.052],[0.0115,0.05],[0.013,0.14],[0.018,0.24],[0.026,0.33],[0.032,0.42],[0.034,0.5],[0.033,0.545],[0.026,0.556],[0,0.558]];
+    add(svM3Lathe(prof,20),M.wood); add(new THREE.CylinderGeometry(0.0128,0.0128,0.12,14,1,true),M.tapeB,0,-0.005,0);
+    if(id==='taco_pregos'){ const R=svM3Rng(31); add(new THREE.CylinderGeometry(0.0342,0.0332,0.2,20,1,true),M.blood,0,0.45,0);
+      for(let i=0;i<14;i++){ const y=0.36+R()*0.17, a=R()*6.28, r=0.031+ (y-0.36)*0.02, L=0.05+R()*0.03, bend=(R()-0.5)*0.6;
+        const n=add(new THREE.CylinderGeometry(0.0022,0.0018,L,5),M.nail,Math.cos(a)*(r+L/2-0.01),y,Math.sin(a)*(r+L/2-0.01)); n.rotation.z=Math.PI/2; n.rotation.y=-a; n.rotation.x=bend;
+        const hd=add(new THREE.CylinderGeometry(0.0045,0.0045,0.0015,8),M.nail,Math.cos(a)*(r-0.003),y,Math.sin(a)*(r-0.003)); hd.rotation.z=Math.PI/2; hd.rotation.y=-a; } } }
+  else if(id==='pe_de_cabra'){
+    const path=new THREE.CurvePath(); path.add(new THREE.LineCurve3(new THREE.Vector3(0,-0.07,0),new THREE.Vector3(0,0.5,0)));
+    path.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,0.5,0),new THREE.Vector3(0,0.585,0),new THREE.Vector3(0.05,0.575,0)));
+    path.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.05,0.575,0),new THREE.Vector3(0.075,0.565,0),new THREE.Vector3(0.078,0.54,0)));
+    add(new THREE.TubeGeometry(path,60,0.0095,6,false),M.red);
+    for(const s of [-1,1]){ const cl=add(svM3Extrude([[0,0],[0.007,0],[0.003,-0.03],[0,-0.03]],0.006,0.0008),M.steel,0.074,0.545,s*0.004); cl.rotation.z=0.1; }
+    const ch=add(svM3Extrude([[-0.0095,0],[0.0095,0],[0.004,-0.045],[-0.004,-0.045]],0.009,0.001),M.steel,0,-0.07,0); ch.rotation.y=Math.PI/2; ch.rotation.z=0.18;
+    add(new THREE.CylinderGeometry(0.0098,0.0098,0.09,6,1,true),M.dark,0,0.02,0); }
+  else if(id==='machado'){
+    add(svM3Lathe([[0,-0.08],[0.017,-0.079],[0.019,-0.07],[0.016,-0.05],[0.0145,0.1],[0.0135,0.3],[0.0145,0.44],[0.016,0.52],[0.015,0.545],[0,0.548]],14),M.woodD,0,0,0,0,0,0,[1,1,0.72]);
+    add(new THREE.CylinderGeometry(0.0172,0.0168,0.13,14,1,true),M.tapeB,0,-0.015,0,0,0,0,[1,1,0.74]);
+    const head=svM3Extrude([[-0.03,0.035],[0.02,0.03],[0.07,0.06],[0.11,0.07,0.12,0.0],[0.11,-0.07,0.07,-0.06],[0.02,-0.03],[-0.03,-0.035]],0.022,0.003);
+    add(head,M.redA,0,0.49,0);
+    add(svM3Extrude([[0.097,0.05],[0.114,0.055,0.122,0.0],[0.114,-0.055,0.097,-0.05],[0.107,-0.02],[0.109,0.0],[0.107,0.02]],0.012,0.001),M.edge,0,0.49,0);
+    add(svM3Extrude([[-0.03,0.022],[-0.1,0.004],[-0.105,0],[-0.1,-0.004],[-0.03,-0.022]],0.016,0.002),M.redA,0,0.49,0);
+    add(new THREE.BoxGeometry(0.03,0.075,0.028),M.dark,0,0.49,0); }
+  else if(id==='facao'){
+    add(svM3Extrude([[-0.014,-0.075],[0.014,-0.075],[0.016,-0.02],[0.013,0.05],[-0.013,0.05],[-0.016,-0.02]],0.02,0.004),M.grip,0,0,0,0,Math.PI/2,0);
+    for(const y of [-0.04,0.0,0.035]) add(new THREE.CylinderGeometry(0.004,0.004,0.03,8),M.brass,0,y,0,Math.PI/2,0,0);
+    add(new THREE.BoxGeometry(0.008,0.012,0.05),M.dark,0,0.058,0.004);
+    const bl=svM3Extrude([[-0.014,0.06],[0.016,0.06],[0.022,0.2],[0.03,0.36,0.012,0.44],[-0.008,0.43],[-0.016,0.3],[-0.014,0.06]],0.0035,0.0008); add(bl,M.steel,0,0,0,0,Math.PI/2,0);
+    add(svM3Extrude([[0.014,0.07],[0.02,0.07],[0.026,0.2],[0.034,0.36,0.014,0.445],[0.011,0.43],[0.024,0.34,0.019,0.2]],0.0042,0.0004),M.edge,0,0,0,0,Math.PI/2,0); }
+  else if(id==='cano'||id==='cano_m'){
+    add(new THREE.CylinderGeometry(0.016,0.016,0.6,16,1,true),M.rust,0,0.22,0); add(new THREE.CylinderGeometry(0.011,0.011,0.6,12,1,true),M.dark,0,0.22,0).material.side=THREE.BackSide;
+    add(new THREE.CylinderGeometry(0.021,0.021,0.055,16),M.rust,0,0.52,0); for(let i=0;i<4;i++) add(new THREE.TorusGeometry(0.0163,0.0012,4,16),M.steel,0,0.44+i*0.008,0,Math.PI/2,0,0);
+    add(new THREE.CylinderGeometry(0.0175,0.0175,0.15,14,1,true),M.tapeS,0,-0.01,0); add(new THREE.RingGeometry(0.011,0.016,16),M.rust,0,-0.08,0,Math.PI/2,0,0); }
+  else if(id==='faca'){
+    add(svM3Extrude([[-0.012,-0.06],[0.012,-0.06],[0.013,0.035],[-0.013,0.035]],0.018,0.003),M.woodD,0,0,0,0,Math.PI/2,0);
+    for(const y of [-0.035,-0.008,0.02]) add(new THREE.CylinderGeometry(0.0035,0.0035,0.026,8),M.brass,0,y,0,Math.PI/2,0,0);
+    add(svM3Extrude([[-0.012,0.036],[0.014,0.036],[0.014,0.15,0.0,0.215],[-0.012,0.16]],0.0022,0.0006),M.steel,0,0,0,0,Math.PI/2,0);
+    add(svM3Extrude([[0.012,0.04],[0.016,0.04],[0.016,0.15,0.001,0.216],[0.0,0.205],[0.011,0.15]],0.0026,0.0003),M.edge,0,0,0,0,Math.PI/2,0); }
+  else return null;
+  g.traverse(o=>{ if(o.isMesh){ o.castShadow=false; o.frustumCulled=false; } }); return g; }
+/* no punho do Sargento (87): troca o modelo antigo pelo novo, com o mesmo encaixe */
+{ const pm=svPropMelee; svPropMelee=function(id){ const k='sv3_'+id; if(HPROP[k]) return k; const g=svM3Model(id); if(!g) return pm.apply(this,arguments);
+    const w=new THREE.Group(); w.add(g); w.position.set(0,0.01,-0.01); w.rotation.x=-0.35; HPROP[k]=w; return k; }; }
+/* com arma de fogo na mão, V/F mostra a arma branca equipada no lugar da faca */
+{ const sk=setKnifeModel; setKnifeModel=function(){ const r=sk.apply(this,arguments); try{ if(CUR==='surv'&&SVB.melee&&knifeModel){ const g=svM3Model(SVB.melee.id); if(g){
+        knifeModel.traverse(o=>{ if(o.isMesh) o.visible=false; }); g.rotation.x=-Math.PI/2; g.position.z=0.03; knifeModel.add(g); } } }catch(e){ console.warn('[Bunker] modelo da arma branca',e); } return r; }; }
+{ const dk=drawKnife; drawKnife=function(){ const was=Wp.knifeOut; const r=dk.apply(this,arguments); if(!was&&Wp.knifeOut&&CUR==='surv') try{ setKnifeModel(); }catch(e){} return r; }; }
+/* ícone 3D no inventário: o Sargento do painel (89) usa o mesmo modelo */
+CMDS.sv_arma3d={cheat:1,d:'sv_arma3d <id> · empunha uma arma branca (taco, taco_pregos, pe_de_cabra, machado, facao, cano_m, faca)',f:a=>{ const id=a[0]||'machado'; if(!SVMEL[id]){ cprint('não existe'); return; } SVB.melee={id,q:1,dur:SVMEL[id].dur}; try{ hudAmmo(); }catch(e){} cprint('empunhando '+id); }};
+
+/* ---- A1_surv_icons_desmontar.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · ÍCONES DE VERDADE E DESMONTAR ITENS =================
+   · ícones pintados (img/icons/<id>.webp, 128 px, recortados das folhas que o usuário mandou) no lugar dos desenhos em SVG,
+     em todo lugar que usa svIcon: mochila, móvel, arrastar, dica, painel de informações, fabricação. A garrafa d'água mostra o nível.
+     Item sem ícone pintado (armas de fogo, munição, armas brancas, explosivos) continua com o desenho de antes
+   · desmontar: botão direito num item da mochila → "Desmontar". Leva alguns segundos (anda devagar, como usar um item) e devolve
+     materiais: brinquedo dá sucata e às vezes mola, pano dá trapos, mochila dá pano e fita, arma de fogo dá peças, mola e sucata
+     (e as balas que estavam no pente), arma branca dá o que foi usado para fazer… Com martelo na mochila é mais rápido e sai um a mais.
+     A dica e o painel de informações mostram o que sai */
+const SVICO=new Set(['feijao','sardinha','biscoito','chocolate','maca','racao','agua','refri','suco','cerveja','bandagem','kit','analgesico','antibiotico','bolsa','m_escolar','m_trilha','m_militar',
+  'martelo','marreta','gazua','pilhas','sucata','pano','madeira','fita','pregos','comida_estragada','agua_suja','bandagem_s','molas','trapos','cano','tijolo','lixo','jornal','lata_vazia',
+  'sapato','brinquedo','garrafa_vazia','bancada','vasilha','gasolina','oleo','bateria']);
+const SVICO_URL=id=>'img/icons/'+id+'.webp';
+/* carrega todos de uma vez (sem "piscar" o ícone na primeira vez que aparece) */
+setTimeout(()=>{ for(const id of SVICO){ const i=new Image(); i.decoding='async'; i.src=SVICO_URL(id); } },3000);
+{ const ic=svIcon; svIcon=function(it){ const id=it&&(Array.isArray(it.id)?it.id[0]:it.id); if(id&&SVICO.has(id)){
+      let h=`<img class="sv-ico" src="${SVICO_URL(id)}" alt="" draggable="false">`;
+      if(id==='agua'&&it.fill!=null&&it.fill<1) h=`<span class="sv-icw">${h}<i style="height:${Math.round(it.fill*100)}%"></i></span>`;
+      return h; }
+    return ic.apply(this,arguments); }; }
+v9Css(`.sv-ico{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+#svinv .sv2sl>.sv-ico,#svinv .sv2sl>.sv-icw{position:absolute;left:7px;top:6px;width:calc(100% - 14px);height:calc(100% - 19px)}
+.sv-icw{display:block;position:relative;width:100%;height:100%}.sv-icw>i{position:absolute;right:2px;bottom:2px;width:4px;background:rgba(90,160,230,.9);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#svinvghost .sv-ico{width:100%;height:100%}#svinfo .ii .sv-ico{width:100%;height:100%}`);
+
+/* ---------------- desmontar ---------------- */
+/* [id, mínimo, máximo, chance (0–1, padrão 1)] · t: segundos */
+const SVDES={
+  brinquedo:{t:3,out:[['sucata',1,2],['molas',1,1,0.4]]},
+  sapato:{t:2.5,out:[['trapos',1,2]]},
+  pano:{t:2,out:[['trapos',2,3]]},
+  bandagem:{t:1.5,out:[['trapos',1,1]]},
+  bandagem_s:{t:1.2,out:[['trapos',1,1]]},
+  vasilha:{t:2.5,out:[['sucata',1,1]]},
+  lata_vazia:{t:1.5,out:[['sucata',1,1,0.35]]},
+  comida_estragada:{t:1.5,out:[['lata_vazia',1,1]],d:'Joga a comida fora e fica com a lata.'},
+  jornal:{t:1,out:[['lixo',2,3]]},
+  cano:{t:3,out:[['sucata',1,2]]},
+  pilhas:{t:2,out:[['sucata',1,1,0.5]]},
+  bolsa:{t:3,out:[['pano',1,2]],empty:1},
+  m_escolar:{t:4,out:[['pano',2,2],['fita',0,1]],empty:1},
+  m_trilha:{t:5,out:[['pano',3,3],['fita',1,1],['molas',1,1,0.5]],empty:1},
+  m_militar:{t:6,out:[['pano',4,4],['fita',1,2],['molas',1,1,0.6]],empty:1},
+  kit:{t:4,out:[['bandagem',1,2],['analgesico',1,1,0.5],['pano',1,1]]},
+  gazua:{t:2,out:[['molas',1,1],['sucata',1,1,0.5]]},
+  martelo:{t:4,out:[['madeira',1,1],['sucata',1,1]]},
+  marreta:{t:5,out:[['madeira',1,1],['sucata',2,2]]},
+  taco:{t:4,out:[['madeira',1,2]]},
+  taco_pregos:{t:5,out:[['madeira',1,1],['pregos',2,5]]},
+  cano_m:{t:3,out:[['cano',1,1],['fita',0,1]]},
+  pe_de_cabra:{t:5,out:[['sucata',2,3]]},
+  machado:{t:5,out:[['madeira',1,1],['sucata',2,2]]},
+  facao:{t:4,out:[['sucata',1,2]]},
+  faca:{t:3,out:[['sucata',1,1],['madeira',0,1]]},
+  bateria:{t:5,out:[['sucata',1,2]]},
+  gasolina:{t:3,out:[['sucata',1,1]],d:'Só o galão vazio vira sucata.'}
+};
+/* arma de fogo: peças, mola e sucata; as balas do pente voltam para a mochila */
+function svDesOf(it){ if(!it) return null; if(it.id==='w') return {t:7,out:[['pecas',1,2],['molas',1,1],['sucata',1,2]],gun:1}; return SVDES[it.id]||null; }
+function svDesTxt(it){ const R=svDesOf(it); if(!R) return ''; const L=R.out.map(([id,a,b,p])=>{ const n=a===b?String(a):a+'–'+b; return (p&&p<1?'às vezes ':'')+n+' '+((SVIT[id]||{n:id}).n); });
+  return L.join(', ')+(R.gun?' e as balas do pente':''); }
+const SVDS={it:null,r:null};
+function svDesStart(it){ const R=svDesOf(it); if(!R||SVU.it||P.down) return; if(SVB.items.indexOf(it)<0){ toast('Ponha na mochila para desmontar.',{bad:true}); return; }
+  const tool=svHasTool(['martelo','marreta']); SVDS.it=it; SVDS.r=R; SVDS.tool=!!tool; SVU.it={id:'_des',q:1}; SVU.t=0; SVU.dur=R.t*(tool?0.65:1); SVU.label='Desmontando · '+svItN(it);
+  try{ Snd.sample(R.gun?'rl_slide':'wood_break',{vol:0.3,rate:R.gun?0.8:2.4})||Snd.ui('tick'); }catch(e){} if(SVI.open) svInvDraw(); }
+function svDesDone(){ const it=SVDS.it, R=SVDS.r, tool=SVDS.tool; SVDS.it=SVDS.r=null; const i=SVB.items.indexOf(it); if(i<0||!R) return;
+  if((it.q||1)>1) it.q--; else SVB.items.splice(i,1);
+  const got=[]; R.out.forEach(([id,a,b,p],k)=>{ if(p!=null&&p<1&&Math.random()>p) return; let n=a+Math.floor(Math.random()*(b-a+1)); if(tool&&k===0) n++; if(n<=0) return; got.push([id,n]); });
+  if(R.gun&&it.mag>0&&SVCAL[it.w]) got.push(['m:'+SVCAL[it.w],it.mag|0]);
+  let floor=false; for(const [id,n] of got){ const o={id,q:n}; if(SVMEL[id]) o.dur=SVMEL[id].dur; const put=svBagAdd(o); if(put<n){ svPileAt(P.pos.x,P.pos.z).items.push(Object.assign({},o,{q:n-put})); floor=true; } }
+  try{ Snd.sample(R.gun?'rl_arm':'wood_break',{vol:0.45,rate:R.gun?1:1.8})||Snd.place(); }catch(e){}
+  toast(got.length?'Desmontou: '+got.map(([id,n])=>n+'× '+svItN({id,q:n})).join(', ')+(floor?' (o que não coube ficou no chão)':''):'Não sobrou nada que preste.');
+  if(SVI.open) svInvDraw(); }
+{ const uf=svUseFrame; svUseFrame=function(dt){ if(SVDS.r&&SVU.it&&SVU.it.id==='_des'){ if(P.down||G.state==='over'||SVB.items.indexOf(SVDS.it)<0){ SVU.it=null; SVDS.it=SVDS.r=null; return; }
+      SVU.t+=dt; Wp.swapT=Math.max(Wp.swapT,0.2); Wp.reloading=false;
+      if(SVU.hotT>0){ const k=Math.min(SVU.hotT,dt), per=SVU.hot/SVU.hotT*k; P.hp=Math.min(P.maxHp,P.hp+per); SVU.hot-=per; SVU.hotT-=k; }
+      if(SVU.t>=SVU.dur){ SVU.it=null; svDesDone(); }
+      else if(SVI.open){ const b=SVI.el&&SVI.el.querySelector('.sv2pb i'); if(b) b.style.width=Math.round(SVU.t/SVU.dur*100)+'%'; } return; }
+    return uf.apply(this,arguments); }; }
+/* menu do botão direito: "Desmontar" logo depois de "Informações" */
+{ const co=svCtxOpen; svCtxOpen=function(src){ co.apply(this,arguments); const m=document.getElementById('svctx'), it=svItemAt(src); if(!m||!it||src[0]!=='b') return; const R=svDesOf(it); if(!R) return;
+    const r=document.createElement('div'); const off=!!SVU.it; r.className='co'+(off?' off':''); r.textContent='Desmontar'+(svHasTool(['martelo','marreta'])?' (com martelo)':'');
+    r.title='Dá: '+svDesTxt(it); r.onclick=e=>{ e.stopPropagation(); if(off) return; svCtxClose(); svDesStart(it); };
+    const after=[...m.querySelectorAll('.co')].find(x=>x.textContent==='Informações'); (after||m.querySelector('.ch')).after(r); }; }
+/* dica e painel: o que sai desmontando */
+{ const th=svTipHtml; svTipHtml=function(it){ let h=th.apply(this,arguments); const t=svDesTxt(it); if(t) h+=`<div class="td" style="color:#b8a070">Desmontar: ${t}</div>`; return h; }; }
+{ const io=svInfoOpen; svInfoOpen=function(it){ const r=io.apply(this,arguments); try{ const t=svDesTxt(it), el=document.getElementById('svinfo'); if(t&&el){ const box=el.querySelector('.ip')||el; const d=document.createElement('div'); d.style.cssText='margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);color:#c8b080;font-size:13px';
+      d.innerHTML=`<b style="letter-spacing:.12em;font-size:11px;color:#9a8a6a">DESMONTAR</b><br>${t}${SVDES[it.id]&&SVDES[it.id].d?'<br><span style="color:#8a8070">'+SVDES[it.id].d+'</span>':''}<br><span style="color:#8a8070">Com martelo é mais rápido e sai um a mais.</span>`; box.appendChild(d); } }catch(e){} return r; }; }
+/* itens novos dos ícones (para os carros que vêm depois): gasolina, óleo e bateria já existem como item */
+Object.assign(SVIT,{
+  gasolina:SVIT.gasolina||{n:'Galão de gasolina',cat:'util',kg:4,d:'Para o carro (vazio vira sucata).'},
+  oleo:SVIT.oleo||{n:'Óleo de motor',cat:'util',kg:1,d:'Para o motor do carro.'},
+  bateria:SVIT.bateria||{n:'Bateria de carro',cat:'util',kg:12,d:'Para dar partida no carro.'} });
+{ const add=(t,e)=>{ if(SVLT[t]) SVLT[t].L.push(e); }; add('porta_malas',['gasolina',0.6]); add('porta_malas',['oleo',0.5]); add('caixa_ferr',['oleo',0.4]); add('bancada',['bateria',0.2]); add('porta_malas',['bateria',0.15]); }
+
 /*</V9>*/
 /* ================= MAIN LOOP ================= */
 let last=performance.now(), hudT=0;

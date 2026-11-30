@@ -23746,6 +23746,7 @@ function svGroundMat(map,typ){ const D=SVM.det; const m=new THREE.MeshLambertMat
     sh.vertexShader='varying vec3 svWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n svWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader='uniform sampler2D svTy,svD0,svD1,svD2,svD3,svD4,svD5; uniform float svTime,svGlint;\nvarying vec3 svWP;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
       vec4 texelColor=texture2D(map,vUv); float ty=floor(texture2D(svTy,vUv).r*12.75+0.5); vec2 w=svWP.xz; vec3 d;
+      if(ty>6.5) discard;   /* rio: o chão abre e a água de verdade (98) fica mais embaixo */
       if(ty<0.5) d=texture2D(svD0,w*0.23).rgb*1.9;            // asfalto
       else if(ty<1.5) d=texture2D(svD1,w*0.5).rgb*1.7;        // calçada de placas
       else if(ty<2.5) d=mix(vec3(1.0),texture2D(svD2,w*0.21).rgb*2.0,0.6);   // grama / mata / parque
@@ -23834,7 +23835,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   const NB=[[1,0],[-1,0],[0,1],[0,-1]];
   for(let v=v0;v<Math.min(v0+n,H);v++) for(let u=u0;u<Math.min(u0+n,W);u++){ const k=K(u,v), s=SV.SK[k]; const x=wx(u), z=wz(v);
     if(s===SVS.water){ for(const [a,c] of NB){ if(!inC(u+a,v+c)) continue; const g2=SV.GK[K(u+a,v+c)]; if(g2===SVG.water||g2===SVG.road) continue;   // margem de concreto
-        walls.k.push([x+a*(S/2-0.15),0.35,z+c*(S/2-0.15),a?0.3:S,0.7,a?S:0.3,0,0x8a8a84]); } continue; }
+        walls.k.push([x+a*(S/2-0.15),-0.3,z+c*(S/2-0.15),a?0.3:S,2.0,a?S:0.3,0,0x8a8a84]); } continue; }   /* margem de concreto desce até o fundo do rio */
     if(!s&&SV.GK[k]===SVG.road) for(const [a,c] of NB){ if(!inC(u+a,v+c)||SV.GK[K(u+a,v+c)]!==SVG.water) continue;   // ponte: guarda-corpo e meio-fio
         const ex=x+a*(S/2-0.08), ez=z+c*(S/2-0.08); metal.push([ex,1.05,ez,a?0.08:S,0.08,a?S:0.08,0]); metal.push([ex,0.55,ez,a?0.06:S,0.06,a?S:0.06,0]); metal.push([ex,0.55,ez,0.08,1.1,0.08,0]); walls.k.push([ex,0.12,ez,a?0.25:S,0.24,a?S:0.25,0,0x9a9a94]); }
     if(!s){ // postes nas calçadas (sem colisão), a cada 12 células, do lado da rua
@@ -26042,6 +26043,122 @@ function svDecorUnblock(){ const lanes=svClearLanes(); let n=0; const hit=(a,l)=
 { const b0=svBegin; svBegin=function(){ const r=b0.apply(this,arguments); try{ const h=SV.spawn&&SV.spawn.home; if(h&&h.door){ const p=SVBM.byCell.get((h.door[0]+SV.OX)+','+h.door[1]); if(p){ p.max=p.hp=900; p.locked=false; p.open=false; } } }catch(e){} return r; }; }
 /* parede da cidade derrubada: as vizinhas refazem a colisão fina (o braço que ia até ela some ou passa a ir até a borda) */
 { const cr=svCityRemove; svCityRemove=function(o){ const r=cr.apply(this,arguments); try{ for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]]){ const u=o.u+a, v=o.v+c; if(!svIsBW(u,v)) continue; const q=svWallBoxes(u,v); if(q) CELLBOX.set(v*MW+u+SV.OX,q.length===1?q[0]:q); } }catch(e){} return r; }; }
+
+/* ---- 98_surv_river.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · RIO DE VERDADE =================
+   · o chão abre no rio (81 descarta o pedaço de água do chão) e embaixo ficam: o fundo de lama, a água meio transparente
+     correndo para o leste (mais rápida no meio, mais lenta perto das margens), espuma nas margens e nos pilares, e o
+     reflexo do céu que muda com a hora (dia e noite do 91)
+   · a ponte ganha laje com espessura, viga lateral e pilares dentro da água; a laje faz sombra na água
+   · a margem de concreto desce até o fundo */
+const SVRV={Y:-0.42,BED:-1.35,mat:null,bed:null};
+function svRiverMat(){ if(SVRV.mat) return SVRV.mat; const D=SVM.det;
+  const m=new THREE.MeshPhongMaterial({color:0x2c4a50,specular:0xb8c8cc,shininess:110,transparent:true,opacity:0.78,depthWrite:false});
+  m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{svTime:SVM.time,svGlint:SVM.glint,svN:{value:D?D[0]:null},svSky:{value:new THREE.Color(0x8c949e)}}); SVRV.sh=sh;
+    sh.vertexShader='varying vec3 svWP; varying vec2 svRV;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n svWP=(modelMatrix*vec4(transformed,1.0)).xyz; svRV=uv;');
+    sh.fragmentShader='uniform sampler2D svN; uniform float svTime,svGlint; uniform vec3 svSky;\nvarying vec3 svWP; varying vec2 svRV;\n'+sh.fragmentShader
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        /* correnteza: duas camadas de ondinhas andando para o leste, mais depressa no meio do rio */
+        float across=svRV.y; float sp=0.35+0.65*sin(clamp(across,0.0,1.0)*3.14159);
+        vec2 w=svWP.xz; vec2 f1=w*vec2(0.09,0.16)+vec2(-svTime*0.06*sp,0.0), f2=w*vec2(0.21,0.13)+vec2(-svTime*0.11*sp,svTime*0.013);
+        float h0=texture2D(svN,f1).r*0.6+texture2D(svN,f2).r*0.4; float hx=texture2D(svN,f1+vec2(0.012,0.0)).r*0.6+texture2D(svN,f2+vec2(0.012,0.0)).r*0.4; float hz=texture2D(svN,f1+vec2(0.0,0.012)).r*0.6+texture2D(svN,f2+vec2(0.0,0.012)).r*0.4;
+        vec3 wn=normalize(vec3((h0-hx)*6.0,1.0,(h0-hz)*6.0)); normal=normalize((viewMatrix*vec4(wn,0.0)).xyz);
+        float svH=h0;`)
+      .replace('#include <dithering_fragment>',`#include <dithering_fragment>
+        /* fresnel: de cima vê o fundo, de lado vira espelho do céu; espuma nas margens; brilho do sol nas cristas */
+        vec3 vd=normalize(cameraPosition-svWP); float fr=pow(1.0-max(dot(vd,vec3(0.0,1.0,0.0)),0.0),3.0);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,svSky*0.85,fr*0.55);
+        float edge=min(svRV.y,1.0-svRV.y); float foam=smoothstep(0.09,0.0,edge)*smoothstep(0.45,0.75,svH+0.25*sin(svWP.x*1.7-svTime*1.3));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.78,0.8,0.76),foam*0.55);
+        gl_FragColor.rgb+=vec3(1.0,0.95,0.82)*pow(max(0.0,svH-0.58)*2.4,3.0)*svGlint*0.6;
+        gl_FragColor.a=clamp(mix(0.62,0.96,fr)+foam*0.3,0.0,1.0);`);
+  };
+  m.customProgramCacheKey=()=>'svriver'; return SVRV.mat=m; }
+function svBedMat(){ if(SVRV.bed) return SVRV.bed; const D=SVM.det; let map=null;
+  if(D&&D[2]){ map=D[2].clone(); map.wrapS=map.wrapT=THREE.RepeatWrapping; map.repeat.set(24,3); map.needsUpdate=true; }
+  return SVRV.bed=new THREE.MeshLambertMaterial({color:0x4a4430,map}); }
+/* o céu refletido segue a cor da neblina (dia, pôr do sol, noite) */
+v9On('frame',()=>{ if(CUR==='surv'&&SVRV.sh&&scene.fog) SVRV.sh.uniforms.svSky.value.copy(scene.fog.color); });
+function svRiverChunk(g,ci,cj){ if(!SV.rz) return; const n=SV.CK, u0=ci*n, v0=cj*n, W=SV.CW;
+  for(const r of SV.rz){ if(!r.river) continue; const a=Math.max(r.p,v0), b=Math.min(r.p+r.w,v0+n); if(b<=a) continue;
+    const X0=(u0+SV.OX)*S, X1=(Math.min(u0+n,W)+SV.OX)*S, Z0=a*S, Z1=b*S, RZ0=r.p*S, RZ1=(r.p+r.w)*S;
+    /* água: um plano por pedaço; o uv.y vai de uma margem (0) à outra (1) para a correnteza e a espuma */
+    const geo=new THREE.PlaneGeometry(X1-X0,Z1-Z0,1,1); geo.rotateX(-Math.PI/2); const uv=geo.attributes.uv, pos=geo.attributes.position;
+    for(let i=0;i<uv.count;i++){ const wz=pos.getZ(i)+(Z0+Z1)/2; uv.setXY(i,uv.getX(i),(wz-RZ0)/(RZ1-RZ0)); } uv.needsUpdate=true;
+    const wm=new THREE.Mesh(geo,svRiverMat()); wm.position.set((X0+X1)/2,SVRV.Y,(Z0+Z1)/2); wm.receiveShadow=true; wm.renderOrder=2; wm.userData.svOwn=true; g.add(wm);
+    const bg=new THREE.PlaneGeometry(X1-X0,Z1-Z0); bg.rotateX(-Math.PI/2); const bm=new THREE.Mesh(bg,svBedMat()); bm.position.set((X0+X1)/2,SVRV.BED,(Z0+Z1)/2); bm.receiveShadow=true; bm.userData.svOwn=true; g.add(bm);
+    /* pontes: laje grossa com viga, e pilares na água a cada 3 células */
+    const M=svMats(), deck=[], fasc=[], pil=[];
+    for(let v=a;v<b;v++) for(let u=u0;u<Math.min(u0+n,W);u++){ const k=v*W+u; if(SV.GK[k]!==SVG.road) continue; const x=(u+SV.OX)*S+S/2, z=v*S+S/2;
+      deck.push([x,-0.28,z,S,0.5,S,0,0x8a8a84]);
+      for(const s of [-1,1]){ const uu=u+s; if(uu<0||uu>=W||SV.GK[v*W+uu]!==SVG.water) continue; fasc.push([x+s*(S/2-0.05),-0.45,z,0.12,0.75,S,0,0x7a7a74]);
+        if((v-r.p)%3===1&&v>r.p&&v<r.p+r.w-1) pil.push([x+s*(S/2-0.5),(SVRV.BED-0.3)/2,z,0.8,-SVRV.BED-0.3,0.8,0,0x7e7e78]); } }
+    const n0=g.children.length; svInst(M.box,M.wallT.k,deck,g); svInst(M.box,M.wallT.k,fasc,g); svInst(M.box,M.wallT.k,pil,g);
+    for(let i=n0;i<g.children.length;i++){ g.children[i].castShadow=true; g.children[i].receiveShadow=true; } } }
+{ const bc=svBuildChunk; svBuildChunk=function(ci,cj){ const g=bc.apply(this,arguments); try{ svRiverChunk(g,ci,cj); }catch(e){ console.warn('[Bunker] sobrevivência: rio',e); } return g; }; }
+
+/* ---- 99_surv_vault.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · PULAR CERCA COM ANIMAÇÃO =================
+   · espaço perto de uma cerca (olhando para ela, até 1,5 m) faz o Sargento pular: chega, agarra, sobe, passa por cima e cai do outro lado
+   · cerca de ripas: 1,2 s; alambrado (mais alto): 2,4 s
+   · a câmera acompanha (abaixa olhando a cerca, inclina ao passar a perna, tranco ao cair); sem arma as duas mãos agarram a cerca,
+     com arma ela abaixa e volta depois. Durante o pulo não dá para atirar, bater, usar item nem abrir o inventário
+   · se do outro lado não tiver chão livre, não pula (volta ao pulo normal) */
+const SVV={on:false,t:0,dur:1.2,a:null,b:null,h:1.1,ax:'z',roll:1,landed:false,gunWas:true};
+{ const F=HFF, R0=[0.12,-0.15,-0.31,-1.25,-0.2,0.35,F,1.1,0], L0=[-0.12,-0.15,-0.31,-1.25,0.2,-0.35,F,1.1,0];
+  const RG=[0.2,-0.3,-0.48,-1.95,-0.05,0.15,F,1.25,0], LG=[-0.2,-0.3,-0.48,-1.95,0.05,-0.15,F,1.25,0];
+  const RP=[0.2,-0.44,-0.3,-2.35,-0.05,0.1,F,1.25,0], LP=[-0.2,-0.44,-0.3,-2.35,0.05,-0.1,F,1.25,0];
+  const RL=[0.26,-0.34,-0.22,-1.6,-0.3,0.5,F,1.0,0], LL=[-0.26,-0.36,-0.24,-1.6,0.3,-0.5,F,1.0,0];
+  for(const [key,dur] of [['svpular',1.2],['svpular2',2.4]]) HQ[key+'.a']={sv:1,dur,fx:'none',
+    R:[[0,R0],[0.18,RG],[0.3,RG],[0.55,RP],[0.72,RP],[0.86,RL],[1,R0]],
+    L:[[0,L0],[0.2,LG],[0.32,LG],[0.57,LP],[0.7,LP],[0.84,LL],[1,L0]]}; }
+function svVaultFind(){ if(CUR!=='surv') return null; const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); const ax=Math.abs(fx)>Math.abs(fz)?'x':'z', sg=ax==='x'?Math.sign(fx):Math.sign(fz);
+  if(Math.abs(ax==='x'?fx:fz)<0.6) return null;   /* de lado para a cerca não pula */
+  for(const d of [0.5,0.9,1.3]){ const cx=Math.floor((P.pos.x+(ax==='x'?sg*d:0))/S), cz=Math.floor((P.pos.z+(ax==='z'?sg*d:0))/S); const c=at(cx,cz);
+    if(c!=='k'&&c!=='.') return null; if(c!=='k') continue; const u=cx-SV.OX, v=cz; if(u<0||v<0||u>=SV.CW||v>=SV.CH||SV.SK[v*SV.CW+u]!==SVS.fence) return null;
+    const k=v*SV.CW+u, chain=SV.GK[k]===SVG.conc||SV.GK[k]===SVG.road; const line=ax==='x'?cx*S+S/2:cz*S+S/2;
+    const side=(ax==='x'?P.pos.x:P.pos.z)<line?-1:1; if(side!==-sg) return null;
+    const keep=ax==='x'?clamp(P.pos.z,cz*S+0.35,cz*S+S-0.35):clamp(P.pos.x,cx*S+0.35,cx*S+S-0.35);
+    const tgt=line+sg*0.95; const tx=ax==='x'?tgt:keep, tz=ax==='z'?tgt:keep; const lx=Math.floor(tx/S), lz=Math.floor(tz/S);
+    const lc=at(lx,lz); if((lc!=='.'&&!(lx===cx&&lz===cz))||(typeof propCell!=='undefined'&&propCell[lz*MW+lx])) return null;   /* cai na metade de lá da própria célula da cerca ou numa célula livre */
+    const sx=ax==='x'?line-sg*0.55:keep, sz=ax==='z'?line-sg*0.55:keep;
+    return {ax,sg,chain,line,a:{x:P.pos.x,z:P.pos.z},m:{x:sx,z:sz},b:{x:tx,z:tz}}; }
+  return null; }
+function svVaultStart(f){ Object.assign(SVV,{on:true,t:0,dur:f.chain?2.4:1.2,h:f.chain?1.4:1.1,a:f.a,m:f.m,b:f.b,ax:f.ax,roll:Math.random()<0.5?-1:1,landed:false,grunt:false});
+  IN.edges.delete('jump'); P.vy=0; Wp.reloading=false; IN.ads=false; try{ if(typeof INS!=='undefined') INS.on=false; if(VMA.on) vmaStop(true); }catch(e){}
+  if(svUnarmed()){ SVH.cd=SVV.dur; SVH.dur=SVV.dur; SVH.hit=true; SVH.hitAt=1e9; SVH.t=0; SVH.style='pular'; SVH.idle=false; svHandsPlay(f.chain?'svpular2':'svpular'); }
+  else { SVV.gunWas=vmRoot.visible; vmRoot.visible=false; Wp.knifeOut=false; }
+  try{ Snd.sample(f.chain?'door_metal':'wood_break',{vol:0.18,rate:f.chain?1.8:2.2}); }catch(e){} }
+function svVaultEnd(){ SVV.on=false; P.y=0; P.vy=0; P.pos.x=SVV.b.x; P.pos.z=SVV.b.z;
+  if(!svUnarmed()){ vmRoot.visible=true; Wp.swapT=Math.max(Wp.swapT,0.4); try{ Snd.place(); }catch(e){} } flowDirty=true; }
+const svEase=u=>u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+function svVaultTick(dt){ SVV.t+=dt; const k=Math.min(1,SVV.t/SVV.dur), A=SVV.a, M=SVV.m, B=SVV.b; let x,z,y;
+  /* 0–0.25 chega e agarra · 0.25–0.6 sobe até a cerca · 0.6–0.85 passa por cima · 0.85–1 cai do outro lado */
+  const O={x:M.x+(B.x-M.x)*0.37,z:M.z+(B.z-M.z)*0.37}, L={x:O.x+(B.x-O.x)*0.85,z:O.z+(B.z-O.z)*0.85}, top=SVV.h-0.62;
+  if(k<0.25){ const u=svEase(k/0.25); x=lerp(A.x,M.x,u); z=lerp(A.z,M.z,u); y=0.04*u; }
+  else if(k<0.6){ const u=svEase((k-0.25)/0.35); x=lerp(M.x,O.x,u); z=lerp(M.z,O.z,u); y=lerp(0.04,top,u); }
+  else if(k<0.85){ const u=svEase((k-0.6)/0.25); x=lerp(O.x,L.x,u); z=lerp(O.z,L.z,u); y=top+Math.sin(u*Math.PI)*0.12-u*0.1; }
+  else { const u=(k-0.85)/0.15; x=lerp(L.x,B.x,u); z=lerp(L.z,B.z,u); y=(top-0.1)*(1-u*u); }
+  if(!SVV.grunt&&k>0.3){ SVV.grunt=true; try{ Snd.sample(SVV.h>1.2?'door_metal':'wood_break',{vol:0.14,rate:SVV.h>1.2?2.2:2.6}); }catch(e){} }
+  P.pos.x=x; P.pos.z=z; P.y=Math.max(0,y); P.vy=0;
+  if(k>=1){ if(!SVV.landed){ SVV.landed=true; try{ Snd.sample('jump_land',{vol:0.6})||Snd.step(); }catch(e){} shake(0.1); } svVaultEnd(); } }
+/* entrada: espaço perto da cerca começa o pulo (no lugar do pulo alto de antes) */
+{ const up0=updatePlayer; updatePlayer=function(dt){
+    if(CUR==='surv'&&!SVV.on&&IN.edges.has('jump')&&P.y<=0.001&&P.crouch<0.5&&!P.down&&G.state==='playing'&&!(typeof SVU!=='undefined'&&SVU.it)&&!(typeof SVI!=='undefined'&&SVI.open)){ const f=svVaultFind(); if(f) svVaultStart(f); }
+    const r=up0.apply(this,arguments);
+    if(SVV.on){ if(CUR!=='surv'||P.down||G.state!=='playing'){ SVV.on=false; P.y=0; vmRoot.visible=true; } else svVaultTick(Math.min(dt||0.016,0.05)); }
+    return r; }; }
+/* câmera: olha para a cerca subindo, inclina passando a perna, tranco na queda */
+{ const vc=v9Cam; v9Cam=function(dt){ const r=vc.apply(this,arguments); if(SVV.on&&CUR==='surv'){ const k=Math.min(1,SVV.t/SVV.dur);
+      const look=Math.sin(Math.min(1,k/0.6)*Math.PI*0.5)*(1-smooth(clamp((k-0.55)/0.3,0,1)));
+      const over=Math.sin(clamp((k-0.5)/0.4,0,1)*Math.PI); const land=k>0.85?Math.sin((k-0.85)/0.15*Math.PI):0;
+      camera.rotation.x-=look*0.32+land*0.08; camera.rotation.z+=over*0.09*SVV.roll; camera.position.y-=land*0.12; } return r; }; }
+/* bloqueios durante o pulo */
+{ const a0=svAttack; svAttack=function(){ if(SVV.on) return; return a0.apply(this,arguments); }; }
+{ const f0=fire; fire=function(){ if(SVV.on&&CUR==='surv') return; return f0.apply(this,arguments); }; }
+{ const b0=busy; busy=function(){ if(SVV.on&&CUR==='surv') return true; return b0.apply(this,arguments); }; }
+v9On('reset',()=>{ if(SVV.on){ SVV.on=false; P.y=0; try{ vmRoot.visible=true; }catch(e){} } });
+CMDS.sv_pular={cheat:1,d:'sv_pular · pula a cerca à frente (teste da animação)',f:()=>{ const f=svVaultFind(); if(f){ svVaultStart(f); cprint('pulando ('+(f.chain?'alambrado':'ripas')+')'); } else cprint('sem cerca à frente'); }};
 
 /*</V9>*/
 /* ================= MAIN LOOP ================= */

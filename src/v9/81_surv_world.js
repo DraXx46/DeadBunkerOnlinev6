@@ -274,6 +274,7 @@ function svGroundMat(map,typ){ const D=SVM.det; const m=new THREE.MeshLambertMat
     sh.vertexShader='varying vec3 svWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n svWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader='uniform sampler2D svTy,svD0,svD1,svD2,svD3,svD4,svD5; uniform float svTime,svGlint;\nvarying vec3 svWP;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
       vec4 texelColor=texture2D(map,vUv); float ty=floor(texture2D(svTy,vUv).r*12.75+0.5); vec2 w=svWP.xz; vec3 d;
+      if(ty>6.5) discard;   /* rio: o chão abre e a água de verdade (98) fica mais embaixo */
       if(ty<0.5) d=texture2D(svD0,w*0.23).rgb*1.9;            // asfalto
       else if(ty<1.5) d=texture2D(svD1,w*0.5).rgb*1.7;        // calçada de placas
       else if(ty<2.5) d=mix(vec3(1.0),texture2D(svD2,w*0.21).rgb*2.0,0.6);   // grama / mata / parque
@@ -362,7 +363,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   const NB=[[1,0],[-1,0],[0,1],[0,-1]];
   for(let v=v0;v<Math.min(v0+n,H);v++) for(let u=u0;u<Math.min(u0+n,W);u++){ const k=K(u,v), s=SV.SK[k]; const x=wx(u), z=wz(v);
     if(s===SVS.water){ for(const [a,c] of NB){ if(!inC(u+a,v+c)) continue; const g2=SV.GK[K(u+a,v+c)]; if(g2===SVG.water||g2===SVG.road) continue;   // margem de concreto
-        walls.k.push([x+a*(S/2-0.15),0.35,z+c*(S/2-0.15),a?0.3:S,0.7,a?S:0.3,0,0x8a8a84]); } continue; }
+        walls.k.push([x+a*(S/2-0.15),-0.3,z+c*(S/2-0.15),a?0.3:S,2.0,a?S:0.3,0,0x8a8a84]); } continue; }   /* margem de concreto desce até o fundo do rio */
     if(!s&&SV.GK[k]===SVG.road) for(const [a,c] of NB){ if(!inC(u+a,v+c)||SV.GK[K(u+a,v+c)]!==SVG.water) continue;   // ponte: guarda-corpo e meio-fio
         const ex=x+a*(S/2-0.08), ez=z+c*(S/2-0.08); metal.push([ex,1.05,ez,a?0.08:S,0.08,a?S:0.08,0]); metal.push([ex,0.55,ez,a?0.06:S,0.06,a?S:0.06,0]); metal.push([ex,0.55,ez,0.08,1.1,0.08,0]); walls.k.push([ex,0.12,ez,a?0.25:S,0.24,a?S:0.25,0,0x9a9a94]); }
     if(!s){ // postes nas calçadas (sem colisão), a cada 12 células, do lado da rua

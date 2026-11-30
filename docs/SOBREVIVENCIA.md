@@ -14,6 +14,7 @@ morte permanente. Tudo vive em módulos próprios em `src/v9/` e só liga quando
 | `86_surv_wounds.js` | Ferimentos (arranhão, mordida) que sangram, infecção pela mordida, antibiótico, armas brancas com desgaste, ataque furtivo |
 | `87_surv_hands.js` | Começa sem nada; socos fracos e arma branca na mão de verdade (coreografia do 42_abanim); pular cercas |
 | `88_surv_craft.js` | Materiais (sucata, molas, peças…), lixeiras e caçambas, receitas, menu de fabricação (K), bancada montada no mundo |
+| `90_surv_tps.js` | Terceira pessoa (O ou F5): câmera de ombro que encosta nas paredes, corpo do avatar do online animado pelo jogador |
 | `89_surv_inv.js` | Inventário no Tab estilo Arc Raiders: espaços, arrastar e soltar, revelar um por vez, Sargento em 3D com equipamentos |
 
 O desenho da cidade (texturas projetadas pelo mundo, telhados de duas águas, cercas de ripas e alambrado, janelas, postes,

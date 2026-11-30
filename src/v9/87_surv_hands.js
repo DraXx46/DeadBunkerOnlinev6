@@ -3,7 +3,7 @@
    · sem arma de fogo na mão: clique (ou V/F) soca. Soco é fraco (zumbi aguenta ~15) e empurra um pouco; furtivo vale o triplo
    · com arma branca (taco, pé de cabra, facão, machado, os fabricados) e sem arma de fogo: a arma aparece na mão de verdade e o golpe
      usa o dano dela (com desgaste). Com arma de fogo na mão, V/F continua sendo a faca (com o dano da arma branca, como antes)
-   · as mãos usam o mesmo sistema de coreografia das habilidades (42_abanim): guarda parada, jab alternando as mãos, golpe com a arma
+   · as mãos usam o mesmo sistema de coreografia das habilidades (42_abanim): só aparecem no jab (alternando as mãos); a arma branca fica na mão
    · cercas: o pulo passa por cima (perto de uma cerca o pulo sai um pouco mais alto). Os zumbis não pulam: dão a volta pelo portão */
 const SVH={cd:0,side:0,hitAt:-1,hit:false,kind:'',idle:false};
 const SVPUNCH={dmg:16,reach:1.45,dur:0.5};
@@ -57,12 +57,16 @@ function svAttack(){ if(SVH.cd>0||P.down||(typeof SVU!=='undefined'&&SVU.it)||(t
   if(M){ SVH.cd=0.72*(M.dur<50?1:1.08); SVH.hitAt=0.36; svHandsPlay('svgolpe',svPropMelee(SVB.melee.id)); }
   else { SVH.side^=1; SVH.cd=SVPUNCH.dur; SVH.hitAt=0.22; svHandsPlay(SVH.side?'svsocoL':'svsocoR'); }
   SVH.hit=false; SVH.t=0; SVH.idle=false; }
-v9On('frame',dt=>{ if(!svUnarmed()||G.state!=='playing'){ SVH.idle=false; if(HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; try{ hqProp('R',null); }catch(e){} } return; } dt=dt||0.016;
+// sem arma de fogo o updateWeapons para logo no começo: o tempo de troca (swapT) nunca baixava (busy() ficava sempre ligado e o E
+// não abria nada) e o campo de visão ficava no que estava antes. Aqui faz o que ele faria sem arma.
+function svUnarmedTick(dt){ Wp.swapT=Math.max(0,Wp.swapT-dt); Wp.knifeT=Math.max(0,Wp.knifeT-dt); Wp.upT=0; Wp.drinkT=0; Wp.reloading=false; Wp.scoped=false; P.ads=lerp(P.ads,0,Math.min(1,dt*12));
+  const f=CHEAT.fov+(typeof v9SprFov==='function'?v9SprFov():0); if(Math.abs(camera.fov-f)>0.01){ camera.fov=lerp(camera.fov,f,Math.min(1,dt*12)); if(Math.abs(camera.fov-f)<0.05) camera.fov=f; camera.updateProjectionMatrix(); } }
+v9On('frame',dt=>{ if(svUnarmed()&&G.state==='playing') svUnarmedTick(dt||0.016); if(!svUnarmed()||G.state!=='playing'){ SVH.idle=false; if(HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; try{ hqProp('R',null); }catch(e){} } return; } dt=dt||0.016;
   if(SVH.cd>0){ SVH.t+=dt; if(!SVH.hit&&SVH.t>=SVH.hitAt){ SVH.hit=true; try{ svStrike(); }catch(e){ console.warn('[Bunker] soco',e); } } SVH.cd-=dt; }
   const E=IN.edges; if(E.has('fire')||IN.fire||E.has('knife')) svAttack();
-  // parado: guarda (ou a arma branca na mão); correndo ou usando item: mãos fora
+  // parado: a arma branca na mão (os punhos somem fora do soco); correndo ou usando item: mãos fora
   const busyH=P.sprinting||(typeof SVU!=='undefined'&&SVU.it)||P.down;
-  if(SVH.cd<=0&&!busyH&&(!HFX.on||(HQS.q&&HQS.q.sv&&HFX.t>HFX.dur-0.05))){ if(SVB.melee) svHandsPlay('svarma',svPropMelee(SVB.melee.id)); else svHandsPlay('svguarda'); SVH.idle=true; }
+  if(SVH.cd<=0&&!busyH&&SVB.melee&&(!HFX.on||(HQS.q&&HQS.q.sv&&HFX.t>HFX.dur-0.05))){ svHandsPlay('svarma',svPropMelee(SVB.melee.id)); SVH.idle=true; }   // punhos: as mãos só aparecem no soco
   if(busyH&&HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; hqProp('R',null); }
   // sem arma o jogo pula o desenho da arma (updateViewmodel), e é lá que as mãos das habilidades são animadas: anima aqui
   try{ hfxFrame(dt); }catch(e){}

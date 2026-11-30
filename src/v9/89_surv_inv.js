@@ -1,5 +1,6 @@
 /* ================= v9 · SOBREVIVÊNCIA · INVENTÁRIO (TAB) ESTILO ARC RAIDERS =================
-   · Tab (ou I) abre. Esquerda: o que está sendo revistado (ou o chão). Centro: o Sargento em 3D, com os espaços de equipamento
+   · Tab (ou I) abre o inventário normal (personagem + mochila). E num recipiente abre o mesmo inventário com uma coluna a mais à esquerda,
+     com os itens do recipiente sendo revelados (um monte no chão do lado também aparece). Centro: o Sargento em 3D, com os espaços de equipamento
      (arma 1, arma 2, corpo a corpo, mochila) e vida/fome/sede/ferimentos. Direita: a mochila em espaços (bolsos 6, mochilas 12/18/24)
    · os itens de um móvel aparecem um por vez (um giro com "?" e depois o item, com a cor da raridade)
    · arrastar e soltar entre os três lados e nos espaços de equipamento; clique: pegar / usar / equipar / desequipar;
@@ -82,7 +83,8 @@ v9Css(`#svinv{position:fixed;inset:0;z-index:90;display:flex;align-items:center;
 #svinv .sv2ft .sv2pb{height:8px;background:#0e0c0a;border:1px solid #3a3226}#svinv .sv2ft .sv2pb i{display:block;height:100%;background:#c9a24a}
 #svinvghost{position:fixed;z-index:95;width:66px;height:66px;pointer-events:none;opacity:.9;transform:translate(-50%,-50%);background:rgba(30,30,30,.85);border:1px solid #c9a24a;border-radius:3px}#svinvghost svg{width:100%;height:100%}`);
 function svInvOpen(cont){ if(CUR!=='surv'||G.state!=='playing') return; if(SVI.open) svInvClose(true); try{ svCraftClose(true); }catch(e){} try{ svMapClose(); }catch(e){}
-  SVI.cont=cont||SVC.piles.find(p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.6)||{type:'chao',virt:true,items:[]};
+  SVI.cont=cont||SVC.piles.find(p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.6&&p.items.length)||{type:'chao',virt:true,items:[]};
+  SVI.side=!SVI.cont.virt;   // a coluna do recipiente só aparece quando há um (E num móvel, ou um monte no chão aqui do lado)
   SVI.open=true; SVI.t0=performance.now(); SVI.revT=0; const el=v9El('div',''); el.id='svinv'; document.body.appendChild(el); SVI.el=el; if(document.pointerLockElement) document.exitPointerLock();
   el.addEventListener('contextmenu',e=>e.preventDefault()); el.addEventListener('mousedown',e=>{ if(e.target===el) svInvClose(); });
   IN.fire=false; IN.ads=false; svInvDraw(); try{ Snd.ui('tab'); }catch(e){} svCharView(true); }
@@ -111,7 +113,7 @@ function svInvDraw(){ const el=SVI.el; if(!el) return; const c=SVI.cont, T=SVLT[
   const eq=(lb,it,key,x,y)=>`<div class="sv2eq" style="left:${x}px;top:${y}px"><div class="sv2lb">${lb}</div>${svCell(it,'e:'+key,it?'e:'+key:null)}</div>`;
   const wn=SVW&&SVW.wounds?SVW.wounds.length:0;
   el.innerHTML=`<div class="sv2iw">
-    <div class="sv2pn"><div class="sv2ph"><b>${c.virt?'CHÃO':(T.n||'').toUpperCase()}</b><small>${pend?'revistando…':c.items.length+(c.items.length===1?' item':' itens')}</small></div><div class="sv2gr sv2cont" data-drop="c">${cn}</div>
+    <div class="sv2pn" style="${SVI.side?'':'display:none'}"><div class="sv2ph"><b>${c.virt?'CHÃO':(T.n||'').toUpperCase()}</b><small>${pend?'revistando…':c.items.length+(c.items.length===1?' item':' itens')}</small></div><div class="sv2gr sv2cont" data-drop="c">${cn}</div>
       <div class="sv2bt"><button type="button" class="svb" data-a="all">Pegar tudo (R)</button></div></div>
     <div class="sv2ce"><div class="sv2ph" style="width:100%"><b>SARGENTO MOREIRA</b><small>${SVB.pack?SVIT[SVB.pack].n:'sem mochila'}</small></div>
       <div class="sv2cv" id="svcv">${eq('ARMA 1',w0,'w0',0,26)}${eq('ARMA 2',w1,'w1',0,126)}${eq('CORPO A CORPO',mel,'mel',244,26)}${eq('MOCHILA',pk,'pack',244,126)}</div>
@@ -132,7 +134,7 @@ function svInvFoot(){ const f=SVI.el&&SVI.el.querySelector('.sv2ft'); if(!f) ret
   else { const it=svItemAt(SVI.hover); if(it&&svShown(it)){ const w=SVI.hover[0], cat=svItCat(it), R=SVRAR[svRar(it)], D=SVIT[it.id];
       const act=w==='c'?(cat==='pack'?'clique: vestir':'clique: pegar · botão direito: pegar 1'):w==='e'?'clique: guardar na mochila':(cat==='arma'||cat==='melee'||cat==='pack'||(D&&D.use))?'clique: '+SVVERB[cat]+' · botão direito: largar':'botão direito: largar';
       h=`<b>${svItN(it)}</b><span class="sv2rr" style="color:${R[0]}">${R[1]}</span><span>${svItD(it)}</span><span class="sv2k">${act} · arraste para mover</span>`; }
-    else h='<span class="sv2k">Arraste os itens entre o móvel, a mochila e os espaços do personagem. Clique para pegar ou usar. R pega tudo. Tab fecha.</span>'; }
+    else h=SVI.side?'<span class="sv2k">Arraste os itens entre o recipiente, a mochila e os espaços do personagem. Clique para pegar ou usar. R pega tudo. Tab fecha.</span>':'<span class="sv2k">Arraste para organizar e equipar. Clique para usar. Botão direito larga no chão. Tab fecha.</span>'; }
   f.innerHTML=h; }
 v9On('always',()=>{ if(SVI.open&&SVU.it){ const b=SVI.el&&SVI.el.querySelector('.sv2ft .sv2pb i'); if(b) b.style.width=Math.round(SVU.t/SVU.dur*100)+'%'; else svInvFoot(); } if(SVI.open&&!SVU.it&&SVI._used){ SVI._used=0; svInvDraw(); } if(SVU.it) SVI._used=1; });
 
@@ -155,7 +157,7 @@ function svPull(src){ const [w,k]=src.split(':');
   if(k==='w0'||k==='w1'){ const i=k==='w0'?0:1, s=Wp.inv[i]; if(!s) return null; Wp.inv.splice(i,1); Wp.cur=Math.max(0,Math.min(Wp.cur,Wp.inv.length-1)); Wp.reloading=false; Wp.swapT=0.45; setGunModel(); hudAmmo(); return {id:'w',w:s.id,mag:s.mag|0,q:1}; }
   if(k==='mel'){ const it=SVB.melee; SVB.melee=null; try{ hudAmmo(); }catch(e){} return it||null; }
   if(k==='pack'){ if(!SVB.pack) return null; const id=SVB.pack; SVB.pack=null; return {id,q:1}; } return null; }
-function svToCont(it){ let c=SVI.cont; if(c.virt){ const p=svPileAt(P.pos.x,P.pos.z,'chao'); p.items.push(...c.items); c=SVI.cont=p; } delete it.s; svStackIn(c.items,it); }
+function svToCont(it){ let c=SVI.cont; if(c.virt){ const p=svPileAt(P.pos.x,P.pos.z,'chao'); p.items.push(...c.items); c=SVI.cont=p; SVI.side=true; } delete it.s; svStackIn(c.items,it); }
 function svToBag(it,slot){ const n=svBagAdd(it,slot); if(n<(it.q||1)){ const rest=Object.assign({},it,{q:(it.q||1)-n}); svToCont(rest); if(!n){ toast('A mochila está cheia.',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return false; } } return true; }
 function svEquipW(it,i){ const s={id:it.w,lvl:0,mag:it.mag|0,reserve:0}; let old=null; if(i<Wp.inv.length){ old=Wp.inv[i]; Wp.inv[i]=s; } else Wp.inv.push(s); if(Wp.inv.length>v9Slots()) old=Wp.inv.pop();
   Wp.cur=Math.min(i,Wp.inv.length-1); Wp.knifeOut=false; Wp.kAct=null; Wp.reloading=false; Wp.swapT=0.45; setGunModel(); try{ svAmmoSync(); }catch(e){} hudAmmo(); try{ Snd.place(); }catch(e){} return old?{id:'w',w:old.id,mag:old.mag|0,q:1}:null; }
@@ -226,7 +228,7 @@ try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyI','Mo
 { const np=v9NoPause; v9NoPause=function(){ return SVI.open||np.apply(this,arguments); }; }
 { const mo=svMapOpen; svMapOpen=function(){ if(SVI.open) svInvClose(true); return mo.apply(this,arguments); }; }
 // a dica do canto
-v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&h._sv!==2){ h._sv=2; h.textContent='M · mapa   Tab · mochila   K · fabricar'; } });
+v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&!(h._sv>=2)){ h._sv=2; h.textContent='M · mapa   Tab · mochila   K · fabricar'; } });
 
 // com o inventário ou a fabricação abertos, os avisos do jogo (banner, 'clique para travar o mouse') não aparecem por cima
 v9Css(`body.svpanel #clickhint,body.svpanel #banner,body.svpanel #prompt{visibility:hidden}`);

@@ -23738,7 +23738,7 @@ function svMats(){ if(SVM.wall) return SVM;
     const idx=[0,2,1, 3,5,4]; g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setIndex(idx); g.computeVertexNormals(); SVM.gable=g; }
   SVM.wallT={}; for(const k of ['p','b','c','k']) SVM.wallT[k]=svWMat(k);
   SVM.wall=SVM.wallT.p; SVM.roofT=svWMat('roof'); SVM.flat=svWMat('flat'); SVM.woodT=svWMat('wood');
-  SVM.glass=new THREE.MeshPhongMaterial({color:0x1c2834,emissive:0x070b10,specular:0x9ab0c0,shininess:90});
+  SVM.glass=new THREE.MeshPhongMaterial({color:0x8aa4b8,emissive:0x05080c,specular:0xc8d8e8,shininess:110,transparent:true,opacity:0.22,depthWrite:false});
   SVM.trim=new THREE.MeshLambertMaterial({color:0xe6e0d2}); SVM.dark=new THREE.MeshLambertMaterial({color:0x2a2622});
   SVM.metal=new THREE.MeshLambertMaterial({color:0x7a7e80});
   { const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d'); c.strokeStyle='rgba(170,176,178,1)'; c.lineWidth=2;
@@ -23805,6 +23805,11 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       trim.push([x+ox*(S/2+0.03),0.88,z+oz*(S/2+0.03),alongX?S-0.1:0.3,0.08,alongX?0.3:S-0.1,0]);            // peitoril
       trim.push([x+ox*(S/2+0.01),2.42,z+oz*(S/2+0.01),alongX?S-0.2:0.08,0.1,alongX?0.08:S-0.2,0]);          // verga
       trim.push([fx+ox*0.03,1.65,fz+oz*0.03,alongX?0.06:0.06,1.48,0.06,0]); trim.push([fx+ox*0.03,1.65,fz+oz*0.03,alongX?S-0.3:0.06,0.06,alongX?0.06:S-0.3,0]);   // cruz
+      // face de dentro: vidro, moldura e peitoril também (a parede da grade tem 2 m; sem isso a janela vira um túnel escuro visto de dentro)
+      const ix=x-ox*(S/2-0.12), iz=z-oz*(S/2-0.12); glass.push([ix,1.65,iz,alongX?S-0.3:0.05,1.48,alongX?0.05:S-0.3,0]);
+      trim.push([x-ox*(S/2+0.03),0.88,z-oz*(S/2+0.03),alongX?S-0.1:0.22,0.06,alongX?0.22:S-0.1,0]); trim.push([x-ox*(S/2+0.01),2.42,z-oz*(S/2+0.01),alongX?S-0.2:0.06,0.08,alongX?0.06:S-0.2,0]);
+      for(const sd of [-1,1]) trim.push([ix-ox*0.03+(alongX?sd*(S/2-0.15):0),1.65,iz-oz*0.03+(alongX?0:sd*(S/2-0.15)),alongX?0.06:0.06,1.5,alongX?0.06:0.06,0]);
+      trim.push([ix-ox*0.03,1.65,iz-oz*0.03,0.05,1.48,0.05,0]);
       if(b&&b.type==='casa'&&R()<0.6){ const sc=[0x3a5a3a,0x5a3a2a,0x2a3a5a,0x6a5a3a][(b.n*7)%4]; for(const sd of [-1,1]) wood.push([x+ox*(S/2+0.06)+(alongX?sd*(S/2+0.25):0),1.65,z+oz*(S/2+0.06)+(alongX?0:sd*(S/2+0.25)),alongX?0.48:0.05,1.6,alongX?0.05:0.48,0,sc]); } }   // venezianas
     else if(s===SVS.fence){ const alongX=SV.WD[k]===2?false:true, chain=SV.GK[k]===SVG.conc||SV.GK[k]===SVG.road;
       if(chain){ metal.push([x,0.68,z,0.07,1.36,0.07,0]); metal.push([x,1.33,z,alongX?S:0.04,0.04,alongX?0.04:S,0]); net.push([x,0.68,z,alongX?S:0.01,1.3,alongX?0.01:S,0]); }
@@ -23831,6 +23836,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     const T=SVT[b.type], X0=(b.x0+SV.OX)*S, X1=(b.x1+1+SV.OX)*S, Z0=b.z0*S, Z1=(b.z1+1)*S, CX=(X0+X1)/2, CZ=(Z0+Z1)/2, Wd=X1-X0, Dp=Z1-Z0, tk=SVTX[b.type]||'p', colW=tk==='b'?svLight(b.col,0.55):b.col;
     if(b.type==='casa'){ const ridgeX=Wd>=Dp, span=ridgeX?Dp:Wd, len=(ridgeX?Wd:Dp)+0.7, a=0.5, half=span/2+0.45, rise=(span/2)*Math.tan(a), sl=half/Math.cos(a);
       gables[tk].push([CX,WH,CZ,span,rise,ridgeX?Wd:Dp,ridgeX?Math.PI/2:0,colW]);
+      trim.push([CX,WH-0.03,CZ,Wd-0.02,0.06,Dp-0.02,0]);   // forro: por dentro não se vê o vão do telhado (nem o céu pelos oitões)
       for(const sd of [-1,1]){ const off=sd*Math.cos(a)*sl/2, y=WH+rise-Math.sin(a)*sl/2+0.06;
         if(ridgeX) roofs.push([CX,y,CZ+off,len,0.14,sl,0,T.r,sd*a,0]); else roofs.push([CX+off,y,CZ,sl,0.14,len,0,T.r,0,-sd*a]); }
       if(R()<0.55){ const chx=CX+(ridgeX?Wd*0.25:span*0.18), chz=CZ+(ridgeX?span*0.18:Dp*0.25); walls.b.push([chx,WH+rise*0.8,chz,0.7,rise*1.3,0.7,0,0xd0c8b8]); } }   // chaminé
@@ -24553,7 +24559,7 @@ CMDS.sv_ferir={cheat:1,d:'sv_ferir <arr|mor|inf> · arranhão, mordida ou infec�
    · sem arma de fogo na mão: clique (ou V/F) soca. Soco é fraco (zumbi aguenta ~15) e empurra um pouco; furtivo vale o triplo
    · com arma branca (taco, pé de cabra, facão, machado, os fabricados) e sem arma de fogo: a arma aparece na mão de verdade e o golpe
      usa o dano dela (com desgaste). Com arma de fogo na mão, V/F continua sendo a faca (com o dano da arma branca, como antes)
-   · as mãos usam o mesmo sistema de coreografia das habilidades (42_abanim): guarda parada, jab alternando as mãos, golpe com a arma
+   · as mãos usam o mesmo sistema de coreografia das habilidades (42_abanim): só aparecem no jab (alternando as mãos); a arma branca fica na mão
    · cercas: o pulo passa por cima (perto de uma cerca o pulo sai um pouco mais alto). Os zumbis não pulam: dão a volta pelo portão */
 const SVH={cd:0,side:0,hitAt:-1,hit:false,kind:'',idle:false};
 const SVPUNCH={dmg:16,reach:1.45,dur:0.5};
@@ -24607,12 +24613,16 @@ function svAttack(){ if(SVH.cd>0||P.down||(typeof SVU!=='undefined'&&SVU.it)||(t
   if(M){ SVH.cd=0.72*(M.dur<50?1:1.08); SVH.hitAt=0.36; svHandsPlay('svgolpe',svPropMelee(SVB.melee.id)); }
   else { SVH.side^=1; SVH.cd=SVPUNCH.dur; SVH.hitAt=0.22; svHandsPlay(SVH.side?'svsocoL':'svsocoR'); }
   SVH.hit=false; SVH.t=0; SVH.idle=false; }
-v9On('frame',dt=>{ if(!svUnarmed()||G.state!=='playing'){ SVH.idle=false; if(HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; try{ hqProp('R',null); }catch(e){} } return; } dt=dt||0.016;
+// sem arma de fogo o updateWeapons para logo no começo: o tempo de troca (swapT) nunca baixava (busy() ficava sempre ligado e o E
+// não abria nada) e o campo de visão ficava no que estava antes. Aqui faz o que ele faria sem arma.
+function svUnarmedTick(dt){ Wp.swapT=Math.max(0,Wp.swapT-dt); Wp.knifeT=Math.max(0,Wp.knifeT-dt); Wp.upT=0; Wp.drinkT=0; Wp.reloading=false; Wp.scoped=false; P.ads=lerp(P.ads,0,Math.min(1,dt*12));
+  const f=CHEAT.fov+(typeof v9SprFov==='function'?v9SprFov():0); if(Math.abs(camera.fov-f)>0.01){ camera.fov=lerp(camera.fov,f,Math.min(1,dt*12)); if(Math.abs(camera.fov-f)<0.05) camera.fov=f; camera.updateProjectionMatrix(); } }
+v9On('frame',dt=>{ if(svUnarmed()&&G.state==='playing') svUnarmedTick(dt||0.016); if(!svUnarmed()||G.state!=='playing'){ SVH.idle=false; if(HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; try{ hqProp('R',null); }catch(e){} } return; } dt=dt||0.016;
   if(SVH.cd>0){ SVH.t+=dt; if(!SVH.hit&&SVH.t>=SVH.hitAt){ SVH.hit=true; try{ svStrike(); }catch(e){ console.warn('[Bunker] soco',e); } } SVH.cd-=dt; }
   const E=IN.edges; if(E.has('fire')||IN.fire||E.has('knife')) svAttack();
-  // parado: guarda (ou a arma branca na mão); correndo ou usando item: mãos fora
+  // parado: a arma branca na mão (os punhos somem fora do soco); correndo ou usando item: mãos fora
   const busyH=P.sprinting||(typeof SVU!=='undefined'&&SVU.it)||P.down;
-  if(SVH.cd<=0&&!busyH&&(!HFX.on||(HQS.q&&HQS.q.sv&&HFX.t>HFX.dur-0.05))){ if(SVB.melee) svHandsPlay('svarma',svPropMelee(SVB.melee.id)); else svHandsPlay('svguarda'); SVH.idle=true; }
+  if(SVH.cd<=0&&!busyH&&SVB.melee&&(!HFX.on||(HQS.q&&HQS.q.sv&&HFX.t>HFX.dur-0.05))){ svHandsPlay('svarma',svPropMelee(SVB.melee.id)); SVH.idle=true; }   // punhos: as mãos só aparecem no soco
   if(busyH&&HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; hqProp('R',null); }
   // sem arma o jogo pula o desenho da arma (updateViewmodel), e é lá que as mãos das habilidades são animadas: anima aqui
   try{ hfxFrame(dt); }catch(e){}
@@ -24794,7 +24804,8 @@ CMDS.sv_materiais={cheat:1,d:'sv_materiais · enche a mochila de materiais (test
 
 /* ---- 89_surv_inv.js ---- */
 /* ================= v9 · SOBREVIVÊNCIA · INVENTÁRIO (TAB) ESTILO ARC RAIDERS =================
-   · Tab (ou I) abre. Esquerda: o que está sendo revistado (ou o chão). Centro: o Sargento em 3D, com os espaços de equipamento
+   · Tab (ou I) abre o inventário normal (personagem + mochila). E num recipiente abre o mesmo inventário com uma coluna a mais à esquerda,
+     com os itens do recipiente sendo revelados (um monte no chão do lado também aparece). Centro: o Sargento em 3D, com os espaços de equipamento
      (arma 1, arma 2, corpo a corpo, mochila) e vida/fome/sede/ferimentos. Direita: a mochila em espaços (bolsos 6, mochilas 12/18/24)
    · os itens de um móvel aparecem um por vez (um giro com "?" e depois o item, com a cor da raridade)
    · arrastar e soltar entre os três lados e nos espaços de equipamento; clique: pegar / usar / equipar / desequipar;
@@ -24877,7 +24888,8 @@ v9Css(`#svinv{position:fixed;inset:0;z-index:90;display:flex;align-items:center;
 #svinv .sv2ft .sv2pb{height:8px;background:#0e0c0a;border:1px solid #3a3226}#svinv .sv2ft .sv2pb i{display:block;height:100%;background:#c9a24a}
 #svinvghost{position:fixed;z-index:95;width:66px;height:66px;pointer-events:none;opacity:.9;transform:translate(-50%,-50%);background:rgba(30,30,30,.85);border:1px solid #c9a24a;border-radius:3px}#svinvghost svg{width:100%;height:100%}`);
 function svInvOpen(cont){ if(CUR!=='surv'||G.state!=='playing') return; if(SVI.open) svInvClose(true); try{ svCraftClose(true); }catch(e){} try{ svMapClose(); }catch(e){}
-  SVI.cont=cont||SVC.piles.find(p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.6)||{type:'chao',virt:true,items:[]};
+  SVI.cont=cont||SVC.piles.find(p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.6&&p.items.length)||{type:'chao',virt:true,items:[]};
+  SVI.side=!SVI.cont.virt;   // a coluna do recipiente só aparece quando há um (E num móvel, ou um monte no chão aqui do lado)
   SVI.open=true; SVI.t0=performance.now(); SVI.revT=0; const el=v9El('div',''); el.id='svinv'; document.body.appendChild(el); SVI.el=el; if(document.pointerLockElement) document.exitPointerLock();
   el.addEventListener('contextmenu',e=>e.preventDefault()); el.addEventListener('mousedown',e=>{ if(e.target===el) svInvClose(); });
   IN.fire=false; IN.ads=false; svInvDraw(); try{ Snd.ui('tab'); }catch(e){} svCharView(true); }
@@ -24906,7 +24918,7 @@ function svInvDraw(){ const el=SVI.el; if(!el) return; const c=SVI.cont, T=SVLT[
   const eq=(lb,it,key,x,y)=>`<div class="sv2eq" style="left:${x}px;top:${y}px"><div class="sv2lb">${lb}</div>${svCell(it,'e:'+key,it?'e:'+key:null)}</div>`;
   const wn=SVW&&SVW.wounds?SVW.wounds.length:0;
   el.innerHTML=`<div class="sv2iw">
-    <div class="sv2pn"><div class="sv2ph"><b>${c.virt?'CHÃO':(T.n||'').toUpperCase()}</b><small>${pend?'revistando…':c.items.length+(c.items.length===1?' item':' itens')}</small></div><div class="sv2gr sv2cont" data-drop="c">${cn}</div>
+    <div class="sv2pn" style="${SVI.side?'':'display:none'}"><div class="sv2ph"><b>${c.virt?'CHÃO':(T.n||'').toUpperCase()}</b><small>${pend?'revistando…':c.items.length+(c.items.length===1?' item':' itens')}</small></div><div class="sv2gr sv2cont" data-drop="c">${cn}</div>
       <div class="sv2bt"><button type="button" class="svb" data-a="all">Pegar tudo (R)</button></div></div>
     <div class="sv2ce"><div class="sv2ph" style="width:100%"><b>SARGENTO MOREIRA</b><small>${SVB.pack?SVIT[SVB.pack].n:'sem mochila'}</small></div>
       <div class="sv2cv" id="svcv">${eq('ARMA 1',w0,'w0',0,26)}${eq('ARMA 2',w1,'w1',0,126)}${eq('CORPO A CORPO',mel,'mel',244,26)}${eq('MOCHILA',pk,'pack',244,126)}</div>
@@ -24927,7 +24939,7 @@ function svInvFoot(){ const f=SVI.el&&SVI.el.querySelector('.sv2ft'); if(!f) ret
   else { const it=svItemAt(SVI.hover); if(it&&svShown(it)){ const w=SVI.hover[0], cat=svItCat(it), R=SVRAR[svRar(it)], D=SVIT[it.id];
       const act=w==='c'?(cat==='pack'?'clique: vestir':'clique: pegar · botão direito: pegar 1'):w==='e'?'clique: guardar na mochila':(cat==='arma'||cat==='melee'||cat==='pack'||(D&&D.use))?'clique: '+SVVERB[cat]+' · botão direito: largar':'botão direito: largar';
       h=`<b>${svItN(it)}</b><span class="sv2rr" style="color:${R[0]}">${R[1]}</span><span>${svItD(it)}</span><span class="sv2k">${act} · arraste para mover</span>`; }
-    else h='<span class="sv2k">Arraste os itens entre o móvel, a mochila e os espaços do personagem. Clique para pegar ou usar. R pega tudo. Tab fecha.</span>'; }
+    else h=SVI.side?'<span class="sv2k">Arraste os itens entre o recipiente, a mochila e os espaços do personagem. Clique para pegar ou usar. R pega tudo. Tab fecha.</span>':'<span class="sv2k">Arraste para organizar e equipar. Clique para usar. Botão direito larga no chão. Tab fecha.</span>'; }
   f.innerHTML=h; }
 v9On('always',()=>{ if(SVI.open&&SVU.it){ const b=SVI.el&&SVI.el.querySelector('.sv2ft .sv2pb i'); if(b) b.style.width=Math.round(SVU.t/SVU.dur*100)+'%'; else svInvFoot(); } if(SVI.open&&!SVU.it&&SVI._used){ SVI._used=0; svInvDraw(); } if(SVU.it) SVI._used=1; });
 
@@ -24950,7 +24962,7 @@ function svPull(src){ const [w,k]=src.split(':');
   if(k==='w0'||k==='w1'){ const i=k==='w0'?0:1, s=Wp.inv[i]; if(!s) return null; Wp.inv.splice(i,1); Wp.cur=Math.max(0,Math.min(Wp.cur,Wp.inv.length-1)); Wp.reloading=false; Wp.swapT=0.45; setGunModel(); hudAmmo(); return {id:'w',w:s.id,mag:s.mag|0,q:1}; }
   if(k==='mel'){ const it=SVB.melee; SVB.melee=null; try{ hudAmmo(); }catch(e){} return it||null; }
   if(k==='pack'){ if(!SVB.pack) return null; const id=SVB.pack; SVB.pack=null; return {id,q:1}; } return null; }
-function svToCont(it){ let c=SVI.cont; if(c.virt){ const p=svPileAt(P.pos.x,P.pos.z,'chao'); p.items.push(...c.items); c=SVI.cont=p; } delete it.s; svStackIn(c.items,it); }
+function svToCont(it){ let c=SVI.cont; if(c.virt){ const p=svPileAt(P.pos.x,P.pos.z,'chao'); p.items.push(...c.items); c=SVI.cont=p; SVI.side=true; } delete it.s; svStackIn(c.items,it); }
 function svToBag(it,slot){ const n=svBagAdd(it,slot); if(n<(it.q||1)){ const rest=Object.assign({},it,{q:(it.q||1)-n}); svToCont(rest); if(!n){ toast('A mochila está cheia.',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return false; } } return true; }
 function svEquipW(it,i){ const s={id:it.w,lvl:0,mag:it.mag|0,reserve:0}; let old=null; if(i<Wp.inv.length){ old=Wp.inv[i]; Wp.inv[i]=s; } else Wp.inv.push(s); if(Wp.inv.length>v9Slots()) old=Wp.inv.pop();
   Wp.cur=Math.min(i,Wp.inv.length-1); Wp.knifeOut=false; Wp.kAct=null; Wp.reloading=false; Wp.swapT=0.45; setGunModel(); try{ svAmmoSync(); }catch(e){} hudAmmo(); try{ Snd.place(); }catch(e){} return old?{id:'w',w:old.id,mag:old.mag|0,q:1}:null; }
@@ -25021,11 +25033,63 @@ try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyI','Mo
 { const np=v9NoPause; v9NoPause=function(){ return SVI.open||np.apply(this,arguments); }; }
 { const mo=svMapOpen; svMapOpen=function(){ if(SVI.open) svInvClose(true); return mo.apply(this,arguments); }; }
 // a dica do canto
-v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&h._sv!==2){ h._sv=2; h.textContent='M · mapa   Tab · mochila   K · fabricar'; } });
+v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&!(h._sv>=2)){ h._sv=2; h.textContent='M · mapa   Tab · mochila   K · fabricar'; } });
 
 // com o inventário ou a fabricação abertos, os avisos do jogo (banner, 'clique para travar o mouse') não aparecem por cima
 v9Css(`body.svpanel #clickhint,body.svpanel #banner,body.svpanel #prompt{visibility:hidden}`);
 v9On('always',()=>{ const on=!!(SVI.open||(typeof SVCR!=='undefined'&&SVCR.open)); if(document.body.classList.contains('svpanel')!==on) document.body.classList.toggle('svpanel',on); });
+
+/* ---- 90_surv_tps.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · TERCEIRA PESSOA =================
+   · O (ou F5) alterna entre primeira e terceira pessoa na Sobrevivência; a escolha fica salva
+   · câmera sobre o ombro direito, atrás do Sargento; mirando (botão direito) ela chega mais perto. Encosta nas paredes em vez de
+     atravessá-las (rayWall). O olhar e a mira continuam os mesmos: o centro da tela é para onde o tiro vai
+   · o corpo é o mesmo avatar dos parceiros no online (makeAvatar + animAvatar): anda, corre, agacha, pula, mira, atira e soca
+   · a arma e as mãos da primeira pessoa somem enquanto a terceira pessoa está ligada */
+const TPS={on:false,rp:null,dist:0,w:undefined,vm:null};
+try{ TPS.on=localStorage.getItem('bdm_sv_tps')==='1'; }catch(e){}
+function tpsLive(){ return TPS.on&&CUR==='surv'&&(G.state==='playing'||G.state==='paused')&&!P.down; }
+function tpsAvatar(){ if(TPS.rp) return TPS.rp; const rp=makeAvatar('_tps'); rp.label.visible=false; rp.has=true; rp.x=P.pos.x; rp.z=P.pos.z; rp.yaw=P.yaw;
+  try{ setAvatarBody(rp,'moreira',PROG.cv&&CHARS.moreira.vars[PROG.cv]?PROG.cv:varKeys('moreira')[0]); }catch(e){ console.warn('[Bunker] terceira pessoa: corpo',e); }
+  rp.g.visible=false; TPS.rp=rp; return rp; }
+function tpsGun(rp){ const s=curSlot&&curSlot(); const w=s&&!Wp.knifeOut?s.id:Wp.knifeOut?'knife':null;
+  if(w===TPS.w) return; TPS.w=w; if(!w){ rp.gunH.visible=false; rp.w=null; return; } rp.gunH.visible=true; rp.w=w; rp.up=s?s.lvl|0:0; try{ setAvatarGun(rp); }catch(e){} }
+// corpo: o mesmo cálculo do updateAvatars, alimentado pelo próprio jogador
+function tpsBody(dt){ const on=tpsLive(); if(!TPS.rp&&!on) return; const rp=tpsAvatar(); rp.g.visible=on; if(!on) return;
+  tpsGun(rp); const k=1-Math.exp(-dt*20); rp.x=P.pos.x; rp.z=P.pos.z; rp.yaw=angLerp(rp.yaw,P.yaw,k); rp.pitch=P.pitch; rp.ty=P.y;
+  const move=clamp(P.moveAmt||0,0,1), sprint=!!P.sprinting, crouch=P.crouch>0.5?1:0;
+  rp.walkT+=dt*(move>0.06?(sprint?10.5:7.2):0.8); rp.animT+=dt*(1.4+move*4.2);
+  const bob=move>0.08?Math.abs(Math.sin(rp.walkT*2))*(sprint?0.055:0.035):Math.sin(rp.animT*1.6)*0.008;
+  rp.crouchK=lerp(rp.crouchK||0,crouch,1-Math.exp(-dt*10)); rp.adsK=lerp(rp.adsK||0,P.ads||0,1-Math.exp(-dt*12)); rp.airK=lerp(rp.airK||0,P.y>0.05?1:0,1-Math.exp(-dt*12));
+  const g=rp.g; g.position.set(rp.x,floorAt(rp.x,rp.z)+Math.max(0,P.y)-rp.crouchK*0.36+bob*(1-rp.crouchK*0.5),rp.z); g.rotation.y=rp.yaw+Math.PI; g.rotation.x=0;
+  try{ animAvatar(rp,dt,move,sprint,crouch); }catch(e){} }
+// o corpo reage ao tiro e ao golpe
+v9On('fire',()=>{ if(tpsLive()&&TPS.rp) TPS.rp.recoilT=0.17; });
+{ const a0=svAttack; svAttack=function(){ const before=SVH.cd; const r=a0.apply(this,arguments); if(tpsLive()&&TPS.rp&&SVH.cd>before) TPS.rp.knifeT=0.34; return r; }; }
+{ const k0=knifeStrike; knifeStrike=function(){ if(tpsLive()&&TPS.rp) TPS.rp.knifeT=0.34; return k0.apply(this,arguments); }; }
+v9On('always',dt=>{ try{ tpsBody(Math.min(0.05,dt||0.016)); }catch(e){ console.warn('[Bunker] terceira pessoa',e); } });
+// câmera: depois que o jogo põe a câmera no olho (v9Cam roda logo antes de desenhar)
+const _tpsO=new THREE.Vector3(), _tpsD=new THREE.Vector3(), _tpsR=new THREE.Vector3();
+{ const c0=v9Cam; v9Cam=function(dt){ const r=c0.apply(this,arguments); if(!tpsLive()||(typeof V9CAM!=='undefined'&&V9CAM.fn)){ TPS.dist=0; return r; }
+    const want=lerp(3.1,1.55,P.ads||0), side=lerp(0.62,0.52,P.ads||0), up=0.22;
+    const cp=Math.cos(P.pitch), fx=-Math.sin(P.yaw)*cp, fy=Math.sin(P.pitch), fz=-Math.cos(P.yaw)*cp; const rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
+    _tpsO.copy(camera.position); _tpsO.y+=up;
+    // ombro (para o lado) e depois para trás, parando antes de parede
+    _tpsR.set(rx,0,rz); let s=side; try{ const t=rayWall(_tpsO,_tpsR,side+0.3); if(t<side+0.25) s=Math.max(0,t-0.25); }catch(e){} _tpsO.addScaledVector(_tpsR,s);
+    _tpsD.set(-fx,-fy,-fz).normalize(); let d=want; try{ const t=rayWall(_tpsO,_tpsD,want+0.4); if(t<want+0.3) d=Math.max(0.35,t-0.3); }catch(e){}
+    TPS.dist=TPS.dist?lerp(TPS.dist,d,d<TPS.dist?1:Math.min(1,dt*6)):d;
+    camera.position.copy(_tpsO).addScaledVector(_tpsD,TPS.dist); if(camera.position.y<0.25) camera.position.y=0.25;
+    try{ skyG.position.copy(camera.position); }catch(e){}
+    return r; }; }
+// sem arma e mãos da primeira pessoa
+function tpsVm(){ const on=tpsLive(); if(on&&TPS.vm===null){ TPS.vm=!!CINEMA.noVm; CINEMA.noVm=true; } else if(!on&&TPS.vm!==null){ CINEMA.noVm=TPS.vm; TPS.vm=null; } }
+v9On('always',()=>{ try{ tpsVm(); }catch(e){} });
+function tpsToggle(){ TPS.on=!TPS.on; try{ localStorage.setItem('bdm_sv_tps',TPS.on?'1':'0'); }catch(e){} TPS.dist=0; TPS.w=undefined; tpsVm(); try{ Snd.ui('tick'); }catch(e){} toast(TPS.on?'Terceira pessoa (O volta para a primeira)':'Primeira pessoa'); }
+addEventListener('keydown',e=>{ if(CUR!=='surv'||G.state!=='playing') return; if((typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof SVI!=='undefined'&&SVI.open)||(typeof SVCR!=='undefined'&&SVCR.open)) return;
+  if((e.code==='KeyO'||e.code==='F5')&&!e.repeat){ e.preventDefault(); e.stopImmediatePropagation(); tpsToggle(); } },true);
+try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyO','Terceira pessoa (Sobrevivência)']); kbRender(); }catch(e){}
+v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&h._sv!==3){ h._sv=3; h.textContent='M · mapa   Tab · mochila   K · fabricar   O · câmera'; } });
+CMDS.sv_camera={d:'sv_camera · alterna primeira/terceira pessoa na Sobrevivência (tecla O)',f:()=>{ tpsToggle(); cprint(TPS.on?'terceira pessoa':'primeira pessoa'); }};
 
 /*</V9>*/
 /* ================= MAIN LOOP ================= */

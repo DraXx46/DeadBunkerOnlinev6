@@ -24,3 +24,11 @@
 - Cidade com texturas reais projetadas pelo mundo, telhados de duas águas, cercas de ripas/alambrado, janelas com moldura, postes, carros com rodas.
 - Cercas, árvores e carros com colisão do tamanho real; dá para pular cercas.
 - Plano da construção (casas, muros, portões, torres, armadilhas, camas, gerador, horta, bunker…): docs/SOBREVIVENCIA.md, etapa 7.
+
+== correções da Sobrevivência + 90 · terceira pessoa ==
+- E não abria nada sem arma na mão: sem arma o updateWeapons para no começo e o tempo de troca nunca baixava (busy() ligado). Agora o 87 faz esse trabalho sem arma.
+- FOV curto ao entrar: mesmo motivo (o FOV é ajustado dentro do updateWeapons). Corrigido no mesmo lugar.
+- Casas: forro por dentro (antes se via o céu pelos oitões); janelas com vidro transparente e moldura/peitoril/vidro também na face de dentro.
+- Punhos: as mãos só aparecem no soco (a arma branca continua na mão).
+- Tab abre o inventário normal (personagem + mochila); E num recipiente abre o mesmo com uma coluna a mais, revelando os itens.
+- 90_surv_tps.js: terceira pessoa na tecla O (ou F5), salva entre partidas.

@@ -266,7 +266,7 @@ function svMats(){ if(SVM.wall) return SVM;
     const idx=[0,2,1, 3,5,4]; g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setIndex(idx); g.computeVertexNormals(); SVM.gable=g; }
   SVM.wallT={}; for(const k of ['p','b','c','k']) SVM.wallT[k]=svWMat(k);
   SVM.wall=SVM.wallT.p; SVM.roofT=svWMat('roof'); SVM.flat=svWMat('flat'); SVM.woodT=svWMat('wood');
-  SVM.glass=new THREE.MeshPhongMaterial({color:0x1c2834,emissive:0x070b10,specular:0x9ab0c0,shininess:90});
+  SVM.glass=new THREE.MeshPhongMaterial({color:0x8aa4b8,emissive:0x05080c,specular:0xc8d8e8,shininess:110,transparent:true,opacity:0.22,depthWrite:false});
   SVM.trim=new THREE.MeshLambertMaterial({color:0xe6e0d2}); SVM.dark=new THREE.MeshLambertMaterial({color:0x2a2622});
   SVM.metal=new THREE.MeshLambertMaterial({color:0x7a7e80});
   { const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d'); c.strokeStyle='rgba(170,176,178,1)'; c.lineWidth=2;
@@ -333,6 +333,11 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       trim.push([x+ox*(S/2+0.03),0.88,z+oz*(S/2+0.03),alongX?S-0.1:0.3,0.08,alongX?0.3:S-0.1,0]);            // peitoril
       trim.push([x+ox*(S/2+0.01),2.42,z+oz*(S/2+0.01),alongX?S-0.2:0.08,0.1,alongX?0.08:S-0.2,0]);          // verga
       trim.push([fx+ox*0.03,1.65,fz+oz*0.03,alongX?0.06:0.06,1.48,0.06,0]); trim.push([fx+ox*0.03,1.65,fz+oz*0.03,alongX?S-0.3:0.06,0.06,alongX?0.06:S-0.3,0]);   // cruz
+      // face de dentro: vidro, moldura e peitoril também (a parede da grade tem 2 m; sem isso a janela vira um túnel escuro visto de dentro)
+      const ix=x-ox*(S/2-0.12), iz=z-oz*(S/2-0.12); glass.push([ix,1.65,iz,alongX?S-0.3:0.05,1.48,alongX?0.05:S-0.3,0]);
+      trim.push([x-ox*(S/2+0.03),0.88,z-oz*(S/2+0.03),alongX?S-0.1:0.22,0.06,alongX?0.22:S-0.1,0]); trim.push([x-ox*(S/2+0.01),2.42,z-oz*(S/2+0.01),alongX?S-0.2:0.06,0.08,alongX?0.06:S-0.2,0]);
+      for(const sd of [-1,1]) trim.push([ix-ox*0.03+(alongX?sd*(S/2-0.15):0),1.65,iz-oz*0.03+(alongX?0:sd*(S/2-0.15)),alongX?0.06:0.06,1.5,alongX?0.06:0.06,0]);
+      trim.push([ix-ox*0.03,1.65,iz-oz*0.03,0.05,1.48,0.05,0]);
       if(b&&b.type==='casa'&&R()<0.6){ const sc=[0x3a5a3a,0x5a3a2a,0x2a3a5a,0x6a5a3a][(b.n*7)%4]; for(const sd of [-1,1]) wood.push([x+ox*(S/2+0.06)+(alongX?sd*(S/2+0.25):0),1.65,z+oz*(S/2+0.06)+(alongX?0:sd*(S/2+0.25)),alongX?0.48:0.05,1.6,alongX?0.05:0.48,0,sc]); } }   // venezianas
     else if(s===SVS.fence){ const alongX=SV.WD[k]===2?false:true, chain=SV.GK[k]===SVG.conc||SV.GK[k]===SVG.road;
       if(chain){ metal.push([x,0.68,z,0.07,1.36,0.07,0]); metal.push([x,1.33,z,alongX?S:0.04,0.04,alongX?0.04:S,0]); net.push([x,0.68,z,alongX?S:0.01,1.3,alongX?0.01:S,0]); }
@@ -359,6 +364,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     const T=SVT[b.type], X0=(b.x0+SV.OX)*S, X1=(b.x1+1+SV.OX)*S, Z0=b.z0*S, Z1=(b.z1+1)*S, CX=(X0+X1)/2, CZ=(Z0+Z1)/2, Wd=X1-X0, Dp=Z1-Z0, tk=SVTX[b.type]||'p', colW=tk==='b'?svLight(b.col,0.55):b.col;
     if(b.type==='casa'){ const ridgeX=Wd>=Dp, span=ridgeX?Dp:Wd, len=(ridgeX?Wd:Dp)+0.7, a=0.5, half=span/2+0.45, rise=(span/2)*Math.tan(a), sl=half/Math.cos(a);
       gables[tk].push([CX,WH,CZ,span,rise,ridgeX?Wd:Dp,ridgeX?Math.PI/2:0,colW]);
+      trim.push([CX,WH-0.03,CZ,Wd-0.02,0.06,Dp-0.02,0]);   // forro: por dentro não se vê o vão do telhado (nem o céu pelos oitões)
       for(const sd of [-1,1]){ const off=sd*Math.cos(a)*sl/2, y=WH+rise-Math.sin(a)*sl/2+0.06;
         if(ridgeX) roofs.push([CX,y,CZ+off,len,0.14,sl,0,T.r,sd*a,0]); else roofs.push([CX+off,y,CZ,sl,0.14,len,0,T.r,0,-sd*a]); }
       if(R()<0.55){ const chx=CX+(ridgeX?Wd*0.25:span*0.18), chz=CZ+(ridgeX?span*0.18:Dp*0.25); walls.b.push([chx,WH+rise*0.8,chz,0.7,rise*1.3,0.7,0,0xd0c8b8]); } }   // chaminé

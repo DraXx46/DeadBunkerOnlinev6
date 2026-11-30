@@ -16,3 +16,11 @@
 - 86_surv_wounds.js: golpe de zumbi pode virar arranhão (22%) ou mordida (8%); sangram até tratar (bandagem fecha um, kit fecha todos). Mordida pode infectar: febre, tela embaçada, mata em ~14 min; antibiótico cura.
   Armas brancas achadas (taco, pé de cabra, facão, machado) no lugar da faca, com desgaste; ataque furtivo em zumbi que não viu você = dano triplo. A tela de morte mostra a causa.
   O modelo na mão ainda é o da faca. Barras da cidade e a dica do mapa não ficam mais por cima da tela de morte.
+
+== 87/88/89 + 81 · Sobrevivência: começo do zero, socos, sucata e fabricação, inventário estilo Arc Raiders, cidade nova ==
+- Começa sem nada; socos fracos (mãos animadas pela coreografia das habilidades); arma branca na mão de verdade quando sem arma de fogo.
+- Materiais em lixeiras, caçambas e todos os carros; K abre a fabricação; bancada montada no mundo libera armas, munição e mais.
+- Tab abre o inventário estilo Arc Raiders: espaços, arrastar e soltar, itens do móvel revelados um por vez, Sargento em 3D no centro.
+- Cidade com texturas reais projetadas pelo mundo, telhados de duas águas, cercas de ripas/alambrado, janelas com moldura, postes, carros com rodas.
+- Cercas, árvores e carros com colisão do tamanho real; dá para pular cercas.
+- Plano da construção (casas, muros, portões, torres, armadilhas, camas, gerador, horta, bunker…): docs/SOBREVIVENCIA.md, etapa 7.

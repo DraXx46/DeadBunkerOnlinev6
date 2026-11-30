@@ -1,0 +1,85 @@
+/* ================= v9 · SOBREVIVÊNCIA · MÃOS, SOCOS E PULAR CERCAS =================
+   · a campanha começa sem nada: sem arma, mochila vazia, só os punhos
+   · sem arma de fogo na mão: clique (ou V/F) soca. Soco é fraco (zumbi aguenta ~15) e empurra um pouco; furtivo vale o triplo
+   · com arma branca (taco, pé de cabra, facão, machado, os fabricados) e sem arma de fogo: a arma aparece na mão de verdade e o golpe
+     usa o dano dela (com desgaste). Com arma de fogo na mão, V/F continua sendo a faca (com o dano da arma branca, como antes)
+   · as mãos usam o mesmo sistema de coreografia das habilidades (42_abanim): guarda parada, jab alternando as mãos, golpe com a arma
+   · cercas: o pulo passa por cima (perto de uma cerca o pulo sai um pouco mais alto). Os zumbis não pulam: dão a volta pelo portão */
+const SVH={cd:0,side:0,hitAt:-1,hit:false,kind:'',idle:false};
+const SVPUNCH={dmg:16,reach:1.45,dur:0.5};
+// ---------------- coreografias ----------------
+{ const F=HFF, G_R=[0.12,-0.15,-0.31,-1.25,-0.2,0.35,F,1.1,0], G_L=[-0.12,-0.15,-0.31,-1.25,0.2,-0.35,F,1.1,0];
+  const G_R2=[0.12,-0.142,-0.31,-1.25,-0.2,0.35,F,1.1,0], G_L2=[-0.12,-0.142,-0.31,-1.25,0.2,-0.35,F,1.1,0];
+  HQ['svguarda.a']={sv:1,dur:3,fx:'none',R:[[0,G_R],[0.5,G_R2],[1,G_R]],L:[[0,G_L],[0.5,G_L2],[1,G_L]]};
+  HQ['svsocoR.a']={sv:1,dur:SVPUNCH.dur,fx:'none',snd:[[0.2,'whoosh']],
+    R:[[0,G_R],[0.22,[0.15,-0.22,-0.22,-1.35,-0.3,0.4,F,1.2,0]],[0.45,[0.03,-0.1,-0.62,-1.5,0,-0.3,F,1.2,0]],[0.58,[0.04,-0.11,-0.58,-1.5,0,-0.3,F,1.2,0]],[1,G_R]],
+    L:[[0,G_L],[0.45,[-0.15,-0.3,-0.26,-1.25,0.2,-0.3,F,1.1,0]],[1,G_L]]};
+  HQ['svsocoL.a']={sv:1,dur:SVPUNCH.dur,fx:'none',snd:[[0.2,'whoosh']],
+    L:[[0,G_L],[0.22,[-0.15,-0.22,-0.22,-1.35,0.3,-0.4,F,1.2,0]],[0.45,[-0.03,-0.1,-0.62,-1.5,0,0.3,F,1.2,0]],[0.58,[-0.04,-0.11,-0.58,-1.5,0,0.3,F,1.2,0]],[1,G_L]],
+    R:[[0,G_R],[0.45,[0.15,-0.3,-0.26,-1.25,-0.2,0.3,F,1.1,0]],[1,G_R]]};
+  // arma branca: segura com a direita, apontando para cima e para a frente; golpe na diagonal
+  const H_R=[0.14,-0.19,-0.32,-0.55,-0.25,0.45,F,1.2,0], H_R2=[0.14,-0.182,-0.32,-0.55,-0.25,0.45,F,1.2,0];
+  HQ['svarma.a']={sv:1,dur:3,fx:'none',R:[[0,H_R],[0.5,H_R2],[1,H_R]],L:[[0,null],[1,null]]};
+  HQ['svgolpe.a']={sv:1,dur:0.72,fx:'none',snd:[[0.3,'whoosh']],
+    R:[[0,H_R],[0.28,[0.24,-0.02,-0.22,0.35,-0.5,1.0,F,1.2,0]],[0.5,[-0.02,-0.2,-0.48,-1.2,0.5,-0.5,F,1.2,0]],[0.66,[-0.12,-0.36,-0.38,-1.5,0.7,-0.8,F,1.2,0]],[1,H_R]],
+    L:[[0,null],[1,null]]}; }
+// objetos de mão para as armas brancas (cabo ao longo de +y a partir do punho)
+function svPropMelee(id){ const k='sv_'+id; if(HPROP[k]) return k; const g=new THREE.Group(), Mt=(c,o)=>new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:30},o||{}));
+  const cyl=(r0,r1,h,c,y,o)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,10),Mt(c,o)); m.position.y=y; g.add(m); return m; };
+  const box=(w,h,d,c,x,y,z,o)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),Mt(c,o)); m.position.set(x,y,z); g.add(m); return m; };
+  if(id==='taco'||id==='taco_pregos'){ cyl(0.012,0.012,0.12,0x2a1a10,0.0); cyl(0.034,0.014,0.5,0xb08050,0.3); if(id==='taco_pregos') for(let i=0;i<10;i++){ const n=box(0.004,0.004,0.05,0x9a9a9a,0,0.38+i*0.015,0,{shininess:100}); n.rotation.y=i*1.3; n.position.x=Math.cos(i*1.3)*0.02; n.position.z=Math.sin(i*1.3)*0.02; } }
+  else if(id==='pe_de_cabra'){ cyl(0.008,0.008,0.6,0x8a1e18,0.25,{shininess:80}); const h=box(0.016,0.07,0.016,0x8a1e18,0,0.55,0.03); h.rotation.x=0.9; }
+  else if(id==='facao'){ cyl(0.013,0.013,0.11,0x1e1e1e,0.0); box(0.06,0.012,0.02,0x2a2a2a,0,0.06,0); const b=box(0.045,0.38,0.004,0xc8ccd0,0,0.26,0,{shininess:140,specular:0xffffff}); b.rotation.y=Math.PI/2; }
+  else if(id==='machado'){ cyl(0.014,0.016,0.55,0x9a6a3a,0.22); const hd=box(0.13,0.07,0.018,0xb0201a,0.05,0.47,0,{shininess:70}); box(0.025,0.08,0.02,0xb0201a,-0.035,0.47,0); hd.rotation.z=0.05; }
+  else if(id==='cano'||id==='cano_m'){ cyl(0.016,0.016,0.55,0x6a6e70,0.22,{shininess:90}); cyl(0.018,0.018,0.12,0x2a2a2a,0.0); }
+  else cyl(0.014,0.014,0.5,0x777777,0.2);
+  g.position.set(0,0.01,-0.01); g.rotation.x=-0.35; HPROP[k]=g; return k; }
+// os gestos desta lista não acendem luz nem soltam faíscas
+{ const f0=hfxFrame; hfxFrame=function(dt){ const r=f0.apply(this,arguments); if(HQS.q&&HQS.q.sv&&HFX.light){ HFX.light.intensity=0; for(const p of HFX.parts){ p.s.visible=false; p.life=0; } } return r; }; }
+function svUnarmed(){ return CUR==='surv'&&!Wp.inv.length; }
+function svHandsPlay(key,prop){ hfxStart(key,false); if(prop) try{ hqProp('R',prop); }catch(e){} }
+
+/* ---------------- golpe ---------------- */
+function svStrike(){ const M=SVB.melee?SVMEL[SVB.melee.id]:null; const reach=M?1.75+M.reach:SVPUNCH.reach;
+  const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let best=null, bd=reach;
+  for(const z of zlist()){ if(z.dead||z.predDead||z.state==='rise') continue; const dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.hypot(dx,dz); if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.45){ best=z; bd=d; } }
+  if(!best){ try{ Snd.sample('knife_whoosh',{vol:0.5,rate:M?0.8:1.25})||Snd.swing(); }catch(e){} return false; }
+  let dmg=M?55*M.dmg:SVPUNCH.dmg; const sneak=best.svIdle; if(sneak) dmg*=3;
+  const pt=new THREE.Vector3(best.pos.x,zy(best)+(best.crawl?0.3:1.35),best.pos.z), dx=best.pos.x-P.pos.x, dz=best.pos.z-P.pos.z, d=Math.hypot(dx,dz)||1;
+  try{ M&&(M===SVMEL.facao||M===SVMEL.machado)?Snd.stab(true):Snd.sample('hit_punch',{vol:M?1:0.8,rate:M?0.75:1})||Snd.stab(false); }catch(e){}
+  zHitReact(best,dx,dz,dmg*(M?0.6:2.2),'body','knife'); const killed=applyHit(best,dmg,'body','knife',pt); hitmarker(killed,false);
+  if(!M&&!best.dead){ best.pos.x+=dx/d*0.35; best.pos.z+=dz/d*0.35; }   // soco não mata, mas empurra
+  shake(M?0.14:0.08); try{ if(M) vmBlood&&vmBlood(0.25); }catch(e){}
+  if(sneak&&killed) try{ popPoints('furtivo',true); }catch(e){}
+  if(M&&SVB.melee){ SVB.melee.dur-=1; if(SVB.melee.dur<=0){ const n=M.n; SVB.melee=null; banner(n+' quebrou','Voltou para os punhos','red'); try{ Snd.sample('wood_break',{vol:0.9}); }catch(e){} } svHandsHud(); }
+  return true; }
+function svAttack(){ if(SVH.cd>0||P.down||(typeof SVU!=='undefined'&&SVU.it)||(typeof SVI!=='undefined'&&SVI.open)) return; const M=SVB.melee?SVMEL[SVB.melee.id]:null;
+  if(M){ SVH.cd=0.72*(M.dur<50?1:1.08); SVH.hitAt=0.36; svHandsPlay('svgolpe',svPropMelee(SVB.melee.id)); }
+  else { SVH.side^=1; SVH.cd=SVPUNCH.dur; SVH.hitAt=0.22; svHandsPlay(SVH.side?'svsocoL':'svsocoR'); }
+  SVH.hit=false; SVH.t=0; SVH.idle=false; }
+v9On('frame',dt=>{ if(!svUnarmed()||G.state!=='playing'){ SVH.idle=false; if(HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; try{ hqProp('R',null); }catch(e){} } return; } dt=dt||0.016;
+  if(SVH.cd>0){ SVH.t+=dt; if(!SVH.hit&&SVH.t>=SVH.hitAt){ SVH.hit=true; try{ svStrike(); }catch(e){ console.warn('[Bunker] soco',e); } } SVH.cd-=dt; }
+  const E=IN.edges; if(E.has('fire')||IN.fire||E.has('knife')) svAttack();
+  // parado: guarda (ou a arma branca na mão); correndo ou usando item: mãos fora
+  const busyH=P.sprinting||(typeof SVU!=='undefined'&&SVU.it)||P.down;
+  if(SVH.cd<=0&&!busyH&&(!HFX.on||(HQS.q&&HQS.q.sv&&HFX.t>HFX.dur-0.05))){ if(SVB.melee) svHandsPlay('svarma',svPropMelee(SVB.melee.id)); else svHandsPlay('svguarda'); SVH.idle=true; }
+  if(busyH&&HFX.on&&HQS.q&&HQS.q.sv){ HFX.on=false; if(HFX.g) HFX.g.visible=false; hqProp('R',null); }
+  // sem arma o jogo pula o desenho da arma (updateViewmodel), e é lá que as mãos das habilidades são animadas: anima aqui
+  try{ hfxFrame(dt); }catch(e){}
+  svHandsHud(); });
+// HUD da arma sem arma de fogo: "Punhos" ou a arma branca com o desgaste
+function svHandsHud(){ if(!svUnarmed()) return; const el=$('#wname'); if(!el) return; const M=SVB.melee?SVMEL[SVB.melee.id]:null;
+  const t=M?M.n+' · '+Math.max(0,Math.round(SVB.melee.dur/M.dur*100))+'%':'Punhos'; if(el.textContent!==t){ el.textContent=t; el.className=''; el.style.color=M?'#d0a070':''; $('#mag').textContent='—'; $('#res').textContent=''; $('#ammo').classList.remove('low'); $('#lowammo').hidden=true; } }
+{ const ha=hudAmmo; hudAmmo=function(){ if(svUnarmed()){ svHandsHud(); return; } return ha.apply(this,arguments); }; }
+
+/* ---------------- começa sem nada ---------------- */
+{ const b0=svBegin; svBegin=function(){ const r=b0.apply(this,arguments); Wp.inv=[]; Wp.cur=0; Wp.knifeOut=false; Wp.reloading=false; try{ setGunModel(); }catch(e){} SVB.melee=null; SVH.cd=0; svHandsHud(); return r; }; }
+// sem arma de fogo não dá para guardar "a última arma": agora pode ficar só com os punhos
+{ const st=svStow; svStow=function(i){ if(CUR==='surv'&&Wp.inv.length<2&&Wp.inv[i]){ const s=Wp.inv[i]; const it={id:'w',w:s.id,mag:s.mag|0}; if(svFits(it)<1){ svPileAt(P.pos.x,P.pos.z).items.push(it); toast('A mochila está cheia: a arma ficou no chão.'); } else svStackIn(SVB.items,it);
+    Wp.inv=[]; Wp.cur=0; Wp.reloading=false; setGunModel(); svHandsHud(); return; } return st.apply(this,arguments); }; }
+
+/* ---------------- pular cercas ---------------- */
+const svSolidJump=(x,z)=>{ const c=at(x,z); return c!=='.'&&c!=='k'; };
+{ const c0=collide; collide=function(p,r,solid,props){ if(CUR==='surv'&&p===P.pos&&solid===solidIn&&P.y>0.3) solid=svSolidJump; return c0.call(this,p,r,solid,props); }; }
+function svFenceAhead(){ const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); for(const d of [0.6,1.1,1.6]){ if(at(Math.floor((P.pos.x+fx*d)/S),Math.floor((P.pos.z+fz*d)/S))==='k') return true; } return false; }
+{ const up0=updatePlayer; updatePlayer=function(dt){ const j=CUR==='surv'&&IN.edges.has('jump')&&P.y<=0.001&&P.crouch<0.5&&!P.down&&svFenceAhead(); const r=up0.apply(this,arguments); if(j&&P.vy>0) P.vy=6.4; return r; }; }

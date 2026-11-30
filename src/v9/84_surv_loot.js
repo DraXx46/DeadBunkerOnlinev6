@@ -2,13 +2,13 @@
    · cada prédio ganha móveis para revistar conforme o tipo (geladeira e armários nas casas, prateleiras no mercado,
      armário de remédios no hospital, vitrine e munição na loja de armas, caixas militares na base, porta-malas nos carros);
      o lugar dos móveis sai da semente da cidade, o que tem dentro é sorteado na primeira vez que o jogador revista
-   · revistar: segurar E (faz um pouco de barulho); depois abre o painel com a mochila de um lado e o móvel do outro
-   · mochila com peso: bolsos 6 kg, mochilas achadas na cidade aumentam; acima do limite anda mais devagar (até +25%)
+   · revistar: E abre o inventário (89_surv_inv) e os itens do móvel vão aparecendo um por vez (faz um pouco de barulho)
+   · mochila por espaços (estilo Arc Raiders): bolsos 6, mochilas achadas na cidade 12/18/24; cada espaço guarda uma pilha
    · munição contada por calibre, dentro da mochila: a reserva das armas é a munição que você carrega daquele calibre
    · armas achadas vêm com o pente pela metade; ficam na mochila e vão para a mão no painel (2 armas na mão, como sempre)
    · comida, bebida (usadas pelo 85_surv_needs), bandagem, kit médico, analgésico e pilhas da lanterna; sem vida voltando sozinha
    · zumbis às vezes deixam alguma coisa no chão
-   · I abre a mochila em qualquer lugar (o outro lado mostra o chão: o que largar fica ali)
+   · Tab (ou I) abre a mochila em qualquer lugar (o outro lado mostra o chão: o que largar fica ali)
    · limpeza do modo: sem cartas, sem painel de objetivo, sem pontos e drax na tela */
 
 /* ---------------- itens ---------------- */
@@ -31,9 +31,9 @@ const SVIT={
   kit:{n:'Kit de primeiros socorros',cat:'med',kg:0.6,d:'+60 de vida.',use:{t:5,v:'Fazendo curativo',f:()=>svHeal(60)}},
   analgesico:{n:'Analgésico',cat:'med',kg:0.03,d:'+35 de vida aos poucos (25 s).',use:{t:1.4,v:'Tomando',f:()=>{ SVU.hot+=35; SVU.hotT=25; }}},
   pilhas:{n:'Pilhas',cat:'util',kg:0.05,d:'+50% de carga na lanterna.',use:{t:1.8,v:'Trocando as pilhas',f:()=>{ try{ FL.bat=Math.min(1,FL.bat+0.5); hudBat(); }catch(e){} }}},
-  m_escolar:{n:'Mochila escolar',cat:'pack',kg:0.8,cap:14,d:'Leva até 14 kg.'},
-  m_trilha:{n:'Mochila de trilha',cat:'pack',kg:1.2,cap:20,d:'Leva até 20 kg.'},
-  m_militar:{n:'Mochila militar',cat:'pack',kg:1.6,cap:28,d:'Leva até 28 kg.'}
+  m_escolar:{n:'Mochila escolar',cat:'pack',kg:0.8,slots:12,d:'12 espaços.'},
+  m_trilha:{n:'Mochila de trilha',cat:'pack',kg:1.2,slots:18,d:'18 espaços.'},
+  m_militar:{n:'Mochila militar',cat:'pack',kg:1.6,slots:24,d:'24 espaços.'}
 };
 const SVCATC={comida:['#c8a24a','◒'],bebida:['#5a9ad8','◖'],med:['#d85a4a','✚'],util:['#8ac86a','◆'],pack:['#b08a5a','▣'],mun:['#b8b4a8','▮'],arma:['#e8dcc0','╾']};
 function svItN(it){ if(it.id[0]==='w') return WEAPONS[it.w]?WEAPONS[it.w].name:'Arma'; if(it.id.startsWith('m:')) return SVAM[it.id.slice(2)].n; return (SVIT[it.id]||{n:it.id}).n; }
@@ -72,7 +72,7 @@ const SVLT={
   armario_mil:{n:'Armário militar',m:[0.9,1.9,0.5,0x4e5a3a],r:[1,3],t:2,L:[['racao',3],['agua',2],['bandagem',2],['kit',1],['m_militar',0.7],['m:r556',2,15,30]]},
   caixa_mil:{n:'Caixa militar',m:[1.1,0.5,0.6,0x4a5232],r:[1,3],t:2.2,L:[['m:r556',4,20,45],['m:r762',2,15,30],['m:p9',2,15,30],['racao',2],['kit',1],['w:stg44',0.7],['w:bar',0.3]]},
   arsenal_mil:{n:'Arsenal do exército',m:[1.8,1.6,0.6,0x3a4030],r:[2,4],t:3,L:[['w:stg44',2],['w:bar',1],['w:mg42',0.4],['w:ptrs',0.2],['w:ppsh',0.6],['m:r556',4,30,60],['m:r762',2,25,50],['m:b50',0.4,3,8]]},
-  porta_malas:{n:'Porta-malas',r:[0,3],t:2,L:[['agua',2],['biscoito',1],['refri',1],['kit',0.5],['bandagem',1],['m_trilha',0.4],['w:db',0.2],['m:c12',0.5,2,6],['pilhas',1]]},
+  porta_malas:{n:'Carro abandonado',r:[0,3],t:2,L:[['agua',2],['biscoito',1],['refri',1],['kit',0.5],['bandagem',1],['m_trilha',0.4],['w:db',0.2],['m:c12',0.5,2,6],['pilhas',1]]},
   cacamba:{n:'Caçamba do caminhão',r:[1,3],t:2.4,L:[['m:r556',4,15,35],['racao',3],['agua',2],['kit',1],['m_militar',0.5],['w:stg44',0.4]]},
   zumbi:{n:'Pertences no chão',m:[0.45,0.22,0.35,0x3a3022],r:[1,1],t:0,L:[['biscoito',2],['chocolate',2],['bandagem',2],['m:p9',2,2,6],['pilhas',1.5],['analgesico',1],['agua',1]]},
   chao:{n:'Chão',m:[0.5,0.25,0.4,0x2e2a24],r:[0,0],t:0,L:[]}
@@ -114,7 +114,7 @@ function svcPlace(){ SVC.list=[]; SVC.byChunk=new Map(); SVC.near=null; const W=
         svcAdd({type,u,v,b:b.n,x:wx(u)+a*off,z:wz(v)+c*off,ry:a?Math.PI/2:0,ix:wx(u)-a*0.15,iz:wz(v)-c*0.15,items:null,seen:false}); } } }
   // carros (porta-malas) e caminhões do exército (caçamba): sem móvel desenhado, o ponto fica ao lado do veículo
   for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=id(u,v); if(SV.SK[k]!==SVS.car) continue; const along=SV.WD[k]===1, kn=along?k+1:k+W;
-    if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue; const mil=SV.BI[k]===-3; if(!mil&&R()>0.3) continue;
+    if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue; const mil=SV.BI[k]===-3;
     const cx=along?wx(u)+S/2:wx(u), cz=along?wz(v):wz(v)+S/2; let ix=cx, iz=cz;
     for(const s of [1,-1]){ const su=along?u:u+s, sv=along?v+s:v; if(su<0||sv<0||su>=W||sv>=H||SV.SK[id(su,sv)]) continue; if(along) iz=cz+s*1.25; else ix=cx+s*1.25; break; }
     if(ix===cx&&iz===cz) continue; svcAdd({type:mil?'cacamba':'porta_malas',u,v,b:-1,x:cx,z:cz,ry:0,ix,iz,items:null,seen:false}); }
@@ -128,7 +128,8 @@ function svRoll(type,R){ const T=SVLT[type]; if(!T) return []; R=R||Math.random;
     else if(key.startsWith('m:')){ const q=e[2]+Math.floor(R()*((e[3]||e[2])-e[2]+1)); svStackIn(out,{id:key,q}); }
     else svStackIn(out,{id:key,q:1}); }
   return out; }
-function svStackIn(list,it){ if(it.id!=='w'&&SVIT[it.id]?.cat!=='pack'){ const o=list.find(q=>q.id===it.id); if(o){ o.q+=it.q; return o; } } list.push(it); return it; }
+function svStackIn(list,it){ if(list===SVB.items){ const put=svBagAdd(it); const rest=(it.q||1)-put; if(rest>0){ const p=svPileAt(P.pos.x,P.pos.z); svStackIn(p.items,Object.assign({},it,{q:rest})); toast('Mochila cheia: o resto ficou no chão.'); } return it; }
+  if(it.id!=='w'&&SVIT[it.id]?.cat!=='pack'){ const o=list.find(q=>q.id===it.id); if(o){ o.q+=it.q; return o; } } list.push(it); return it; }
 
 /* ---------------- desenho dos móveis (junto com os pedaços da cidade) ---------------- */
 const SVCM={mat:null};
@@ -148,15 +149,29 @@ function svPileAt(x,z,type){ let p=SVC.piles.find(q=>Math.hypot(q.x-x,q.z-z)<1.2
 function svPileClean(){ for(const p of SVC.piles.slice()) if(!p.items.length&&p!==SVI.cont){ if(p.mesh){ MAPG.surv.remove(p.mesh); p.mesh.geometry.dispose(); } SVC.piles.splice(SVC.piles.indexOf(p),1); } }
 v9On('kill',(x,z,kind)=>{ if(CUR!=='surv'||Math.random()>0.2) return; const it=svRoll('zumbi'); if(!it.length) return; const p=svPileAt(x+rand(-0.3,0.3),z+rand(-0.3,0.3),'zumbi'); for(const q of it) svStackIn(p.items,q); });
 
-/* ---------------- mochila ---------------- */
-function svCap(){ return SVB.pack?SVIT[SVB.pack].cap:6; }
-function svBagKg(){ return SVB.items.reduce((s,it)=>s+svItKg(it),0); }
-function svAmmo(c){ const it=SVB.items.find(q=>q.id==='m:'+c); return it?it.q:0; }
-function svAmmoTake(c,n){ const it=SVB.items.find(q=>q.id==='m:'+c); if(!it) return; it.q-=n; if(it.q<=0) SVB.items.splice(SVB.items.indexOf(it),1); }
-function svBagReset(){ SVB.items=[]; SVB.pack=null; SVU.it=null; SVU.t=0; SVU.hot=0; SVU.hotT=0;
-  for(const [id,q] of [['agua',1],['biscoito',2],['bandagem',1],['m:p9',12]]) svStackIn(SVB.items,{id,q}); }
-// cabe na mochila? (devolve quantas unidades cabem; até 25% acima do limite, andando mais devagar)
-function svFits(it){ const room=svCap()*1.25-svBagKg(); const per=it.id==='w'||!it.q?svItKg(it):svItKg(it)/it.q; if(per<=0) return it.q||1; return Math.max(0,Math.min(it.q||1,Math.floor(room/per+1e-6))); }
+/* ---------------- mochila (espaços) ----------------
+   SVB.items é a lista do que está na mochila; cada item tem it.s = o espaço que ocupa (0..svSlots()-1). Uma pilha por espaço,
+   com limite por item (svStk). svBagAdd junta nas pilhas que têm folga e depois ocupa espaços livres; o que não couber devolve. */
+const SVSTKM={p9:60,p357:36,c12:30,r556:90,r762:60,b50:10};
+function svStk(it){ if(it.id==='w') return 1; if(it.id.startsWith('m:')) return SVSTKM[it.id.slice(2)]||60; const D=SVIT[it.id]||{};
+  if(D.st) return D.st; return D.cat==='pack'||D.cat==='melee'?1:D.cat==='comida'||D.cat==='bebida'?3:D.cat==='med'?(it.id==='kit'?2:5):D.cat==='mat'?10:5; }
+function svSlots(){ return SVB.pack&&SVIT[SVB.pack]?SVIT[SVB.pack].slots:6; }
+function svCap(){ return svSlots(); }
+function svBagKg(){ return 0; }
+function svFreeSlot(){ const used=new Set(SVB.items.map(i=>i.s)); for(let k=0;k<svSlots();k++) if(!used.has(k)) return k; return -1; }
+function svSame(a,b){ return a.id===b.id&&a.id!=='w'&&svStk(a)>1; }
+// quantas unidades de "it" cabem
+function svFits(it){ const q=it.q||1, mx=svStk(it); let room=0; if(mx>1) for(const o of SVB.items) if(o.id===it.id) room+=Math.max(0,mx-(o.q||1));
+  const used=new Set(SVB.items.map(i=>i.s)); for(let k=0;k<svSlots();k++) if(!used.has(k)) room+=mx; return Math.min(q,room); }
+// põe na mochila (num espaço preferido, se der); devolve quantas unidades entraram
+function svBagAdd(it,slot){ let q=it.q||1, put=0; const mx=svStk(it);
+  if(mx>1) for(const o of SVB.items){ if(q<=0) break; if(o.id!==it.id) continue; const f=Math.min(q,mx-(o.q||1)); if(f>0){ o.q=(o.q||1)+f; q-=f; put+=f; } }
+  while(q>0){ let k=slot!=null&&slot>=0&&slot<svSlots()&&!SVB.items.some(o=>o.s===slot)?slot:svFreeSlot(); slot=null; if(k<0) break;
+    const n=Math.min(q,mx); const o=Object.assign({},it,{q:n,s:k}); SVB.items.push(o); q-=n; put+=n; }
+  return put; }
+function svAmmo(c){ return SVB.items.reduce((a,q)=>a+(q.id==='m:'+c?q.q:0),0); }
+function svAmmoTake(c,n){ for(const it of SVB.items.filter(q=>q.id==='m:'+c).sort((a,b)=>a.q-b.q)){ if(n<=0) break; const k=Math.min(n,it.q); it.q-=k; n-=k; } SVB.items=SVB.items.filter(q=>!(q.id.startsWith('m:')&&q.q<=0)); }
+function svBagReset(){ SVB.items=[]; SVB.pack=null; SVB.melee=null; SVU.it=null; SVU.t=0; SVU.hot=0; SVU.hotT=0; }   // começa sem nada
 function svHeal(n){ P.hp=Math.min(P.maxHp,P.hp+n); try{ Snd.puGet(); }catch(e){} }
 // a reserva de cada arma é a munição do calibre dela na mochila (o recarregar tira dali)
 function svAmmoSync(){ let ch=false;
@@ -174,15 +189,14 @@ function svcNearFrame(){ if(CUR!=='surv'||G.state!=='playing'||!SVC.list){ SVC.n
   if(best!==SVC.near) SVC.searchT=0; SVC.near=best; }
 const SVCI={get x(){ return SVC.near?SVC.near.ix:-1e6; }, get z(){ return SVC.near?SVC.near.iz:-1e6; }, r:1.8,
   enabled:()=>CUR==='surv'&&!!SVC.near&&!SVI.open&&!SVU.it,
-  get hold(){ return !!(SVC.near&&!SVC.near.seen); },
-  text:()=>{ const c=SVC.near; if(!c) return ''; const n=SVLT[c.type].n; if(!c.seen){ const T=SVLT[c.type].t||1; return `${HOLD} para revistar: ${n}`+(SVC.searchT>0?` · ${Math.min(99,Math.round(SVC.searchT/T*100))}%`:''); }
+  hold:false,
+  text:()=>{ const c=SVC.near; if(!c) return ''; const n=SVLT[c.type].n; if(!c.seen) return `${PRESS} para revistar: ${n}`;
     const k=c.items.length; return `${PRESS} para abrir: ${n} · ${k?k+(k>1?' itens':' item'):'vazio'}`; },
-  holdUse:dt=>{ const c=SVC.near; if(!c) return; const T=SVLT[c.type].t||1; if(SVC.searchT<=0) try{ Snd.place(); }catch(e){} SVC.searchT+=dt;
-    if(SVC.searchT>=T){ SVC.searchT=0; svcSearch(c); } },
-  use:()=>{ if(SVC.near) svInvOpen(SVC.near); } };
+  use:()=>{ if(SVC.near) svcSearch(SVC.near); } };
 interacts.push(SVCI);
-function svcSearch(c){ c.seen=true; if(!c.items) c.items=svRoll(c.type); try{ svNoise(c.x,c.z,7); }catch(e){} try{ c.items.length?Snd.ammoBox():Snd.ui('deny'); }catch(e){}
-  if(!c.items.length){ toast(SVLT[c.type].n+': nada de útil.'); return; } svInvOpen(c); }
+// abrir: na primeira vez sorteia o conteúdo e marca tudo como "a revelar" (o inventário mostra um por vez)
+function svcSearch(c){ if(!c.items){ c.items=svRoll(c.type); for(const it of c.items) it.rv=0; try{ svNoise(c.x,c.z,7); }catch(e){} try{ Snd.place(); }catch(e){} }
+  c.seen=true; svInvOpen(c); }
 function svcReset(){ for(const c of SVC.list){ c.items=null; c.seen=false; } for(const p of SVC.piles){ p.items.length=0; } svPileClean(); SVC.near=null; SVC.searchT=0; }
 v9On('frame',dt=>{ if(CUR!=='surv') return; if(!IN.use) SVC.searchT=0;
   SVC.nearT-=dt; if(SVC.nearT<=0){ SVC.nearT=0.08; try{ svcNearFrame(); }catch(e){} }
@@ -199,93 +213,21 @@ function svUseFrame(dt){ if(SVU.hotT>0){ const k=Math.min(SVU.hotT,dt); const pe
 // sem vida voltando sozinha na cidade (a fome e a sede do 85 dão uma regeneração lenta quando estão boas)
 { const r0=v9RegenK; v9RegenK=function(){ if(CUR==='surv') return typeof svRegenK==='function'?svRegenK():0; return r0.apply(this,arguments); }; }
 { const r1=v9RegenDelay; v9RegenDelay=function(){ if(CUR==='surv') return 8; return r1.apply(this,arguments); }; }
-// peso: acima do limite anda mais devagar; usando item, devagar também
-{ const s0=v9SpeedK; v9SpeedK=function(){ let k=s0.apply(this,arguments); if(CUR==='surv'){ if(svBagKg()>svCap()) k*=0.72; if(SVU.it) k*=0.55; } return k; }; }
+// usando item, anda devagar
+{ const s0=v9SpeedK; v9SpeedK=function(){ let k=s0.apply(this,arguments); if(CUR==='surv'){ if(SVU.it) k*=0.55; } return k; }; }
 
 /* ---------------- armas: da mochila para a mão e de volta ---------------- */
 function svEquip(it){ if(!WEAPONS[it.w]) return; const s={id:it.w,lvl:0,mag:it.mag|0,reserve:0}; const i=SVB.items.indexOf(it);
   if(Wp.inv.length<v9Slots()){ if(i>=0) SVB.items.splice(i,1); Wp.inv.push(s); Wp.cur=Wp.inv.length-1; }
-  else { const old=Wp.inv[Wp.cur]; const back={id:'w',w:old.id,mag:old.mag|0}; if(i>=0) SVB.items[i]=back; else svStackIn(SVB.items,back); Wp.inv[Wp.cur]=s; }
+  else { const old=Wp.inv[Wp.cur]; const back={id:'w',w:old.id,mag:old.mag|0,q:1}; if(i>=0){ back.s=it.s; SVB.items[i]=back; } else svStackIn(SVB.items,back); Wp.inv[Wp.cur]=s; }
   Wp.knifeOut=false; Wp.kAct=null; Wp.reloading=false; Wp.swapT=0.45; setGunModel(); svAmmoSync(); hudAmmo(); try{ Snd.place(); }catch(e){} }
 function svStow(i){ if(Wp.inv.length<2){ toast('Você precisa ficar com pelo menos uma arma na mão.',{bad:true}); return; } const s=Wp.inv[i]; if(!s) return; const it={id:'w',w:s.id,mag:s.mag|0};
-  if(svFits(it)<1){ const p=svPileAt(P.pos.x,P.pos.z); p.items.push(it); toast('A mochila está cheia: a arma ficou no chão.'); } else SVB.items.push(it);
+  if(svFits(it)<1){ const p=svPileAt(P.pos.x,P.pos.z); p.items.push(it); toast('A mochila está cheia: a arma ficou no chão.'); } else svBagAdd(it);
   Wp.inv.splice(i,1); Wp.cur=Math.min(Wp.cur,Wp.inv.length-1); Wp.reloading=false; Wp.swapT=0.45; setGunModel(); hudAmmo(); }
 // H (largar arma) na cidade: guarda na mochila em vez de jogar no chão (no chão a munição ficaria duplicada)
 { const dw0=dropWeapon; dropWeapon=function(){ if(CUR!=='surv') return dw0.apply(this,arguments); if(G.state!=='playing'||P.down||busy()||Wp.knifeOut) return; svStow(Wp.cur); }; }
 
-/* ---------------- painel: mochila ↔ móvel / chão ---------------- */
-const SVI={open:false,el:null,cont:null,hover:null,t0:0};
-v9Css(`#svinv{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;background:rgba(6,5,4,.5);font-family:"Special Elite",monospace;color:#e8dcc0}
-#svinv .sv-wrap{display:flex;flex-direction:column;width:min(940px,94vw);padding:14px;background:#221c15;border:2px solid #6a5a3e;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-#svinv .sv-pp{display:flex;gap:14px}
-#svinv .sv-col{flex:1;min-width:0;display:flex;flex-direction:column}
-#svinv h3{margin:0 0 6px;font:700 17px "Stardos Stencil",Impact,sans-serif;letter-spacing:.1em;color:#f2e6c8;display:flex;justify-content:space-between;align-items:baseline}
-#svinv h3 small{font:12px "Special Elite",monospace;color:#b8a888;letter-spacing:0}
-#svinv .sv-kg{height:6px;background:#140f0a;border:1px solid #4a3e2c;margin-bottom:8px}#svinv .sv-kg i{display:block;height:100%;background:#9aa86a}#svinv .sv-kg.over i{background:#c8452e}
-#svinv .sv-ls{height:min(50vh,400px);overflow-y:auto;background:rgba(0,0,0,.28);border:1px solid #3a3022}
-#svinv .sv-it{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;font-size:14px}
-#svinv .sv-it:hover{background:rgba(201,162,74,.16)}#svinv .sv-it .sv-g{width:20px;text-align:center;font-size:15px}#svinv .sv-it .sv-nm{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#svinv .sv-it .sv-q{color:#c8bba6;min-width:34px;text-align:right}#svinv .sv-it .sv-w{color:#8a7e6a;min-width:52px;text-align:right;font-size:12px}
-#svinv .sv-it.sv-hand{background:rgba(201,162,74,.08)}#svhint{bottom:150px!important}
-#svinv .sv-sec{padding:4px 8px;font-size:11px;letter-spacing:.12em;color:#9a8a6a;background:rgba(0,0,0,.25)}
-#svinv .sv-emp{padding:18px;text-align:center;color:#7a6e5a;font-size:13px}
-#svinv .sv-bt{margin-top:8px;display:flex;gap:8px;justify-content:flex-end}#svinv button.svb{all:unset;font:13px "Special Elite",monospace;background:#3a3022;color:#efe6d2;border:1px solid #6a5a3e;padding:6px 14px;cursor:pointer}#svinv button.svb:hover{background:#5a4a30}
-#svinv .sv-ft{margin-top:10px;min-height:38px;font-size:13px;color:#c8bba6;border-top:1px solid #3a3022;padding-top:8px}
-#svinv .sv-ft b{color:#f2e6c8}#svinv .sv-use{height:8px;background:#140f0a;border:1px solid #4a3e2c;margin-top:5px}#svinv .sv-use i{display:block;height:100%;width:0;background:#c9a24a}
-#svinv .sv-keys{font-size:12px;color:#8a7e6a;margin-top:6px;text-align:right}`);
-function svInvOpen(cont){ if(CUR!=='surv'||G.state!=='playing') return; if(SVI.open) svInvClose(true);
-  SVI.cont=cont||SVC.piles.find(p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.6)||{type:'chao',virt:true,items:[]};
-  SVI.open=true; SVI.t0=performance.now(); const el=v9El('div',''); el.id='svinv'; document.body.appendChild(el); SVI.el=el; if(document.pointerLockElement) document.exitPointerLock();
-  el.addEventListener('mousedown',e=>{ if(e.target===el) svInvClose(); }); el.addEventListener('contextmenu',e=>e.preventDefault());
-  IN.fire=false; IN.ads=false; svInvDraw(); try{ Snd.ui('tab'); }catch(e){} }
-function svInvClose(quiet){ if(!SVI.open) return; SVI.open=false; if(SVI.el) SVI.el.remove(); SVI.el=null; SVI.cont=null; SVI.hover=null; svPileClean();
-  if(!quiet&&G.state==='playing'&&!isTouch) try{ requestLock(); }catch(e){} }
-function svRow(it,where,i,hand){ const cat=svItCat(it), [col,gl]=SVCATC[cat]||['#ccc','•']; const q=it.id==='w'?(hand?'':it.mag+'/'+WEAPONS[it.w].mag):it.q>1||it.id.startsWith('m:')?'×'+it.q:'';
-  return `<div class="sv-it${hand?' sv-hand':''}" data-w="${where}" data-i="${i}"><span class="sv-g" style="color:${col}">${gl}</span><span class="sv-nm">${svItN(it)}</span><span class="sv-q">${q}</span><span class="sv-w">${svKgS(svItKg(it))} kg</span></div>`; }
-function svInvDraw(){ const el=SVI.el; if(!el) return; const c=SVI.cont, T=SVLT[c.type], kg=svBagKg(), cap=svCap();
-  const ord=['arma','mun','med','comida','bebida','util','pack']; const sorted=SVB.items.map((it,i)=>[it,i]).sort((a,b)=>ord.indexOf(svItCat(a[0]))-ord.indexOf(svItCat(b[0])));
-  let bag='<div class="sv-sec">NA MÃO</div>'+Wp.inv.map((s,i)=>{ const W=WEAPONS[s.id]; const cal=SVCAL[s.id]; return `<div class="sv-it sv-hand" data-w="h" data-i="${i}"><span class="sv-g" style="color:${SVCATC.arma[0]}">${SVCATC.arma[1]}</span><span class="sv-nm">${W.name}</span><span class="sv-q">${s.mag}/${W.mag}</span><span class="sv-w">${cal?'+'+svAmmo(cal):''}</span></div>`; }).join('');
-  bag+='<div class="sv-sec">MOCHILA</div>'+(sorted.length?sorted.map(([it,i])=>svRow(it,'b',i)).join(''):'<div class="sv-emp">vazia</div>');
-  const ci=c.items.map((it,i)=>svRow(it,'c',i)).join('')||`<div class="sv-emp">${c.virt||c.type==='chao'?'nada no chão · clique com o botão direito num item da mochila para largar aqui':'vazio'}</div>`;
-  el.innerHTML=`<div class="sv-wrap"><div class="sv-pp">
-    <div class="sv-col"><h3>MOCHILA <small>${SVB.pack?SVIT[SVB.pack].n:'só os bolsos'} · ${svKgS(kg)} / ${cap} kg${kg>cap?' · pesado':''}</small></h3><div class="sv-kg${kg>cap?' over':''}"><i style="width:${Math.min(100,kg/cap*100)}%"></i></div><div class="sv-ls">${bag}</div></div>
-    <div class="sv-col"><h3>${c.virt?'CHÃO':T.n.toUpperCase()} <small>${c.items.length} ${c.items.length===1?'item':'itens'}</small></h3><div class="sv-kg" style="visibility:hidden"></div><div class="sv-ls">${ci}</div>
-      <div class="sv-bt"><button type="button" class="svb" data-a="all">Pegar tudo</button></div></div></div>
-    <div class="sv-ft"></div><div class="sv-keys">E, I ou Esc fecha · o tempo não para</div></div>`;
-  for(const r of el.querySelectorAll('.sv-it')){ const w=r.dataset.w, i=+r.dataset.i; const it=w==='b'?SVB.items[i]:w==='c'?c.items[i]:{id:'w',w:Wp.inv[i].id,mag:Wp.inv[i].mag};
-    r.onmouseenter=()=>{ SVI.hover={w,i,it}; svInvFoot(); }; r.onmouseleave=()=>{ if(SVI.hover&&SVI.hover.it===it){ SVI.hover=null; svInvFoot(); } };
-    r.onmousedown=e=>{ e.preventDefault(); e.stopPropagation(); svInvClick(w,i,e.button===2); }; }
-  el.querySelector('[data-a=all]').onclick=e=>{ e.stopPropagation(); svTakeAll(); };
-  el.querySelector('.sv-pp').addEventListener('mousedown',e=>e.stopPropagation()); svInvFoot(); }
-const SVVERB={comida:'comer',bebida:'beber',med:'usar',util:'usar'};
-function svInvFoot(){ const f=SVI.el&&SVI.el.querySelector('.sv-ft'); if(!f) return; const hv=SVI.hover; let ft='';
-  if(SVU.it) ft=`<b>${SVU.label}</b><div class="sv-use"><i style="width:${Math.round(SVU.t/SVU.dur*100)}%"></i></div>`;
-  else if(hv){ const it=hv.it, cat=svItCat(it), D=SVIT[it.id];
-    const act=hv.w==='c'?(cat==='pack'?'clique: vestir':'clique: pegar'):hv.w==='h'?'clique: guardar na mochila':it.id==='w'?'clique: pôr na mão':D&&D.use?'clique: '+SVVERB[cat]:'';
-    ft=`<b>${svItN(it)}</b> · ${svItD(it)}<br><span style="color:#8a7e6a">${act}${hv.w==='b'?' · botão direito: largar':''}${hv.w==='c'&&it.q>1?' · botão direito: pegar 1':''}</span>`; }
-  else ft='<span style="color:#8a7e6a">Passe o mouse num item para ver o que ele faz.</span>';
-  f.innerHTML=ft; }
-function svTake(i,one){ const c=SVI.cont, it=c.items[i]; if(!it) return;
-  if(svItCat(it)==='pack'){ const old=SVB.pack; SVB.pack=it.id; c.items.splice(i,1); if(old) c.items.push({id:old,q:1}); toast('Vestiu: '+SVIT[it.id].n+' (até '+SVIT[it.id].cap+' kg)'); try{ Snd.place(); }catch(e){} return; }
-  if(it.id==='w'&&Wp.inv.length<v9Slots()){ c.items.splice(i,1); svEquip(it); return; }
-  const n=one?Math.min(1,svFits(it)):svFits(it); if(n<1){ toast('Não cabe: a mochila está pesada demais.',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return false; }
-  if(it.id==='w'||n>=(it.q||1)){ c.items.splice(i,1); svStackIn(SVB.items,it); } else { it.q-=n; svStackIn(SVB.items,{id:it.id,q:n}); }
-  try{ it.id.startsWith('m:')?Snd.ammoBox():Snd.ui('tick'); }catch(e){} return true; }
-function svTakeAll(){ const c=SVI.cont; for(let i=c.items.length-1;i>=0;i--){ if(svItCat(c.items[i])==='pack'&&SVB.pack&&SVIT[SVB.pack].cap>=SVIT[c.items[i].id].cap) continue; if(svTake(i)===false) break; } svInvDraw(); }
-function svDrop(i){ const it=SVB.items[i]; if(!it) return; if(SVU.it===it) return; let c=SVI.cont;
-  if(c.virt){ const p=svPileAt(P.pos.x,P.pos.z,'chao'); p.items.push(...c.items); c=SVI.cont=p; }
-  SVB.items.splice(i,1); svStackIn(c.items,it); try{ Snd.place(); }catch(e){} }
-function svInvClick(w,i,right){ SVI.hover=null;
-  if(w==='c') svTake(i,right);
-  else if(w==='h') svStow(i);
-  else { const it=SVB.items[i]; if(!it) return; if(right) svDrop(i); else if(it.id==='w') svEquip(it); else if(SVIT[it.id]&&SVIT[it.id].use) svUseStart(it); }
-  svInvDraw(); }
-addEventListener('keydown',e=>{ if(CUR!=='surv') return; const typing=(typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open);
-  if(SVI.open&&(e.code==='Escape'||e.code==='KeyE'||e.code==='KeyI'||e.code==='Tab')){ e.preventDefault(); e.stopImmediatePropagation(); if(!e.repeat&&performance.now()-SVI.t0>250) svInvClose(); return; }   // segurar E para revistar repete a tecla: a repetição não fecha o painel que acabou de abrir
-  if(e.code==='KeyI'&&!e.repeat&&!typing&&G.state==='playing'&&!P.down){ e.preventDefault(); e.stopImmediatePropagation(); try{ svMapClose(); }catch(_){} svInvOpen(null); } },true);
-try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyI','Mochila (Sobrevivência)']); kbRender(); }catch(e){}
-{ const np=v9NoPause; v9NoPause=function(){ return SVI.open||np.apply(this,arguments); }; }
-{ const mo=svMapOpen; svMapOpen=function(){ if(SVI.open) svInvClose(true); return mo.apply(this,arguments); }; }
+/* o painel (inventário estilo Arc Raiders, arrastar e soltar, revelar um por vez) fica no 89_surv_inv.js */
 
 /* ---------------- começo da campanha ---------------- */
 { const b0=svBegin; svBegin=function(){ svcReset(); svBagReset(); Wp.inv=[]; Wp.cur=0; const r=b0.apply(this,arguments); for(const s of Wp.inv){ s._svR=null; } svAmmoSync();
@@ -302,7 +244,7 @@ v9On('always',()=>{ const on=CUR==='surv'&&(G.state==='playing'||G.state==='paus
 
 /* ---------------- console ---------------- */
 CMDS.sv_item={cheat:1,d:'sv_item <id> [qtd] · põe um item na mochila (ids: '+Object.keys(SVIT).join(', ')+', m:p9 m:c12…, w:<arma>)',f:a=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } const id=String(a[0]||''), q=Math.max(1,parseInt(a[1])||1);
-  if(id.startsWith('w:')){ const w=id.slice(2); if(!WEAPONS[w]){ cprint('arma desconhecida','err'); return; } SVB.items.push({id:'w',w,mag:WEAPONS[w].mag}); }
+  if(id.startsWith('w:')){ const w=id.slice(2); if(!WEAPONS[w]){ cprint('arma desconhecida','err'); return; } svStackIn(SVB.items,{id:'w',w,mag:WEAPONS[w].mag,q:1}); }
   else if(id.startsWith('m:')){ if(!SVAM[id.slice(2)]){ cprint('calibres: '+Object.keys(SVAM).join(', '),'err'); return; } svStackIn(SVB.items,{id,q}); }
   else if(SVIT[id]) svStackIn(SVB.items,{id,q}); else { cprint('ids: '+Object.keys(SVIT).join(', '),'err'); return; } cprint('na mochila: '+id+' ×'+q); }};
-CMDS.sv_mochila={d:'sv_mochila · lista o que está na mochila e quantos móveis há na cidade',f:()=>{ cprint(`${svKgS(svBagKg())}/${svCap()} kg · `+SVB.items.map(it=>svItN(it)+(it.q>1?' ×'+it.q:'')).join(', ')); cprint(`móveis: ${SVC.list.length} (revistados ${SVC.list.filter(c=>c.seen).length}) · montes no chão: ${SVC.piles.length}`); }};
+CMDS.sv_mochila={d:'sv_mochila · lista o que está na mochila e quantos móveis há na cidade',f:()=>{ cprint(`${SVB.items.length}/${svSlots()} espaços · `+SVB.items.map(it=>svItN(it)+(it.q>1?' ×'+it.q:'')).join(', ')); cprint(`móveis: ${SVC.list.length} (revistados ${SVC.list.filter(c=>c.seen).length}) · montes no chão: ${SVC.piles.length}`); }};

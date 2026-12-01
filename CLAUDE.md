@@ -52,6 +52,7 @@ Foco atual: **modo Sobrevivência** (inspirado em Project Zomboid, DayZ e Days G
 - Já existe `35_car.js` (carro dirigível de outro modo) — olhar antes de fazer carros dirigíveis na Sobrevivência.
 
 ## Testes
+- Comandos de dev (Z9): na Sobrevivência jogando offline os comandos de trapaça não pedem admin (moeda paga continua bloqueada). `dev` liga e lista; `hora`, `sv_tempo`, `sv_bancada`, `sv_ferramentas`, `sv_kit`, `sv_deus`, `sv_saciar`, `sv_matar`, `give bancada|ferramentas|kit|<item>`. Módulos novos depois do Z9 não devem passar dele no nome (o Z9 roda por último).
 - Fumaça (obrigatório antes de publicar): `CHROME=/usr/bin/google-chrome python3 tests/smoke.py` (todos os modos devem dar OK).
 - Testes rápidos no navegador: `python3 tests/dev/surv_test.py '[["js","svEnter(true)"],["wait",16000],["js","..."],["shot","/tmp/a.png"],["key","e"]]'` (Playwright + Chrome swiftshader, FPS baixo: `Wp.swapT` e timers andam devagar; forçar valores quando precisar).
 

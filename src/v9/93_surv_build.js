@@ -52,12 +52,12 @@ function svCostTxt(cost){ return cost.map(([id,q])=>{ const h=svHave(id); return
 /* ---------------- desenho das peças ---------------- */
 function svPieceMesh(p){ const M=svMats(), g=new THREE.Group(), ax=p.ax===1;   // ax 1: corre em x
   const T=p.tier, wood=M.woodT, metal=M.wallT.c, brick=M.wallT.b; const mat=T===0?wood:T===1?metal:brick;
-  const box=(w,h,d,m,x,y,z,col)=>{ const mm=col!=null?m.clone():m; if(col!=null){ mm.color=new THREE.Color(col); if(m.onBeforeCompile) { mm.onBeforeCompile=m.onBeforeCompile; mm.customProgramCacheKey=m.customProgramCacheKey; } }
+  const box=(w,h,d,m,x,y,z,col)=>{ const mm=col!=null?m.clone():m; if(col!=null){ mm.color=new THREE.Color(col); mm.userData.svOwn=1; if(m.onBeforeCompile) { mm.onBeforeCompile=m.onBeforeCompile; mm.customProgramCacheKey=m.customProgramCacheKey; } }
     const o=new THREE.Mesh(new THREE.BoxGeometry(ax?w:d,h,ax?d:w),mm); o.position.set(ax?x:z,y,ax?z:x); o.castShadow=o.receiveShadow=true; g.add(o); return o; };
   const L=S, H=WH, tc=T===0?0xb08a62:T===1?0x9aa0a4:0xd8b8a0;
   if(p.t==='wall'){ box(L,H,T===2?0.32:0.14,mat,0,H/2,0,tc); if(T===0) for(const y of [0.5,1.6,2.7]) box(L,0.12,0.06,wood,0,y,0.1,0x8a6a48); if(T===1){ box(0.1,H,0.2,M.metal,-L/2+0.05,H/2,0); box(0.1,H,0.2,M.metal,L/2-0.05,H/2,0); } }
   else if(p.t==='door'){ box(0.16,H,0.22,mat,-L/2+0.08,H/2,0,tc); box(0.16,H,0.22,mat,L/2-0.08,H/2,0,tc); box(L,H-2.3,0.22,mat,0,2.3+(H-2.3)/2,0,tc);
-    const leaf=new THREE.Group(); leaf.position.set(ax?-L/2+0.18:0,0,ax?0:-L/2+0.18); g.add(leaf); const lm=(T===0?wood:M.metal).clone(); if(T===0){ lm.onBeforeCompile=wood.onBeforeCompile; lm.customProgramCacheKey=wood.customProgramCacheKey; } lm.color=new THREE.Color(T===0?0x9a7048:T===1?0x6a7074:0x5a4030);
+    const leaf=new THREE.Group(); leaf.position.set(ax?-L/2+0.18:0,0,ax?0:-L/2+0.18); g.add(leaf); const lm=(T===0?wood:M.metal).clone(); if(T===0){ lm.onBeforeCompile=wood.onBeforeCompile; lm.customProgramCacheKey=wood.customProgramCacheKey; } lm.color=new THREE.Color(T===0?0x9a7048:T===1?0x6a7074:0x5a4030); lm.userData.svOwn=1;
     const lf=new THREE.Mesh(new THREE.BoxGeometry(ax?L-0.36:0.08,2.25,ax?0.08:L-0.36),lm); lf.position.set(ax?(L-0.36)/2:0,1.13,ax?0:(L-0.36)/2); lf.castShadow=true; leaf.add(lf);
     const kn=new THREE.Mesh(new THREE.SphereGeometry(0.04,8,6),M.metal); kn.position.set(ax?L-0.5:0.07,1.05,ax?0.07:L-0.5); leaf.add(kn); p.leaf=leaf; }
   else if(p.t==='fence'){ if(T===1){ box(L,1.2,0.02,M.net,0,0.65,0); box(L,0.05,0.05,M.metal,0,1.27,0); box(0.07,1.3,0.07,M.metal,0,0.65,0); } else if(T===2){ box(L,1.05,0.28,brick,0,0.52,0,0xd8b8a0); }
@@ -67,7 +67,7 @@ function svPieceMesh(p){ const M=svMats(), g=new THREE.Group(), ax=p.ax===1;   /
   else if(p.t==='box'){ box(1.2,0.85,0.8,wood,0,0.43,0,0x8a6a42); box(1.24,0.08,0.84,wood,0,0.88,0,0x6a4a2a); for(const s of [-1,1]) box(0.06,0.86,0.82,M.metal,s*0.5,0.43,0); }
   g.position.set((p.gx+0.5)*S,0,(p.gz+0.5)*S); return g; }
 function svPieceRedraw(p){ if(p.mesh){ MAPG.surv.remove(p.mesh); p.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } p.mesh=svPieceMesh(p); MAPG.surv.add(p.mesh); svPieceTint(p); if(p.t==='door') svDoorPose(p,true); }
-function svPieceTint(p){ const k=clamp(p.hp/p.max,0,1); p.mesh.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&!o.material.transparent){ if(!o.userData.c0) o.userData.c0=o.material.color.clone(); o.material.color.copy(o.userData.c0).multiplyScalar(0.45+0.55*k); } }); }
+function svPieceTint(p){ const k=clamp(p.hp/p.max,0,1); p.mesh.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&!o.material.transparent&&o.material.userData.svOwn){   /* só os materiais da peça (os compartilhados escureciam a cidade toda) */ if(!o.userData.c0) o.userData.c0=o.material.color.clone(); o.material.color.copy(o.userData.c0).multiplyScalar(0.45+0.55*k); } }); }
 function svDoorPose(p,now){ if(!p.leaf) return; p.leafA=now?(p.open?-1.5:0):p.leafA; p.leaf.rotation.y=p.open?-1.5:0; }
 
 /* ---------------- grade: a peça entra no lugar da célula ---------------- */
@@ -128,15 +128,16 @@ v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVBM.on) svBuildToggle(false); return; }
       info=`Segure o clique para demolir ${what}`+(SVBM.hold>0?` · ${Math.min(99,Math.round(SVBM.hold/time*100))}%`:'');
       if(SVBM.hold>=time){ SVBM.hold=0; svToolUse(tool); try{ svNoise(P.pos.x,P.pos.z,14); }catch(e){}
         if(own) svRemovePiece(own,true); else { const o=SVBM.demoCity; svCityRemove(o); for(const [id,q] of o.gives) svStackIn(SVB.items,{id,q}); toast('Demoliu: '+o.n+' · '+o.gives.map(([id,q])=>q+' '+SVIT[id].n.toLowerCase()).join(', ')); } } } }
+  else if(t==='roof'&&typeof svRfFrame==='function'){ gh.visible=false; info=svRfFrame(A); }   /* A9: teto (mira para cima) */
   else { const D=SVPC[t]; const h=A.hit;
     if(h&&h.kind==='piece'&&h.d<3){ gh.visible=false; const p=h.p, C=SVPC[p.t];
       if(p.hp<p.max-1){ const cost=C.cost[p.tier].map(([id,q])=>[id,Math.max(1,Math.ceil(q/2))]); info=`${C.n} de ${SVTIER[p.tier]} · ${Math.ceil(p.hp)}/${p.max} · E: consertar (${svCostTxt(cost)})`; SVBM.act={k:'fix',p,cost}; }
       else if(p.tier<C.cost.length-1){ const cost=C.cost[p.tier+1]; info=`${C.n} de ${SVTIER[p.tier]} · E: melhorar para ${SVTIER[p.tier+1]} (${svCostTxt(cost)})`; SVBM.act={k:'up',p,cost}; }
       else { info=`${C.n} de ${SVTIER[p.tier]} · no máximo`; SVBM.act=null; } }
-    else { SVBM.act=null; const ok=svCanPlace(A.bx,A.bz)&&svCostOk(D.cost[0]); const ax=A.ax===1; const hgt=t==='box'?0.9:D.low?1.1:WH;
-      gh.visible=true; gh.scale.set(t==='box'?1.2:ax?S:0.3,hgt,t==='box'?0.8:ax?0.3:S); gh.position.set((A.bx+0.5)*S,hgt/2,(A.bz+0.5)*S); gh.material.color.setHex(ok?0x6aff8a:0xff5a4a);
-      info=`${D.n} de madeira · ${svCostTxt(D.cost[0])}`+(svCanPlace(A.bx,A.bz)?'':' · sem espaço aqui');
-      if(IN.edges.has('fire')){ if(ok&&svHasTool(['martelo'])){ svCostTake(D.cost[0]); svToolUse(['martelo']); svPlace(t,A.bx,A.bz,A.ax); try{ svNoise(P.pos.x,P.pos.z,10); }catch(e){} } else try{ Snd.ui('deny'); }catch(e){} } } }
+    else { SVBM.act=null; const tl=!D.tool||svHasTool(D.tool); const ok=svCanPlace(A.bx,A.bz)&&svCostOk(D.cost[0])&&tl; const ax=A.ax===1; const hgt=t==='box'?0.9:D.gh?D.gh[1]:D.low?1.1:WH;
+      gh.visible=true; if(D.gh) gh.scale.set(ax?D.gh[0]:D.gh[2],hgt,ax?D.gh[2]:D.gh[0]); else gh.scale.set(t==='box'?1.2:ax?S:0.3,hgt,t==='box'?0.8:ax?0.3:S); gh.position.set((A.bx+0.5)*S,hgt/2,(A.bz+0.5)*S); gh.material.color.setHex(ok?0x6aff8a:0xff5a4a);   /* A9: D.gh = tamanho do fantasma [ao longo, altura, de lado] */
+      info=`${D.pn||D.n+' de madeira'} · ${svCostTxt(D.cost[0])}`+(svCanPlace(A.bx,A.bz)?'':' · sem espaço aqui')+(tl?'':` · precisa de ${D.tool.map(k=>SVIT[k]?SVIT[k].n.toLowerCase():k).join(' ou ')}`);
+      if(IN.edges.has('fire')){ if(ok&&svHasTool(['martelo'])){ svCostTake(D.cost[0]); svToolUse(['martelo']); if(D.tool) svToolUse(D.tool); svPlace(t,A.bx,A.bz,A.ax); try{ svNoise(P.pos.x,P.pos.z,10); }catch(e){} } else try{ Snd.ui('deny'); }catch(e){} } } }
   if(info!==SVBM.info){ SVBM.info=info; svBuildHud(); } });
 function svBuildAct(){ const a=SVBM.act; if(!a) return false; if(!svCostOk(a.cost)){ toast('Falta material.',{bad:true}); return true; } if(!svHasTool(['martelo'])){ toast('Precisa de um martelo.',{bad:true}); return true; }
   svCostTake(a.cost); svToolUse(['martelo']); const p=a.p; if(a.k==='fix') p.hp=p.max; else { p.tier++; p.max=SVPC[p.t].hp[p.tier]; p.hp=p.max; svPieceRedraw(p); svPieceGrid(p,true); }
@@ -146,7 +147,7 @@ function svBuildAct(){ const a=SVBM.act; if(!a) return false; if(!svCostOk(a.cos
 function svZombieBash(dt){ if(!SVBM.pieces.length) return; SVBM.zt=(SVBM.zt||0)-dt; const tick=SVBM.zt<=0; if(tick) SVBM.zt=0.3;
   for(const z of zombies){ if(z.dead||z.svIdle||z.state!=='inside') continue; const dpl=Math.hypot(z.pos.x-P.pos.x,z.pos.z-P.pos.z); if(dpl>45) continue;
     if(tick){ const mv=z._bx==null?1:Math.hypot(z.pos.x-z._bx,z.pos.z-z._bz); z._bx=z.pos.x; z._bz=z.pos.z; z._stuck=mv<0.12&&dpl>1.7?(z._stuck||0)+0.3:0;
-      if(!z.svBash&&z._stuck>=0.9){ let best=null, bd=2.4; for(const p of SVBM.pieces){ if(p.t==='door'&&p.open) continue; if(p.t==='box') continue; const d=Math.hypot((p.gx+0.5)*S-z.pos.x,(p.gz+0.5)*S-z.pos.z); if(d<bd){ bd=d; best=p; } } if(best){ z.svBash=best; z.svBashT=0.5; } } }
+      if(!z.svBash&&z._stuck>=0.9){ let best=null, bd=2.4; for(const p of SVBM.pieces){ if(p.t==='door'&&p.open) continue; if(p.t==='box') continue; if(typeof svPcNoBash==='function'&&svPcNoBash(p)) continue; const d=Math.hypot((p.gx+0.5)*S-z.pos.x,(p.gz+0.5)*S-z.pos.z); if(d<bd){ bd=d; best=p; } } if(best){ z.svBash=best; z.svBashT=0.5; } } }
     const p=z.svBash; if(!p) continue; if(!SVBM.pieces.includes(p)||Math.hypot((p.gx+0.5)*S-z.pos.x,(p.gz+0.5)*S-z.pos.z)>2.8||(p.t==='door'&&p.open)){ z.svBash=null; continue; }
     z.svBashT-=dt; z.attackT=Math.max(z.attackT||0,0.2); if(z.svBashT<=0){ z.svBashT=1.1; const dmg=(z.kind==='brute'?40:15)*(typeof svZK==='function'?svZK('bash'):1); svDamagePiece(p,dmg); try{ svNoise((p.gx+0.5)*S,(p.gz+0.5)*S,16,'bater'); }catch(e){}   /* A4: força conforme a campanha; a pancada chama outros */
       try{ Snd.sample(p.tier===0?'wood_break':'hit_metal',{vol:clamp(1-dpl/30,0.1,0.8),rate:0.9+Math.random()*0.3}); }catch(e){} } } }
@@ -163,11 +164,11 @@ function svBuildHud(){ let el=SVBM.hud; if(!el){ el=SVBM.hud=v9El('div',''); el.
 addEventListener('keydown',e=>{ if(CUR!=='surv'||G.state!=='playing') return; if((typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof SVI!=='undefined'&&SVI.open)||(typeof SVCR!=='undefined'&&SVCR.open)) return;
   if(e.code==='KeyB'&&!e.repeat){ e.preventDefault(); e.stopImmediatePropagation(); svBuildToggle(); return; }
   if(!SVBM.on) return;
-  const m=/^Digit([1-6])$/.exec(e.code); if(m){ e.preventDefault(); e.stopImmediatePropagation(); SVBM.sel=+m[1]-1; SVBM.info=''; svBuildHud(); try{ Snd.ui('tick'); }catch(_){} return; }
+  const m=/^Digit([1-6])$/.exec(e.code); if(m){ e.preventDefault(); e.stopImmediatePropagation(); if(typeof svBuildPick==='function') svBuildPick(+m[1]-1); else SVBM.sel=+m[1]-1; SVBM.info=''; svBuildHud(); try{ Snd.ui('tick'); }catch(_){} return; }   /* A9: 1-4 escolhem o grupo (apertar de novo passa para a próxima peça do grupo) */
   if(e.code==='KeyR'&&!e.repeat){ e.preventDefault(); e.stopImmediatePropagation(); SVBM.rot=(SVBM.rot+1)%3; toast(SVBM.rot===0?'Girar: automático (de frente para você)':SVBM.rot===1?'Girar: leste-oeste':'Girar: norte-sul'); return; }
   if(e.code==='KeyE'&&!e.repeat&&SVBM.act){ e.preventDefault(); e.stopImmediatePropagation(); svBuildAct(); return; }
   if(e.code==='Escape'){ svBuildToggle(false); } },true);
-addEventListener('wheel',e=>{ if(!SVBM.on||CUR!=='surv'||G.state!=='playing') return; e.preventDefault(); e.stopImmediatePropagation(); SVBM.sel=(SVBM.sel+(e.deltaY>0?1:-1)+SVBSLOT.length)%SVBSLOT.length; SVBM.info=''; svBuildHud(); },{capture:true,passive:false});
+addEventListener('wheel',e=>{ if(!SVBM.on||CUR!=='surv'||G.state!=='playing') return; e.preventDefault(); e.stopImmediatePropagation(); if(typeof svBuildCycle==='function') svBuildCycle(e.deltaY>0?1:-1); else SVBM.sel=(SVBM.sel+(e.deltaY>0?1:-1)+SVBSLOT.length)%SVBSLOT.length; SVBM.info=''; svBuildHud(); },{capture:true,passive:false});
 // no modo construir não soca nem atira
 { const a0=svAttack; svAttack=function(){ if(SVBM.on) return; return a0.apply(this,arguments); }; }
 try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyM'); KB_ACT.splice(i+1,0,['KeyB','Construir (Sobrevivência; fora dela é o ping)']); kbRender(); }catch(e){}

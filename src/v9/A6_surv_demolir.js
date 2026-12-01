@@ -262,8 +262,8 @@ if(typeof svCarHitAt==='function'){ const h0=svCarHitAt; svCarHitAt=function(D,x
 
 /* ---------------- reconstruir no buraco com o modo construir ---------------- */
 function svWdGoneAt(gx,gz){ const u=gx-SV.OX; if(!svWdIn(u,gz)) return null; return SVWD.gone.get(gz*SV.CW+u)||null; }
-{ const p0=svPlace; svPlace=function(t,gx,gz,ax){ const q=CUR==='surv'?svWdGoneAt(gx,gz):null; if(q&&(t==='wall'||t==='door'||t==='fence'||t==='barr')) ax=SV.WD[q.k]===1?1:2;   /* no buraco a peça entra alinhada com a parede */
-    const p=p0.call(this,t,gx,gz,ax); if(q&&(t==='wall'||t==='door')&&!q.re){ q.re=true; if(!SVBM.silent) toast('Buraco fechado: a parede conta de novo para o telhado aguentar.'); try{ svWdRebuild([svWdCK(gx-SV.OX,gz)]); }catch(e){} } return p; }; }
+{ const p0=svPlace; svPlace=function(t,gx,gz,ax){ const q=CUR==='surv'?svWdGoneAt(gx,gz):null; if(q&&(t==='wall'||t==='door'||t==='fence'||t==='barr'||t==='win'||t==='gate'||t==='spike')) ax=SV.WD[q.k]===1?1:2;   /* no buraco a peça entra alinhada com a parede */
+    const p=p0.call(this,t,gx,gz,ax); if(q&&(t==='wall'||t==='door'||t==='win')&&!q.re){ q.re=true; if(!SVBM.silent) toast('Buraco fechado: a parede conta de novo para o telhado aguentar.'); try{ svWdRebuild([svWdCK(gx-SV.OX,gz)]); }catch(e){} } return p; }; }
 { const rm=svRemovePiece; svRemovePiece=function(p,refund){ const r=rm.apply(this,arguments); if(p&&CUR==='surv'){ const q=svWdGoneAt(p.gx,p.gz); if(q&&q.re&&!SVBM.pieces.some(o=>o.gx===p.gx&&o.gz===p.gz)){ q.re=false; if(q.bi>=0&&q.per) try{ svWdCheckRoof(q.bi); }catch(e){} try{ svWdRebuild([svWdCK(p.gx-SV.OX,p.gz)]); }catch(e){} } } return r; }; }
 
 /* ---------------- campanha nova: tudo de volta; cidade nova: limpa ---------------- */

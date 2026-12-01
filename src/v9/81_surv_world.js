@@ -359,17 +359,26 @@ function svWallBoxes(u,v){ const k=v*SV.CW+u; if(!svIsBW(u,v)) return null; cons
    A escolha vem da semente da cidade e do número da casa (não gasta sorteio do pedaço) */
 function svSobrado(b){ if(!b||b.type!=='casa') return false; const w=b.x1-b.x0+1, d=b.z1-b.z0+1; if(w*d<30||Math.min(w,d)<5) return false;
   let h=(b.n*2654435761)^((SV.seed||0)*40503); h=Math.imul(h^(h>>>15),0x2c1b3c6d); h^=h>>>12; return ((h>>>0)%100)<32; }
-function svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,W,col,trim,fglass,wood){ const y0=WH, ym=y0+UP/2;
-  for(const [px,pz,sx,sz] of [[CX,Z0+0.15,Wd,0.3],[CX,Z1-0.15,Wd,0.3],[X0+0.15,CZ,0.3,Dp-0.6],[X1-0.15,CZ,0.3,Dp-0.6]]) W.push([px,ym,pz,sx,UP,sz,0,col]);
-  trim.push([CX,y0+0.06,CZ,Wd+0.14,0.14,Dp+0.14,0]);   /* faixa entre os andares */
-  let h=(b.n*7919)>>>0; const sh=[0x3a5a3a,0x5a3a2a,0x2a3a5a,0x6a5a3a][(b.n*7)%4];
+/* janelas do andar de cima (mesma conta para o desenho e para o andar de dentro do AA): [ax, wx, wz, nx, nz, cor da veneziana ou -1] */
+function svSobradoWins(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp){ const out=[]; let h=(b.n*7919)>>>0; const sh=[0x3a5a3a,0x5a3a2a,0x2a3a5a,0x6a5a3a][(b.n*7)%4];
   for(const [ax,len,fx,fz,nx,nz] of [[1,Wd,CX,Z0,0,-1],[1,Wd,CX,Z1,0,1],[0,Dp,X0,CZ,-1,0],[0,Dp,X1,CZ,1,0]]){ const n=Math.max(1,Math.floor((len-1.2)/2.6));
-    for(let i=0;i<n;i++){ h=(Math.imul(h^(h>>>13),0x5bd1e995)+i)>>>0; if(n>2&&(h%7)===0) continue; const o=-len/2+(i+0.5)*len/n, wx=fx+(ax?o:0)+nx*0.03, wz=fz+(ax?0:o)+nz*0.03, y=y0+1.55;
-      fglass.push([wx,y,wz,ax?1.0:0.05,1.25,ax?0.05:1.0,0]);
-      trim.push([wx+nx*0.02,y-0.68,wz+nz*0.02,ax?1.24:0.16,0.07,ax?0.16:1.24,0]); trim.push([wx+nx*0.01,y+0.66,wz+nz*0.01,ax?1.16:0.08,0.08,ax?0.08:1.16,0]);
-      for(const e of [-1,1]) trim.push([wx+(ax?e*0.55:0)+nx*0.01,y,wz+(ax?0:e*0.55)+nz*0.01,ax?0.07:0.07,1.3,ax?0.07:0.07,0]);
-      trim.push([wx+nx*0.01,y,wz+nz*0.01,ax?0.05:0.06,1.25,ax?0.06:0.05,0]);
-      if((h>>>4)%3) for(const e of [-1,1]) wood.push([wx+(ax?e*0.8:0)+nx*0.04,y,wz+(ax?0:e*0.8)+nz*0.04,ax?0.42:0.05,1.36,ax?0.05:0.42,0,sh]); } } }
+    for(let i=0;i<n;i++){ h=(Math.imul(h^(h>>>13),0x5bd1e995)+i)>>>0; if(n>2&&(h%7)===0) continue; const o=-len/2+(i+0.5)*len/n;
+      out.push([ax,fx+(ax?o:0),fz+(ax?0:o),nx,nz,(h>>>4)%3?sh:-1,o]); } }
+  return out; }
+/* open: o andar de cima tem o lado de dentro (AA): as janelas viram vão de verdade (parede em pedaços, sem vidro escuro) */
+function svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,W,col,trim,fglass,wood,open){ const y0=WH, ym=y0+UP/2, WN=svSobradoWins(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp);
+  const sides=[[CX,Z0+0.15,Wd,1,0,-1],[CX,Z1-0.15,Wd,1,0,1],[X0+0.15,CZ,Dp-0.6,0,-1,0],[X1-0.15,CZ,Dp-0.6,0,1,0]];
+  for(const [px,pz,len,ax,nx,nz] of sides){ if(!open){ W.push([px,ym,pz,ax?len:0.3,UP,ax?0.3:len,0,col]); continue; }
+    const os=WN.filter(w=>w[0]===ax&&w[3]===nx&&w[4]===nz).map(w=>w[6]).sort((a,c)=>a-c); let a=-len/2; const sill=0.925, top=2.175, hw=0.5;
+    const seg=(a0,a1,yb,yt)=>{ if(a1-a0<0.01||yt-yb<0.01) return; const m=(a0+a1)/2; W.push([px+(ax?m:0),y0+(yb+yt)/2,pz+(ax?0:m),ax?a1-a0:0.3,yt-yb,ax?0.3:a1-a0,0,col]); };
+    for(const o of os){ seg(a,o-hw,0,UP); seg(o-hw,o+hw,0,sill); seg(o-hw,o+hw,top,UP); a=o+hw; } seg(a,len/2,0,UP); }
+  trim.push([CX,y0+0.06,CZ,Wd+0.14,0.14,Dp+0.14,0]);   /* faixa entre os andares */
+  for(const [ax,wx0,wz0,nx,nz,shc] of WN){ const wx=wx0+nx*0.03, wz=wz0+nz*0.03, y=y0+1.55;
+    if(!open) fglass.push([wx,y,wz,ax?1.0:0.05,1.25,ax?0.05:1.0,0]);
+    trim.push([wx+nx*0.02,y-0.68,wz+nz*0.02,ax?1.24:0.16,0.07,ax?0.16:1.24,0]); trim.push([wx+nx*0.01,y+0.66,wz+nz*0.01,ax?1.16:0.08,0.08,ax?0.08:1.16,0]);
+    for(const e of [-1,1]) trim.push([wx+(ax?e*0.55:0)+nx*0.01,y,wz+(ax?0:e*0.55)+nz*0.01,ax?0.07:0.07,1.3,ax?0.07:0.07,0]);
+    if(!open) trim.push([wx+nx*0.01,y,wz+nz*0.01,ax?0.05:0.06,1.25,ax?0.06:0.05,0]);
+    if(shc>=0) for(const e of [-1,1]) wood.push([wx+(ax?e*0.8:0)+nx*0.04,y,wz+(ax?0:e*0.8)+nz*0.04,ax?0.42:0.05,1.36,ax?0.05:0.42,0,shc]); } }
 function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.CW, H=SV.CH, g=new THREE.Group();
   const wx=u=>(u+SV.OX)*S+S/2, wz=v=>v*S+S/2, K=(u,v)=>v*W+u, inC=(u,v)=>u>=0&&v>=0&&u<W&&v<H;
   // chão
@@ -454,9 +463,11 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     const RA=[walls.p,walls.b,walls.c,walls.k,gables.p,gables.b,gables.c,gables.k,trim,roofs,flats,metal,fglass,wood], rL=RA.map(q=>q.length);   /* A6: o que este prédio põe em cima (telhado, forro, andares) */
     const T=SVT[b.type], ins=S/2-SV.WT/2, X0=(b.x0+SV.OX)*S+ins, X1=(b.x1+1+SV.OX)*S-ins, Z0=b.z0*S+ins, Z1=(b.z1+1)*S-ins, CX=(X0+X1)/2, CZ=(Z0+Z1)/2, Wd=X1-X0, Dp=Z1-Z0, tk=SVTX[b.type]||'p', colW=tk==='b'?svLight(b.col,0.55):b.col;
     if(b.type==='casa'){ const ridgeX=Wd>=Dp, span=ridgeX?Dp:Wd, len=(ridgeX?Wd:Dp)+0.7, a=0.5, half=span/2+0.45, rise=(span/2)*Math.tan(a), sl=half/Math.cos(a), UP=svSobrado(b)?2.9:0, RT=WH+UP;
-      if(UP) svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,walls[tk],colW,trim,fglass,wood);   /* sobrado: andar de cima por fora (fachada com janelas) */
+      const UPL=UP&&typeof svUpPlan==='function'?svUpPlan(b):null;   /* AA: andar de cima por dentro (escada, piso, quartos) */
+      if(UP) svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,walls[tk],colW,trim,fglass,wood,!!UPL);   /* sobrado: andar de cima por fora (fachada com janelas) */
       gables[tk].push([CX,RT,CZ,span,rise,ridgeX?Wd:Dp,ridgeX?Math.PI/2:0,colW]);
-      trim.push([CX,WH-0.03,CZ,Wd-0.02,0.06,Dp-0.02,0]);   // forro: por dentro não se vê o vão do telhado (nem o céu pelos oitões)
+      if(UPL) for(const q of svUpRects(X0+0.01,Z0+0.01,X1-0.01,Z1-0.01,UPL.hole)) trim.push([(q[0]+q[2])/2,WH-0.03,(q[1]+q[3])/2,q[2]-q[0],0.06,q[3]-q[1],0]);   /* forro com o vão da escada */
+      else trim.push([CX,WH-0.03,CZ,Wd-0.02,0.06,Dp-0.02,0]);   // forro: por dentro não se vê o vão do telhado (nem o céu pelos oitões)
       for(const sd of [-1,1]){ const off=sd*Math.cos(a)*sl/2, y=RT+rise-Math.sin(a)*sl/2+0.06;
         if(ridgeX) roofs.push([CX,y,CZ+off,len,0.14,sl,0,T.r,sd*a,0]); else roofs.push([CX+off,y,CZ,sl,0.14,len,0,T.r,0,-sd*a]); }
       if(R()<0.55){ const chx=CX+(ridgeX?Wd*0.25:span*0.18), chz=CZ+(ridgeX?span*0.18:Dp*0.25); walls.b.push([chx,RT+rise*0.8,chz,0.7,rise*1.3,0.7,0,0xd0c8b8]); } }   // chaminé

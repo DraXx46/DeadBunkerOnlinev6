@@ -49,13 +49,14 @@ function svPopTick(){ if(CUR!=='surv'||G.state!=='playing') return; const px=P.p
   for(const p of SVP.pop){ if(p.tx==null) continue; const dx=p.tx-p.x, dz=p.tz-p.z, d=Math.hypot(dx,dz); if(d<1){ p.tx=p.tz=null; continue; } const st=Math.min(d,0.55); p.x+=dx/d*st; p.z+=dz/d*st; }
   // longe demais: volta a dormir
   for(const z of zombies.slice()){ if(z.dead||z.state==='dying') continue; const d=Math.hypot(z.pos.x-px,z.pos.z-pz);
-    if(d>SVP.DEACT&&(z.svIdle||d>SVP.DEACT*1.5)){ SVP.pop.push({x:z.pos.x,z:z.pos.z,tx:null,tz:null}); removeZombie(z); } }
+    if(d>SVP.DEACT&&(z.svIdle||d>SVP.DEACT*1.5)){ SVP.pop.push(svPopOf(z)); removeZombie(z); } }
   // perto: acorda (os mais próximos primeiro), até o limite
   let n=svAlive(); if(n>=SVP.MAX) return; const near=[];
   for(let i=0;i<SVP.pop.length;i++){ const p=SVP.pop[i]; const d=Math.hypot(p.x-px,p.z-pz); if(d<SVP.ACT) near.push([i,d]); }
   near.sort((a,b)=>a[1]-b[1]); const take=new Set();
   for(const [i] of near){ if(n>=SVP.MAX) break; if(svSpawnFrom(SVP.pop[i])){ take.add(i); n++; } }
   if(take.size) SVP.pop=SVP.pop.filter((_,i)=>!take.has(i)); }
+function svPopOf(z){ return {x:z.pos.x,z:z.pos.z,tx:null,tz:null}; }   /* o zumbi que volta a dormir (o A4 guarda a horda dele) */
 // ---------------- ver e ouvir ----------------
 function svAlert(z){ if(!z||z.dead) return; if(z.svIdle){ z.svIdle=false; z.svLost=0; try{ zvoice(z,z.runner?'sprint':'groan',0.7); }catch(e){} } }
 function svNoise(x,z,r){ if(CUR!=='surv') return;
@@ -67,7 +68,7 @@ function svSenses(dt){ if(CUR!=='surv'||G.state!=='playing'||P.down) return; con
     const d=Math.hypot(z.pos.x-px,z.pos.z-pz);
     if(z.svIdle){ if(d<feel||(P.sprinting&&d<13)||(d<see&&losClear(z.pos,P.pos))) svAlert(z); }
     else { const vis=d<see*1.6&&losClear(z.pos,P.pos); z.svLost=vis?0:(z.svLost||0)+0.3; if(z.svLost>22&&d>30){ z.svIdle=true; z.svW=null; } } } }
-v9On('fire',(s,d)=>{ if(CUR!=='surv') return; const big=s&&(s.id==='ptrs'||s.id==='db'||s.id==='trench'||s.id==='mg42'); svNoise(P.pos.x,P.pos.z,big?75:55); });
+v9On('fire',(s,d)=>{ if(CUR!=='surv') return; const big=s&&(s.id==='ptrs'||s.id==='db'||s.id==='trench'||s.id==='mg42'); svNoise(P.pos.x,P.pos.z,typeof svShotNoise==='function'?svShotNoise(s,d):(big?75:55)); });   /* A4: besta e silenciador fazem pouco barulho */
 { const a0=abUse; abUse=function(){ const r=a0.apply(this,arguments); if(CUR==='surv') svNoise(P.pos.x,P.pos.z,18); return r; }; }
 { const dz0=damageZombie; damageZombie=function(z){ if(CUR==='surv'&&z) svAlert(z); const r=dz0.apply(this,arguments); if(CUR==='surv'&&z&&z.dead&&!z._svK){ z._svK=1; SVP.killed++; } return r; }; }
 // vagando: anda devagar para um ponto perto, para, olha, anda de novo (a caça usa a IA normal do jogo)

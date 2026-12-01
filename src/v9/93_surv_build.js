@@ -148,7 +148,7 @@ function svZombieBash(dt){ if(!SVBM.pieces.length) return; SVBM.zt=(SVBM.zt||0)-
     if(tick){ const mv=z._bx==null?1:Math.hypot(z.pos.x-z._bx,z.pos.z-z._bz); z._bx=z.pos.x; z._bz=z.pos.z; z._stuck=mv<0.12&&dpl>1.7?(z._stuck||0)+0.3:0;
       if(!z.svBash&&z._stuck>=0.9){ let best=null, bd=2.4; for(const p of SVBM.pieces){ if(p.t==='door'&&p.open) continue; if(p.t==='box') continue; const d=Math.hypot((p.gx+0.5)*S-z.pos.x,(p.gz+0.5)*S-z.pos.z); if(d<bd){ bd=d; best=p; } } if(best){ z.svBash=best; z.svBashT=0.5; } } }
     const p=z.svBash; if(!p) continue; if(!SVBM.pieces.includes(p)||Math.hypot((p.gx+0.5)*S-z.pos.x,(p.gz+0.5)*S-z.pos.z)>2.8||(p.t==='door'&&p.open)){ z.svBash=null; continue; }
-    z.svBashT-=dt; z.attackT=Math.max(z.attackT||0,0.2); if(z.svBashT<=0){ z.svBashT=1.1; const dmg=z.kind==='brute'?40:15; svDamagePiece(p,dmg);
+    z.svBashT-=dt; z.attackT=Math.max(z.attackT||0,0.2); if(z.svBashT<=0){ z.svBashT=1.1; const dmg=(z.kind==='brute'?40:15)*(typeof svZK==='function'?svZK('bash'):1); svDamagePiece(p,dmg); try{ svNoise((p.gx+0.5)*S,(p.gz+0.5)*S,16,'bater'); }catch(e){}   /* A4: força conforme a campanha; a pancada chama outros */
       try{ Snd.sample(p.tier===0?'wood_break':'hit_metal',{vol:clamp(1-dpl/30,0.1,0.8),rate:0.9+Math.random()*0.3}); }catch(e){} } } }
 
 /* ---------------- barra do modo construir ---------------- */

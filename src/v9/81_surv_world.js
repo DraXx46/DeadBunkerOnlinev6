@@ -360,7 +360,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   // chão
   const [gt,gty]=svGroundTex(u0,v0); const gm=new THREE.Mesh(new THREE.PlaneGeometry(n*S,n*S),svGroundMat(gt,gty)); gm.userData.svOwn=true;
   gm.rotation.x=-Math.PI/2; gm.position.set((u0+SV.OX)*S+n*S/2,0,v0*S+n*S/2); g.add(gm);
-  const walls={p:[],b:[],c:[],k:[]}, glass=[], fglass=[], trim=[], dark=[], wood=[], metal=[], net=[], trunk=[], leaf=[], cars=[], carsM=[], tops=[], tires=[], roofs=[], flats=[], gables={p:[],b:[],c:[],k:[]}, pumps=[], lamps=[];
+  const walls={p:[],b:[],c:[],k:[]}, glass=[], glassK=[], fglass=[], trim=[], dark=[], wood=[], metal=[], net=[], trunk=[], leaf=[], cars=[], carsM=[], tops=[], tires=[], roofs=[], flats=[], gables={p:[],b:[],c:[],k:[]}, pumps=[], lamps=[];
   const R=svRng((SV.seed*31+ci*977+cj*131)>>>0);
   const bOf=k=>{ const b=SV.BI[k]; return b>=0?SV.bld[b]:null; };
   const NB=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -382,7 +382,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     else if(s===SVS.win&&thin){ const alongX=SV.WD[k]===1, T=SV.WT;
       for(const q of thin){ const qx=(q[0]+q[2])/2, qz=(q[1]+q[3])/2, sx=q[2]-q[0], sz=q[3]-q[1]; walls[tk].push([qx,0.45,qz,sx,0.9,sz,0,colW]); walls[tk].push([qx,2.8,qz,sx,0.8,sz,0,colW]); }
       let ox=0, oz=0; if(alongX){ oz=(inC(u,v-1)&&SV.BI[K(u,v-1)]!==SV.BI[k])?-1:1; } else { ox=(inC(u-1,v)&&SV.BI[K(u-1,v)]!==SV.BI[k])?-1:1; }
-      const L=S-0.3; glass.push([x,1.65,z,alongX?L:0.04,1.48,alongX?0.04:L,0]);
+      const L=S-0.3; glass.push([x,1.65,z,alongX?L:0.04,1.48,alongX?0.04:L,0]); glassK.push(k);
       for(const sd of [1,-1]){ const fx=x+ox*sd*(T/2), fz=z+oz*sd*(T/2);
         trim.push([fx+ox*sd*0.05,0.88,fz+oz*sd*0.05,alongX?S-0.1:(sd>0?0.22:0.16),0.07,alongX?(sd>0?0.22:0.16):S-0.1,0]);   /* peitoril (fora mais largo) */
         trim.push([fx+ox*sd*0.02,2.42,fz+oz*sd*0.02,alongX?S-0.2:0.06,0.1,alongX?0.06:S-0.2,0]);   /* verga */
@@ -395,12 +395,12 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       // lado de fora: a célula vizinha que não é do prédio
       let ox=0, oz=0; if(alongX){ oz=(inC(u,v-1)&&SV.BI[K(u,v-1)]!==SV.BI[k])?-1:1; } else { ox=(inC(u-1,v)&&SV.BI[K(u-1,v)]!==SV.BI[k])?-1:1; }
       const fx=x+ox*(S/2-0.12), fz=z+oz*(S/2-0.12);
-      glass.push([fx,1.65,fz,alongX?S-0.3:0.05,1.48,alongX?0.05:S-0.3,0]);
+      glass.push([fx,1.65,fz,alongX?S-0.3:0.05,1.48,alongX?0.05:S-0.3,0]); glassK.push(k);
       trim.push([x+ox*(S/2+0.03),0.88,z+oz*(S/2+0.03),alongX?S-0.1:0.3,0.08,alongX?0.3:S-0.1,0]);            // peitoril
       trim.push([x+ox*(S/2+0.01),2.42,z+oz*(S/2+0.01),alongX?S-0.2:0.08,0.1,alongX?0.08:S-0.2,0]);          // verga
       trim.push([fx+ox*0.03,1.65,fz+oz*0.03,alongX?0.06:0.06,1.48,0.06,0]); trim.push([fx+ox*0.03,1.65,fz+oz*0.03,alongX?S-0.3:0.06,0.06,alongX?0.06:S-0.3,0]);   // cruz
       // face de dentro: vidro, moldura e peitoril também (a parede da grade tem 2 m; sem isso a janela vira um túnel escuro visto de dentro)
-      const ix=x-ox*(S/2-0.12), iz=z-oz*(S/2-0.12); glass.push([ix,1.65,iz,alongX?S-0.3:0.05,1.48,alongX?0.05:S-0.3,0]);
+      const ix=x-ox*(S/2-0.12), iz=z-oz*(S/2-0.12); glass.push([ix,1.65,iz,alongX?S-0.3:0.05,1.48,alongX?0.05:S-0.3,0]); glassK.push(k);
       trim.push([x-ox*(S/2+0.03),0.88,z-oz*(S/2+0.03),alongX?S-0.1:0.22,0.06,alongX?0.22:S-0.1,0]); trim.push([x-ox*(S/2+0.01),2.42,z-oz*(S/2+0.01),alongX?S-0.2:0.06,0.08,alongX?0.06:S-0.2,0]);
       for(const sd of [-1,1]) trim.push([ix-ox*0.03+(alongX?sd*(S/2-0.15):0),1.65,iz-oz*0.03+(alongX?0:sd*(S/2-0.15)),alongX?0.06:0.06,1.5,alongX?0.06:0.06,0]);
       trim.push([ix-ox*0.03,1.65,iz-oz*0.03,0.05,1.48,0.05,0]);
@@ -456,7 +456,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     if(b.name&&b.door){ const sg=svSign(b.name,'#'+new THREE.Color(T.w[0]).getHexString()); const [du,dv]=b.door; const side=b.side, off=SV.WT/2+0.06;
       sg.position.set(wx(du)+(side===2?-off:side===3?off:0),WH-0.55,wz(dv)+(side===0?-off:side===1?off:0)); sg.rotation.y=side===0?Math.PI:side===1?0:side===2?-Math.PI/2:Math.PI/2; g.add(sg); } }
   for(const k in walls){ svInst(M.box,M.wallT[k],walls[k],g); svInst(M.gable,M.wallT[k],gables[k],g); }
-  svInst(M.box,M.glass,glass,g); svInst(M.box,M.fglass,fglass,g); svInst(M.box,M.trim,trim,g); svInst(M.box,M.dark,dark,g); svInst(M.box,M.woodT,wood,g); svInst(M.box,M.metal,metal,g); svInst(M.box,M.net,net,g);
+  { const gm=svInst(M.box,M.glass,glass,g); if(gm) g.userData.glass={m:gm,k:glassK}; }   /* glassK: célula de cada vidro (o A4 quebra) */ svInst(M.box,M.fglass,fglass,g); svInst(M.box,M.trim,trim,g); svInst(M.box,M.dark,dark,g); svInst(M.box,M.woodT,wood,g); svInst(M.box,M.metal,metal,g); svInst(M.box,M.net,net,g);
   svInst(M.cyl,M.trunk,trunk,g); svInst(M.ico,M.leaf,leaf,g); svInst(M.box,M.car,cars,g); svInst(M.box,M.carTop,tops,g); svInst(M.wheel,M.tire,tires,g);
   svInst(M.box,M.roofT,roofs,g); svInst(M.box,M.flat,flats,g); svInst(M.box,M.pump,pumps,g); svInst(M.box,M.lampHead,lamps,g);
   g.userData.lamps=lamps.map(l=>[l[0],l[1],l[2],l[6]]);

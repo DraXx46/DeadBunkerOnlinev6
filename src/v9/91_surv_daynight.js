@@ -53,6 +53,7 @@ function svDnLamps(){ if(!SVDN.pool){ SVDN.pool=[]; for(let i=0;i<6;i++){ const 
   const list=[], px=P.pos.x, pz=P.pos.z;
   for(const c of SV.chunks.values()){ if(!c.g.visible||!c.g.userData.lamps) continue; for(const p of c.g.userData.lamps){ const st=svLampState(p); if(!st) continue; const d=Math.hypot(p[0]-px,p[2]-pz); if(d<90) list.push({d,k:'poste',x:p[0],y:p[1]-0.3,z:p[2],st}); } }
   if(typeof SVLP!=='undefined') for(const L of SVLP.list){ if(!L.on) continue; const d=Math.hypot(L.x-px,L.z-pz); if(d<45) list.push({d:d*0.5,k:'lamp',L}); }   /* lamparina perto tem prioridade */
+  if(typeof svDnExtra==='function') try{ svDnExtra(list,px,pz); }catch(e){}   /* A4: alarme de carro piscando, gerador e luz do prédio */
   list.sort((a,b)=>a.d-b.d); SVDN.lamps=list.slice(0,SVDN.pool.length); }
 // a luz do jogo (81) já põe sol e luz ambiente fixos; aqui eles passam a seguir a hora
 { const ul=updateLights; updateLights=function(dt){ const r=ul.apply(this,arguments); if(CUR!=='surv'){ if(SVDN.sky) SVDN.sky.visible=false; if(SVDN.shadow) svDnShadow(false); try{ if(skyG.children[0]) skyG.children[0].visible=true; }catch(e){} return r; }
@@ -74,6 +75,7 @@ function svDnApply(){ svSkyBuild(); const h=SVDN.h, K=svDnAt(h);
   const n=SVDN.night; try{ SVM.lampHead.emissive.setRGB(0.03,0.028,0.022); }catch(e){}   /* cabeça apagada; as que funcionam ganham lâmpada acesa (A3) */
   SVDN.lampT-=0.016; if(SVDN.lampT<=0){ SVDN.lampT=0.4; try{ svDnLamps(); }catch(e){} }
   if(SVDN.pool) SVDN.pool.forEach((l,i)=>{ const q=SVDN.lamps[i]; if(!q){ l.intensity=0; return; }
+    if(q.k==='x'){ l.color.setHex(q.col); l.distance=q.dist; l.position.set(q.x,q.y,q.z); l.intensity=q.I(); return; }
     if(q.k==='lamp'){ const L=q.L; l.color.setHex(0xffa24a); l.distance=11; l.position.set(L.lx,L.ly,L.lz); l.intensity=L.I||0; return; }
     if(n<0.05){ l.intensity=0; return; } l.color.setHex(0xffc27a); l.distance=24; l.position.set(q.x,q.y,q.z); l.intensity=1.8*n*svLampLvl(q.st,G.t); }); }
 

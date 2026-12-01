@@ -90,9 +90,9 @@ function svDecorPlace(){ SVDC.byChunk=new Map(); const W=SV.CW, H=SV.CH, R=svRng
 // banheiro e manchas: geometria simples
 const SVFXM={};
 function svFxMats(){ if(SVFXM.por) return SVFXM; SVFXM.por=new THREE.MeshPhongMaterial({color:0xe8e8e2,shininess:90,specular:0x888888});
-  const L=new THREE.TextureLoader(); SVFXM.st=[1,2,3,10,12].map(n=>{ const t=L.load('img/tex/stain_'+String(n).padStart(2,'0')+'.png'); return new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,color:0x5a0a08,polygonOffset:true,polygonOffsetFactor:-2}); });
+  const L=new THREE.TextureLoader(); SVFXM.st=[1,2,3,10,12].map(n=>{ const t=L.load('img/tex/stain_'+String(n).padStart(2,'0')+'.png'); return svLam({map:t,transparent:true,depthWrite:false,color:0x5a0a08,polygonOffset:true,polygonOffsetFactor:-2}); });
   { const cv=document.createElement('canvas'); cv.width=64; cv.height=64; const c=cv.getContext('2d'); c.fillStyle='#d8d2c0'; c.fillRect(6,4,52,56); c.fillStyle='#8a8478'; for(let i=0;i<8;i++) c.fillRect(12,10+i*6,40-Math.random()*16,2);
-    SVFXM.pap=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}); }
+    SVFXM.pap=svLam({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}); }
   SVFXM.plane=new THREE.PlaneGeometry(1,1); SVFXM.plane.rotateX(-Math.PI/2); return SVFXM; }
 function svFxChunk(g,items){ const F=svFxMats(), M=svMats(); const por=[], st=[[],[],[],[],[]], pap=[];
   for(const it of items){ if(!it.fx) continue; const c=Math.cos(it.ry||0), s=Math.sin(it.ry||0), at=(fw,y,sw,h,d)=>[it.x+s*fw+c*sw,y,it.z+c*fw-s*sw];   // fw: para a frente (para dentro do cômodo)

@@ -29,7 +29,7 @@ function svRiverMat(){ if(SVRV.mat) return SVRV.mat; const D=SVM.det;
   m.customProgramCacheKey=()=>'svriver'; return SVRV.mat=m; }
 function svBedMat(){ if(SVRV.bed) return SVRV.bed; const D=SVM.det; let map=null;
   if(D&&D[2]){ map=D[2].clone(); map.wrapS=map.wrapT=THREE.RepeatWrapping; map.repeat.set(24,3); map.needsUpdate=true; }
-  return SVRV.bed=new THREE.MeshLambertMaterial({color:0x4a4430,map}); }
+  return SVRV.bed=svLam({color:0x4a4430,map}); }
 /* o céu refletido segue a cor da neblina (dia, pôr do sol, noite) */
 v9On('frame',()=>{ if(CUR==='surv'&&SVRV.sh&&scene.fog) SVRV.sh.uniforms.svSky.value.copy(scene.fog.color); });
 function svRiverChunk(g,ci,cj){ if(!SV.rz) return; const n=SV.CK, u0=ci*n, v0=cj*n, W=SV.CW;

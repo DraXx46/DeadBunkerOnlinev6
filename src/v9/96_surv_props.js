@@ -33,8 +33,8 @@ function svPropsPlace(){ const W=SV.CW, H=SV.CH, R=svRng((SV.seed*40503+17)>>>0)
       add(u,v,{m:i===0?'ammo_box':i===1?'old_gas_mask':'Barrel_01',x:wx(u)+(R()-0.5),z:wz(v)+(R()-0.5),ry:R()*6,h:i===0?0.3:i===1?0.25:0.95,box:i===2?1:0}); } } }
 { const dp=svDecorPlace; svDecorPlace=function(){ const r=dp.apply(this,arguments); try{ svPropsPlace(); }catch(e){ console.warn('[Bunker] sobrevivência: entulho',e); } return r; }; }
 // entulho simples: tábuas, sacos de lixo, sacos de areia
-{ const fc=svFxChunk; svFxChunk=function(g,items){ const r=fc.apply(this,arguments); const M=svMats(); if(!SVM.bag) SVM.bag=new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true});
-    if(!SVM.sand) SVM.sand=new THREE.MeshLambertMaterial({color:0x9a8a64,flatShading:true});
+{ const fc=svFxChunk; svFxChunk=function(g,items){ const r=fc.apply(this,arguments); const M=svMats(); if(!SVM.bag) SVM.bag=svLam({color:0xffffff,flatShading:true});
+    if(!SVM.sand) SVM.sand=svLam({color:0x9a8a64,flatShading:true});
     const tab=[], bags=[], sand=[];
     for(const it of items){ const c=Math.cos(it.ry||0), s=Math.sin(it.ry||0);
       if(it.fx==='tabuas') for(let i=0;i<3;i++){ const a=(it.ry||0)+i*0.7; tab.push([it.x+Math.cos(a)*0.3,0.04+i*0.05,it.z+Math.sin(a)*0.3,1.6,0.05,0.2,a,[0x8a6a48,0x6a5038,0x9a7a52][i]]); }

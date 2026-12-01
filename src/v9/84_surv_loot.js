@@ -136,7 +136,7 @@ function svStackIn(list,it){ if(list===SVB.items){ const put=svBagAdd(it); const
 /* ---------------- desenho dos móveis (junto com os pedaços da cidade) ---------------- */
 const SVCM={mat:null};
 { const bc0=svBuildChunk; svBuildChunk=function(ci,cj){ const g=bc0.apply(this,arguments); try{ svcMeshChunk(g,ci,cj); }catch(e){ console.warn('[Bunker] sobrevivência: móveis (desenho)',e); } return g; }; }
-function svcMeshChunk(g,ci,cj){ const L=SVC.byChunk.get(ci+','+cj); if(!L||!L.length) return; const M=svMats(); if(!SVCM.mat) SVCM.mat=new THREE.MeshLambertMaterial({color:0xffffff});
+function svcMeshChunk(g,ci,cj){ const L=SVC.byChunk.get(ci+','+cj); if(!L||!L.length) return; const M=svMats(); if(!SVCM.mat) SVCM.mat=svLam({color:0xffffff});
   const body=[], seam=[];
   for(const c of L){ const T=SVLT[c.type]; if(!T.m||(T.model&&typeof svPhOk==='function'&&svPhOk(T.model))) continue;   /* com modelo 3D (95), o móvel é desenhado lá */ const [w,h,d,col,y0]=T.m, y=(y0||0)+h/2; body.push([c.x,y,c.z,w,h,d,c.ry,col]);
     const dk=new THREE.Color(col).multiplyScalar(0.55).getHex(); const fa=c.ry?1:0, fx=c.ry?(c.ix>c.x?1:-1):0, fz=c.ry?0:(c.iz>c.z?1:-1);
@@ -146,7 +146,7 @@ function svcMeshChunk(g,ci,cj){ const L=SVC.byChunk.get(ci+','+cj); if(!L||!L.le
 /* ---------------- montes no chão (largados ou deixados por zumbis) ---------------- */
 function svPileAt(x,z,type){ let p=SVC.piles.find(q=>Math.hypot(q.x-x,q.z-z)<1.2&&q.items.length<24); if(p) return p;
   const T=SVLT[type||'chao']; p={type:type||'chao',pile:true,x,z,ix:x,iz:z,ry:Math.random()*6,items:[],seen:true};
-  const m=new THREE.Mesh(new THREE.BoxGeometry(T.m[0],T.m[1],T.m[2]),new THREE.MeshLambertMaterial({color:T.m[3]})); m.position.set(x,T.m[1]/2,z); m.rotation.y=p.ry; MAPG.surv.add(m); p.mesh=m;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(T.m[0],T.m[1],T.m[2]),svLam({color:T.m[3]})); m.position.set(x,T.m[1]/2,z); m.rotation.y=p.ry; MAPG.surv.add(m); p.mesh=m;
   SVC.piles.push(p); return p; }
 function svPileClean(){ for(const p of SVC.piles.slice()) if(!p.items.length&&p!==SVI.cont){ if(p.mesh){ MAPG.surv.remove(p.mesh); p.mesh.geometry.dispose(); } SVC.piles.splice(SVC.piles.indexOf(p),1); } }
 v9On('kill',(x,z,kind)=>{ if(CUR!=='surv'||Math.random()>0.2) return; const it=svRoll('zumbi'); if(!it.length) return; const p=svPileAt(x+rand(-0.3,0.3),z+rand(-0.3,0.3),'zumbi'); for(const q of it) svStackIn(p.items,q); });

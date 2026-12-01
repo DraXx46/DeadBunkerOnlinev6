@@ -10,6 +10,9 @@
      Só os pedaços perto do jogador aparecem (a neblina esconde a borda); cada pedaço é montado na primeira vez que chega perto.
    · caminho dos zumbis com raio limitado (a grade é enorme).
    Grade: '.' chão livre · '#' parede/árvore · 'W' janela (bala passa no meio) · 'k' cerca/bomba (bala passa por cima) · 'c' carro. */
+/* material da cidade com luz calculada em cada pixel (Phong sem brilho). O Lambert calcula a luz só nos cantos de cada face:
+   numa parede grande a lanterna, a lamparina e os postes acendiam a parede inteira ou não acendiam nada. No modo batata fica o Lambert */
+function svLam(o){ return (typeof CFG!=='undefined'&&CFG.potato)?new THREE.MeshLambertMaterial(o):new THREE.MeshPhongMaterial(Object.assign({specular:0x000000,shininess:2},o)); }
 const SV={in:false,OX:56,CW:384,CH:384,CK:32,R:2,seed:0,gen:false,save:null,bld:[],chunks:new Map(),GK:null,SK:null,BI:null,rx:[],rz:[],isRX:null,isRZ:null,spawn:null,specials:{}};
 const SVG={grass:0,road:1,side:2,floor:3,conc:4,dirt:5,forest:6,park:7,water:8};
 // a cidade é sempre a mesma (desenhada por esta semente); o que muda a cada campanha é o ponto de partida, o que tem nos móveis e os zumbis
@@ -254,7 +257,7 @@ const SVTX={casa:'p',loja:'p',bar:'b',escritorio:'k',delegacia:'b',bombeiros:'b'
 const SVTXN={p:['damaged_plaster',0.32,1.7,0.5],b:['castle_brick_07',0.42,1.9,0.9],c:['corrugated_iron_02',0.4,1.8,0.8],k:['cracked_concrete_wall',0.3,1.7,0.65],
   roof:['roof_slates_02',0.45,1.9,0.85],wood:['raw_plank_wall',0.6,1.7,0.7],flat:['cracked_concrete_wall',0.25,1.4,0.7]};
 // material com textura projetada pelo mundo (três planos: chão/teto pelo xz, paredes pelo zy ou xy)
-function svWMat(key,o){ const T=(typeof PH!=='undefined'&&PH.tex)?PH.tex[SVTXN[key][0]]:null; o=o||{}; const m=new THREE.MeshLambertMaterial(Object.assign({color:0xffffff},o.mat||{}));
+function svWMat(key,o){ const T=(typeof PH!=='undefined'&&PH.tex)?PH.tex[SVTXN[key][0]]:null; o=o||{}; const m=svLam(Object.assign({color:0xffffff},o.mat||{}));
   if(!T||!T.map) return m; const sc=SVTXN[key][1], gain=SVTXN[key][2].toFixed(2), mx=SVTXN[key][3].toFixed(2);
   m.onBeforeCompile=sh=>{ sh.uniforms.svMap={value:T.map};
     sh.vertexShader='varying vec3 svWP;\nvarying vec3 svWN;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -268,7 +271,7 @@ function svWMat(key,o){ const T=(typeof PH!=='undefined'&&PH.tex)?PH.tex[SVTXN[k
       diffuseColor.rgb*=mix(vec3(1.0),texture2D(svMap,svUV*${sc.toFixed(3)}).rgb*${gain},${mx});`); };
   m.customProgramCacheKey=()=>'svw_'+key; return m; }
 // chão: pintura do pedaço × detalhe por tipo
-function svGroundMat(map,typ){ const D=SVM.det; const m=new THREE.MeshLambertMaterial({map});
+function svGroundMat(map,typ){ const D=SVM.det; const m=svLam({map});
   if(!D) return m;
   m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,{svTime:SVM.time,svGlint:SVM.glint,svTy:{value:typ},svD0:{value:D[0]},svD1:{value:D[1]},svD2:{value:D[2]},svD3:{value:D[3]},svD4:{value:D[4]},svD5:{value:D[5]}});
     sh.vertexShader='varying vec3 svWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n svWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -297,16 +300,16 @@ function svMats(){ if(SVM.wall) return SVM;
   SVM.wall=SVM.wallT.p; SVM.roofT=svWMat('roof'); SVM.flat=svWMat('flat'); SVM.woodT=svWMat('wood');
   SVM.glass=new THREE.MeshPhongMaterial({color:0x8aa4b8,emissive:0x05080c,specular:0xc8d8e8,shininess:110,transparent:true,opacity:0.22,depthWrite:false});
   SVM.fglass=new THREE.MeshPhongMaterial({color:0x1e2a36,emissive:0x060a0e,specular:0x8aa0b8,shininess:120});   // vidro das fachadas dos andares de cima (opaco, reflete)
-  SVM.trim=new THREE.MeshLambertMaterial({color:0xe6e0d2}); SVM.dark=new THREE.MeshLambertMaterial({color:0x2a2622});
-  SVM.metal=new THREE.MeshLambertMaterial({color:0x7a7e80});
+  SVM.trim=svLam({color:0xe6e0d2}); SVM.dark=svLam({color:0x2a2622});
+  SVM.metal=svLam({color:0x7a7e80});
   { const cv=document.createElement('canvas'); cv.width=cv.height=64; const c=cv.getContext('2d'); c.strokeStyle='rgba(170,176,178,1)'; c.lineWidth=2;
     for(let i=-64;i<128;i+=8){ c.beginPath(); c.moveTo(i,0); c.lineTo(i+64,64); c.stroke(); c.beginPath(); c.moveTo(i+64,0); c.lineTo(i,64); c.stroke(); }
     const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,2.6);
-    SVM.net=new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:0.3,side:THREE.DoubleSide}); }
-  SVM.trunk=new THREE.MeshLambertMaterial({color:0x4a3626}); SVM.leaf=new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true});
+    SVM.net=svLam({map:t,transparent:true,alphaTest:0.3,side:THREE.DoubleSide}); }
+  SVM.trunk=svLam({color:0x4a3626}); SVM.leaf=svLam({color:0xffffff,flatShading:true});
   SVM.car=new THREE.MeshPhongMaterial({color:0xffffff,shininess:40,specular:0x333333}); SVM.carTop=new THREE.MeshPhongMaterial({color:0x14181c,shininess:80,specular:0x6a7a88});
-  SVM.tire=new THREE.MeshLambertMaterial({color:0x161616}); SVM.lampHead=new THREE.MeshLambertMaterial({color:0x2a2a28,emissive:0x4a4430});
-  SVM.roof=SVM.flat; SVM.pump=new THREE.MeshLambertMaterial({color:0xc83a2a});
+  SVM.tire=svLam({color:0x161616}); SVM.lampHead=svLam({color:0x2a2a28,emissive:0x4a4430});
+  SVM.roof=SVM.flat; SVM.pump=svLam({color:0xc83a2a});
   // detalhe do chão: asfalto, placas, terra/grama, madeira, cerâmica, concreto
   try{ const L=new THREE.TextureLoader(); const ld=f=>{ const t=L.load(f); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=Math.min(8,maxAniso); return t; }; const ph=n=>PH.tex[n]&&PH.tex[n].map;
     SVM.det=[ld('img/tex/stone_11.jpg'),ld('img/tex/floor_12.jpg'),ph('forrest_ground_01')||ld('img/tex/wall_14.jpg'),ph('old_wood_floor')||ld('img/tex/metal_03.jpg'),ph('worn_tile_floor')||ld('img/tex/floor_12.jpg'),ph('cracked_concrete_wall')||ld('img/tex/stone_11.jpg')]; }catch(e){ SVM.det=null; }
@@ -337,7 +340,7 @@ function svGroundTex(u0,v0){ const n=SV.CK, PX=8, W=SV.CW; const cv=document.cre
 function svSign(text,col){ const cv=document.createElement('canvas'); cv.width=512; cv.height=112; const c=cv.getContext('2d');
   c.fillStyle='#14110e'; c.fillRect(0,0,512,112); c.strokeStyle=col; c.lineWidth=6; c.strokeRect(6,6,500,100);
   c.fillStyle='#efe6d2'; c.font='bold 58px Impact, "Stardos Stencil", sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(text,256,60);
-  const t=new THREE.CanvasTexture(cv); return new THREE.Mesh(new THREE.PlaneGeometry(4.4,0.96),new THREE.MeshLambertMaterial({map:t,emissive:0x1a1612,side:THREE.DoubleSide})); }
+  const t=new THREE.CanvasTexture(cv); return new THREE.Mesh(new THREE.PlaneGeometry(4.4,0.96),svLam({map:t,emissive:0x1a1612,side:THREE.DoubleSide})); }
 const svLight=(h,f)=>{ const c=new THREE.Color(h); const w=new THREE.Color(0xffffff); return c.lerp(w,f).getHex(); };
 /* paredes finas (30 cm) no meio da célula: cada célula de parede de prédio vira um pilar no centro com braços até as vizinhas
    que também são parede (ou até a borda, quando a parede termina numa passagem/porta, para a abertura ter a largura de uma célula).
@@ -357,7 +360,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   // chão
   const [gt,gty]=svGroundTex(u0,v0); const gm=new THREE.Mesh(new THREE.PlaneGeometry(n*S,n*S),svGroundMat(gt,gty)); gm.userData.svOwn=true;
   gm.rotation.x=-Math.PI/2; gm.position.set((u0+SV.OX)*S+n*S/2,0,v0*S+n*S/2); g.add(gm);
-  const walls={p:[],b:[],c:[],k:[]}, glass=[], fglass=[], trim=[], dark=[], wood=[], metal=[], net=[], trunk=[], leaf=[], cars=[], tops=[], tires=[], roofs=[], flats=[], gables={p:[],b:[],c:[],k:[]}, pumps=[], lamps=[];
+  const walls={p:[],b:[],c:[],k:[]}, glass=[], fglass=[], trim=[], dark=[], wood=[], metal=[], net=[], trunk=[], leaf=[], cars=[], carsM=[], tops=[], tires=[], roofs=[], flats=[], gables={p:[],b:[],c:[],k:[]}, pumps=[], lamps=[];
   const R=svRng((SV.seed*31+ci*977+cj*131)>>>0);
   const bOf=k=>{ const b=SV.BI[k]; return b>=0?SV.bld[b]:null; };
   const NB=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -416,7 +419,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       leaf.push([x,h+r*0.45,z,r,r*1.05,r,R()*6,gc]); for(let q=0;q<2;q++){ const a=R()*6.28, d=r*0.55; leaf.push([x+Math.cos(a)*d,h+r*(0.1+R()*0.4),z+Math.sin(a)*d,r*0.7,r*0.7,r*0.7,R()*6,svLight(gc,0.08*q)]); } }
     else if(s===SVS.car){ const along=SV.WD[k]===1; const kn=along?k+1:k+W; if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue;
       const cx=along?x+S/2:x, cz=along?z:z+S/2, ry=along?Math.PI/2:0, mil=SV.BI[k]===-3; const cc=mil?0x4a5232:[0x6a2a22,0x2a3a5a,0x8a8a86,0x2a2a2a,0x5a5a3a,0x9a7a3a,0x3a4a3a,0xb0aca0][Math.floor(R()*8)];
-      const burnt=!mil&&R()<0.15, Lx=mil?2.3:1.85, Lz=mil?5.4:4.3, Hb=mil?1.1:0.72; cars.push([cx,0.36+Hb/2,cz,Lx,Hb,Lz,ry,burnt?[0x1c1a18,0x2a2420,0x3a2a1e][Math.floor(R()*3)]:cc]);   /* alguns carros queimados */
+      const burnt=!mil&&R()<0.15, Lx=mil?2.3:1.85, Lz=mil?5.4:4.3, Hb=mil?1.1:0.72; carsM.push([cx,cz,ry,Lx,Lz,Hb,burnt?1:0,mil?1:0]); cars.push([cx,0.36+Hb/2,cz,Lx,Hb,Lz,ry,burnt?[0x1c1a18,0x2a2420,0x3a2a1e][Math.floor(R()*3)]:cc]);   /* alguns carros queimados */
       if(mil){ tops.push([cx+(along?1.6:0),1.62,cz+(along?0:-1.6),Lx-0.1,0.95,1.5,ry]); cars.push([cx+(along?-0.6:0),1.75,cz+(along?0:0.6),Lx,1.4,3.2,ry,0x3e4630]); }
       else { tops.push([cx+(along?-0.15:0),1.02+0.26,cz+(along?0:0.15),Lx-0.22,0.55,2.0,ry]); if(R()<0.35) dark.push([cx,0.55,cz,Lx+0.02,0.08,Lz+0.02,ry]); }
       for(const a of [-1,1]) for(const c of [-1,1]){ const wx2=a*(Lx/2-0.12), wz2=c*(Lz/2-0.75); tires.push([cx+(along?wz2:wx2),0.34,cz+(along?wx2:wz2),1,1,1,ry]); } }
@@ -456,7 +459,8 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   svInst(M.box,M.glass,glass,g); svInst(M.box,M.fglass,fglass,g); svInst(M.box,M.trim,trim,g); svInst(M.box,M.dark,dark,g); svInst(M.box,M.woodT,wood,g); svInst(M.box,M.metal,metal,g); svInst(M.box,M.net,net,g);
   svInst(M.cyl,M.trunk,trunk,g); svInst(M.ico,M.leaf,leaf,g); svInst(M.box,M.car,cars,g); svInst(M.box,M.carTop,tops,g); svInst(M.wheel,M.tire,tires,g);
   svInst(M.box,M.roofT,roofs,g); svInst(M.box,M.flat,flats,g); svInst(M.box,M.pump,pumps,g); svInst(M.box,M.lampHead,lamps,g);
-  g.userData.lamps=lamps.map(l=>[l[0],l[1],l[2]]);   // o dia e noite (91) acende luzes nos postes mais perto
+  g.userData.lamps=lamps.map(l=>[l[0],l[1],l[2],l[6]]);
+  g.userData.cars=carsM;   /* faróis acesos (A3) */   // o dia e noite (91) acende luzes nos postes mais perto
   return g; }
 /* colisão do tamanho real: cerca é uma faixa fina no meio da célula (dá para pular), árvore é o tronco, carro é a lataria.
    O CELLBOX do jogo é indexado pela grade; a da cidade tem outra largura, então as caixas dos outros mapas saem enquanto ela está ligada. */

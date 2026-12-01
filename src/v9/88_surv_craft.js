@@ -91,7 +91,7 @@ function svCraftDone(r){ if(!r.need.every(([id,q])=>svHave(id)>=q)){ toast('Falt
   try{ Snd.ammoBox(); }catch(e){} toast('Fabricado: '+svRcName(r)); try{ svAmmoSync(); }catch(e){} svCraftDraw(); if(typeof SVI!=='undefined'&&SVI.open) svInvDraw(); }
 
 /* ---------------- bancada no mundo ---------------- */
-function svBenchMesh(){ const g=new THREE.Group(), M=svMats(), wood=M.woodT, Mt=c=>new THREE.MeshLambertMaterial({color:c});
+function svBenchMesh(){ const g=new THREE.Group(), M=svMats(), wood=M.woodT, Mt=c=>svLam({color:c});
   const box=(w,h,d,m,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); g.add(o); return o; };
   box(1.8,0.1,0.8,wood,0,0.92,0); for(const [x,z] of [[-0.8,-0.32],[0.8,-0.32],[-0.8,0.32],[0.8,0.32]]) box(0.09,0.9,0.09,wood,x,0.45,z);
   box(1.7,0.05,0.7,wood,0,0.25,0); box(1.8,0.6,0.04,wood,0,1.27,-0.38);   // prateleira de baixo e painel de trás

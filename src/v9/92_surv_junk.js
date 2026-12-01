@@ -71,7 +71,7 @@ SVRC.splice(2,0,{id:'latas',cat:'Básico',out:['sucata',1],need:[['lata_vazia',3
     if(Math.random()<0.35) svBagAdd({id:junk[Math.floor(Math.random()*junk.length)],q:1}); return r; }; }
 // sacos de lixo largados em volta das lixeiras e caçambas (só visual)
 { const mc=svcMeshChunk; svcMeshChunk=function(g,ci,cj){ const r=mc.apply(this,arguments); const L=SVC.byChunk.get(ci+','+cj); if(!L) return r;
-    const bags=[], M=svMats(); if(!SVM.bag) SVM.bag=new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true});
+    const bags=[], M=svMats(); if(!SVM.bag) SVM.bag=svLam({color:0xffffff,flatShading:true});
     for(const c of L){ if(c.type!=='lixeira'&&c.type!=='cacamba_lixo') continue; const R=svRng((c.u*7919+c.v*104729)>>>0), n=c.type==='cacamba_lixo'?3+Math.floor(R()*3):Math.floor(R()*3);
       for(let i=0;i<n;i++){ const a=R()*6.28, d=0.7+R()*0.6, s=0.28+R()*0.18; bags.push([c.x+Math.cos(a)*d,s*0.7,c.z+Math.sin(a)*d,s,s*1.2,s*0.9,R()*6,[0x1a1a1c,0x22262a,0x2a3a2a,0x3a3a40][Math.floor(R()*4)]]); } }
     svInst(M.ico,SVM.bag,bags,g); return r; }; }

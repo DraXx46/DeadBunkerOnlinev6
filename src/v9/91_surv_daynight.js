@@ -42,9 +42,18 @@ function svSkyBuild(){ if(SVDN.sky) return; const u={uTop:{value:new THREE.Color
 function svDnShadow(on){ if(SVDN.shadow===on) return; SVDN.shadow=on; const L=SVL.sun; if(!L) return; L.castShadow=on;
   if(on){ L.shadow.mapSize.set(2048,2048); const c=L.shadow.camera; c.left=-48; c.right=48; c.top=48; c.bottom=-48; c.near=1; c.far=320; c.updateProjectionMatrix(); L.shadow.bias=-0.0006; try{ L.shadow.normalBias=0.03; }catch(e){} }
   renderer.shadowMap.enabled=on||!!(typeof GFX!=='undefined'&&GFX.shadow); renderer.shadowMap.type=THREE.PCFSoftShadowMap; try{ v9MatsDirty(); }catch(e){} }
+/* postes: num mundo acabado quase nenhum funciona. Cada campanha (SV.run) sorteia: ~5% acesos (zumbido leve), ~7% piscando, o resto apagado.
+   As 6 luzes de verdade vão para as fontes mais perto: postes que funcionam e lamparinas acesas (A3) */
+function svLampHash(p){ return ((Math.floor(p[0]*7.3)*73856093)^(Math.floor(p[2]*3.7)*19349663)^Math.imul((SV.run|0)+1,2654435761))>>>0; }
+function svLampState(p){ const h=svLampHash(p)%100; return h<5?1:h<12?2+(svLampHash(p)>>>9)%3:0; }   /* 0 apagado · 1 aceso · 2,3,4 piscando (três ritmos) */
+function svLampFlick(t,ph){ const a=Math.sin(t*0.9+ph)*Math.sin(t*0.37+ph*2.3); if(a>0.5) return 0.03;   /* apaga por uns segundos */
+  const b=Math.sin(t*29+ph*5.1)+Math.sin(t*17.3+ph)*0.8+Math.sin(t*47+ph*3.7)*0.5; return b>1.3?0.06:b>1.05?0.5:1; }
+function svLampLvl(st,t){ return st===1?0.97+0.03*Math.sin(t*50):svLampFlick(t,st*13.7); }
 function svDnLamps(){ if(!SVDN.pool){ SVDN.pool=[]; for(let i=0;i<6;i++){ const l=new THREE.PointLight(0xffc27a,0,22,2); MAPG.surv.add(l); SVDN.pool.push(l); } }
-  const list=[]; for(const c of SV.chunks.values()){ if(!c.g.visible||!c.g.userData.lamps) continue; for(const p of c.g.userData.lamps){ const h=((Math.floor(p[0]*7.3)*73856093)^(Math.floor(p[2]*3.7)*19349663))>>>0; if(h%10>=6) continue; const d=Math.hypot(p[0]-P.pos.x,p[2]-P.pos.z); if(d<70) list.push([d,p,h]); } }
-  list.sort((a,b)=>a[0]-b[0]); SVDN.lamps=list.slice(0,SVDN.pool.length); }
+  const list=[], px=P.pos.x, pz=P.pos.z;
+  for(const c of SV.chunks.values()){ if(!c.g.visible||!c.g.userData.lamps) continue; for(const p of c.g.userData.lamps){ const st=svLampState(p); if(!st) continue; const d=Math.hypot(p[0]-px,p[2]-pz); if(d<90) list.push({d,k:'poste',x:p[0],y:p[1]-0.3,z:p[2],st}); } }
+  if(typeof SVLP!=='undefined') for(const L of SVLP.list){ if(!L.on) continue; const d=Math.hypot(L.x-px,L.z-pz); if(d<45) list.push({d:d*0.5,k:'lamp',L}); }   /* lamparina perto tem prioridade */
+  list.sort((a,b)=>a.d-b.d); SVDN.lamps=list.slice(0,SVDN.pool.length); }
 // a luz do jogo (81) já põe sol e luz ambiente fixos; aqui eles passam a seguir a hora
 { const ul=updateLights; updateLights=function(dt){ const r=ul.apply(this,arguments); if(CUR!=='surv'){ if(SVDN.sky) SVDN.sky.visible=false; if(SVDN.shadow) svDnShadow(false); try{ if(skyG.children[0]) skyG.children[0].visible=true; }catch(e){} return r; }
     try{ svDnApply(); }catch(e){ console.warn('[Bunker] dia e noite',e); } return r; }; }
@@ -62,9 +71,11 @@ function svDnApply(){ svSkyBuild(); const h=SVDN.h, K=svDnAt(h);
   try{ SVM.time.value=G.t; SVM.glint.value=0.2+day*0.9; }catch(e){}
   svDnShadow(!(typeof CFG!=='undefined'&&CFG.potato));
   // postes
-  const n=SVDN.night; try{ SVM.lampHead.emissive.setRGB(0.29+0.7*n,0.27+0.55*n,0.19+0.3*n); }catch(e){}
+  const n=SVDN.night; try{ SVM.lampHead.emissive.setRGB(0.03,0.028,0.022); }catch(e){}   /* cabeça apagada; as que funcionam ganham lâmpada acesa (A3) */
   SVDN.lampT-=0.016; if(SVDN.lampT<=0){ SVDN.lampT=0.4; try{ svDnLamps(); }catch(e){} }
-  if(SVDN.pool) SVDN.pool.forEach((l,i)=>{ const q=SVDN.lamps[i]; if(!q||n<0.05){ l.intensity=0; return; } l.position.set(q[1][0],q[1][1]-0.3,q[1][2]); const fl=q[2]%7===0?(Math.sin(G.t*23+q[2])>0.3?1:0.15):1; l.intensity=1.7*n*fl; }); }
+  if(SVDN.pool) SVDN.pool.forEach((l,i)=>{ const q=SVDN.lamps[i]; if(!q){ l.intensity=0; return; }
+    if(q.k==='lamp'){ const L=q.L; l.color.setHex(0xffa24a); l.distance=11; l.position.set(L.lx,L.ly,L.lz); l.intensity=L.I||0; return; }
+    if(n<0.05){ l.intensity=0; return; } l.color.setHex(0xffc27a); l.distance=24; l.position.set(q.x,q.y,q.z); l.intensity=1.8*n*svLampLvl(q.st,G.t); }); }
 
 /* ---------------- relógio ---------------- */
 v9Css(`#svclock{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:12;font:13px "Special Elite",monospace;letter-spacing:.14em;color:#e8dcc0;background:rgba(0,0,0,.38);padding:4px 12px;border:1px solid rgba(255,255,255,.08);pointer-events:none}`);

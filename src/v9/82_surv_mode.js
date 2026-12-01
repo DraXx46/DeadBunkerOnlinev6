@@ -114,7 +114,7 @@ v9Css(`#svmapw{position:fixed;inset:0;z-index:60;display:flex;align-items:center
 #svmapw canvas{display:block;width:min(86vmin,900px);height:min(86vmin,900px);image-rendering:pixelated}
 #svmapw .ft{display:flex;flex-wrap:wrap;max-width:min(86vmin,900px);justify-content:space-between;gap:4px 18px;margin-top:8px;font-size:13px;color:#c8bba6}
 #svloc{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:12;font:700 22px "Stardos Stencil",Impact;letter-spacing:.14em;color:#efe6d2;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .6s;pointer-events:none}
-#svloc.on{opacity:1}#svhint{position:fixed;right:18px;top:12px;z-index:12;font:12px "Special Elite",monospace;color:#c8bba6;background:rgba(0,0,0,.45);padding:4px 8px;border:1px solid #3a3022;pointer-events:none}`);
+#svloc.on{opacity:1}#svhint{position:fixed;right:18px;top:12px;z-index:12;font:12px "Special Elite",monospace;color:#c8bba6;background:rgba(0,0,0,.45);padding:4px 8px;border:1px solid #3a3022;pointer-events:none}@media (max-width:1180px){#svhint{top:46px}}`);
 function svMapDraw(){ const el=SVMAP.el; if(!el) return; const cv=el.querySelector('canvas'), c=cv.getContext('2d'), P2=SVMAP.PX, OUT=900;
   if(cv.width!==OUT){ cv.width=OUT; cv.height=OUT; }
   // janela da cidade centrada no jogador (zoom 1 = cidade inteira)

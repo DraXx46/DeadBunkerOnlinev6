@@ -45,7 +45,7 @@ function svLzChunk(c){ const g=c.g, Z=svLzShared(), G=Z.G, M=Z.M; if(g.userData.
     const v=new THREE.Mesh(G.vcone,M.vcone[st]); v.position.set(p[0],p[1]-0.1,p[2]); v.frustumCulled=true; lz.add(v); }
   const cars=[];
   for(const q of (g.userData.cars||[])){ const [cx,cz,ry,Lx,Lz,Hb,burnt,mil]=q; if(burnt||mil) continue; const h=svCarHash(q); if(h%100>=SVLZ.carPct) continue;
-    const sg=(h>>>7)&1?1:-1, wk=(h>>>11)%3===0?1:0, yH=0.36+Hb*0.6, cg=new THREE.Group(); cg.position.set(cx,0,cz); cg.rotation.y=ry;
+    const sg=q[8]?q[8].f:((h>>>7)&1?1:-1), wk=(h>>>11)%3===0?1:0, yH=0.36+Hb*0.6, cg=new THREE.Group(); cg.position.set(cx,0,cz); cg.rotation.y=ry;
     for(const a of [-1,1]){ const hd=new THREE.Mesh(G.head,M.head[wk]); hd.position.set(a*(Lx/2-0.32),yH,sg*(Lz/2+0.01)); cg.add(hd);
       const tl=new THREE.Mesh(G.tail,M.tail[wk]); tl.position.set(a*(Lx/2-0.26),yH+0.05,-sg*(Lz/2+0.01)); cg.add(tl);
       const hs=new THREE.Sprite(M.hglow[wk]); hs.position.set(a*(Lx/2-0.32),yH,sg*(Lz/2+0.12)); hs.scale.set(1.1,1.1,1); cg.add(hs);

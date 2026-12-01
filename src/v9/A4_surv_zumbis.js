@@ -210,10 +210,10 @@ function svZMats(){ if(SVZM.M) return SVZM.M; SVZM.M={led:new THREE.MeshBasicMat
     ledGeo:new THREE.BoxGeometry(0.035,0.02,0.035)}; return SVZM.M; }
 function svZAlarmChunk(c){ const g=c.g, M=svZMats(); if(g.userData.za) g.remove(g.userData.za); const grp=new THREE.Group(); grp.name='svalarme';
   for(const q of (g.userData.cars||[])){ if(!svZAlarmIs(q)) continue; const [cx,cz,ry,Lx,Lz,Hb]=q, key=Math.round(cx*10)+','+Math.round(cz*10); let A=SVZM.alarms.get(key);
-    if(!A){ const h=svCarHash(q); A={key,x:cx,z:cz,ry,Lx,Lz,Hb,sg:(h>>>13)&1?1:-1,st:'armed',t:0,dis:0,nT:0}; SVZM.alarms.set(key,A); }
+    if(!A){ const h=svCarHash(q); A={key,x:cx,z:cz,ry,Lx,Lz,Hb,sg:q[8]?q[8].f:((h>>>13)&1?1:-1),st:'armed',t:0,dis:0,nT:0}; SVZM.alarms.set(key,A); }
     const cg=new THREE.Group(); cg.position.set(cx,0,cz); cg.rotation.y=ry;
     const cab=Math.abs(ry)>0.1?-0.15:0.15;   /* a cabine do 81 fica um pouco deslocada */
-    const led=new THREE.Mesh(M.ledGeo,M.led); led.position.set(-0.42,0.36+Hb+0.012,cab+A.sg*1.07); cg.add(led);
+    const led=new THREE.Mesh(M.ledGeo,M.led), dsh=q[8]&&q[8].V&&q[8].V.dash; if(dsh) led.position.set(A.sg*dsh[0],dsh[1],A.sg*dsh[2]); else led.position.set(-0.42,0.36+Hb+0.012,cab+A.sg*1.07); cg.add(led);   /* no painel, atrás do para-brisa (A5) */
     const lg=new THREE.Sprite(M.ledG); lg.position.copy(led.position); lg.position.y+=0.02; lg.scale.set(0.28,0.28,1); cg.add(lg);
     const fl=[]; for(const a of [-1,1]) for(const e of [1,-1]){ const s=new THREE.Sprite(e===1?M.fl:M.fr); s.position.set(a*(Lx/2-0.3),0.36+Hb*0.6,e*A.sg*(Lz/2+0.1)); s.scale.set(1.4,1.4,1); s.visible=false; cg.add(s); fl.push(s); }
     A.led=led; A.lg=lg; A.fl=fl; led.visible=lg.visible=A.st==='armed'; grp.add(cg); }

@@ -418,7 +418,9 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     else if(s===SVS.tree){ const h=2.6+R()*2.0, r=1.3+R()*1.1; trunk.push([x,h/2,z,1,h,1,0]); const gc=[0x3c5a2a,0x4a6230,0x34502a,0x56602e][Math.floor(R()*4)];
       leaf.push([x,h+r*0.45,z,r,r*1.05,r,R()*6,gc]); for(let q=0;q<2;q++){ const a=R()*6.28, d=r*0.55; leaf.push([x+Math.cos(a)*d,h+r*(0.1+R()*0.4),z+Math.sin(a)*d,r*0.7,r*0.7,r*0.7,R()*6,svLight(gc,0.08*q)]); } }
     else if(s===SVS.car){ const along=SV.WD[k]===1; const kn=along?k+1:k+W; if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue;
-      const cx=along?x+S/2:x, cz=along?z:z+S/2, ry=along?Math.PI/2:0, mil=SV.BI[k]===-3; const cc=mil?0x4a5232:[0x6a2a22,0x2a3a5a,0x8a8a86,0x2a2a2a,0x5a5a3a,0x9a7a3a,0x3a4a3a,0xb0aca0][Math.floor(R()*8)];
+      const cx=along?x+S/2:x, cz=along?z:z+S/2, ry=along?Math.PI/2:0, mil=SV.BI[k]===-3;
+      if(typeof svCarVar==='function'){ const I=svCarVar(cx,cz,ry,mil); carsM.push([cx,cz,ry,I.V.W,I.V.L,I.V.Hb,I.burnt?1:0,mil?1:0,I]); continue; }   /* modelos novos (A5) */
+      const cc=mil?0x4a5232:[0x6a2a22,0x2a3a5a,0x8a8a86,0x2a2a2a,0x5a5a3a,0x9a7a3a,0x3a4a3a,0xb0aca0][Math.floor(R()*8)];
       const burnt=!mil&&R()<0.15, Lx=mil?2.3:1.85, Lz=mil?5.4:4.3, Hb=mil?1.1:0.72; carsM.push([cx,cz,ry,Lx,Lz,Hb,burnt?1:0,mil?1:0]); cars.push([cx,0.36+Hb/2,cz,Lx,Hb,Lz,ry,burnt?[0x1c1a18,0x2a2420,0x3a2a1e][Math.floor(R()*3)]:cc]);   /* alguns carros queimados */
       if(mil){ tops.push([cx+(along?1.6:0),1.62,cz+(along?0:-1.6),Lx-0.1,0.95,1.5,ry]); cars.push([cx+(along?-0.6:0),1.75,cz+(along?0:0.6),Lx,1.4,3.2,ry,0x3e4630]); }
       else { tops.push([cx+(along?-0.15:0),1.02+0.26,cz+(along?0:0.15),Lx-0.22,0.55,2.0,ry]); if(R()<0.35) dark.push([cx,0.55,cz,Lx+0.02,0.08,Lz+0.02,ry]); }

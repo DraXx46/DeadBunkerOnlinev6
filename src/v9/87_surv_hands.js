@@ -7,6 +7,8 @@
    · cercas: o pulo passa por cima (perto de uma cerca o pulo sai um pouco mais alto). Os zumbis não pulam: dão a volta pelo portão */
 const SVH={cd:0,side:0,hitAt:-1,hit:false,kind:'',idle:false};
 const SVPUNCH={dmg:16,reach:1.45,dur:0.5};
+/* soco: zumbi comum cai com 8 a 10 socos (fração da vida máxima); bruto/chefe aguenta o dobro */
+function svPunchDmg(z){ const mh=z.maxHp||G.zhp||300, big=z.kind==='brute'||(typeof isBossZ==='function'&&isBossZ(z)); return mh*rand(0.101,0.124)*(big?0.5:1)+0.5; }
 // ---------------- coreografias ----------------
 { const F=HFF, G_R=[0.12,-0.15,-0.31,-1.25,-0.2,0.35,F,1.1,0], G_L=[-0.12,-0.15,-0.31,-1.25,0.2,-0.35,F,1.1,0];
   const G_R2=[0.12,-0.142,-0.31,-1.25,-0.2,0.35,F,1.1,0], G_L2=[-0.12,-0.142,-0.31,-1.25,0.2,-0.35,F,1.1,0];
@@ -67,7 +69,7 @@ function svStrike(){ if(SVH.wOnly) return false; /* só o mundo (árvore, parede
   const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let best=null, bd=reach;
   for(const z of zlist()){ if(z.dead||z.predDead||z.state==='rise') continue; const dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.hypot(dx,dz); if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.45){ best=z; bd=d; } }
   if(!best){ try{ Snd.sample('knife_whoosh',{vol:0.5,rate:M?0.8:1.25})||Snd.swing(); }catch(e){} return false; }
-  let dmg=M?55*M.dmg:SVPUNCH.dmg; const sneak=best.svIdle; if(sneak) dmg*=3;
+  let dmg=M?55*M.dmg:svPunchDmg(best); const sneak=best.svIdle; if(sneak) dmg*=3;
   const pt=new THREE.Vector3(best.pos.x,zy(best)+(best.crawl?0.3:1.35),best.pos.z), dx=best.pos.x-P.pos.x, dz=best.pos.z-P.pos.z, d=Math.hypot(dx,dz)||1;
   try{ M&&(M===SVMEL.facao||M===SVMEL.machado)?Snd.stab(true):Snd.sample('hit_punch',{vol:M?1:0.8,rate:M?0.75:1})||Snd.stab(false); }catch(e){}
   zHitReact(best,dx,dz,dmg*(M?0.6:2.2),'body','knife'); const killed=applyHit(best,dmg,'body','knife',pt); hitmarker(killed,false);

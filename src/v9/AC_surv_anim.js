@@ -13,7 +13,7 @@
 const SVAN={A:null,seq:0,camP:0,mute:0,code:0,last:0};
 const SVAK={maca:'fruta',chocolate:'barra',biscoito:'pacote',feijao:'lata',sardinha:'lata',comida_estragada:'lata',racao:'lata',
   agua:'garrafa',agua_suja:'garrafa',refri:'latinha',cerveja:'latinha',suco:'caixinha',analgesico:'remedio',antibiotico:'remedio',
-  bandagem:'enfaixar',bandagem_s:'enfaixar',kit:'kit',pilhas:'pilhas',garrafa_vazia:'encher',_craft:'mexer',_des:'mexer'};
+  bandagem:'enfaixar',bandagem_s:'enfaixar',kit:'kit',pilhas:'pilhas',garrafa_vazia:'encher',_craft:'mexer',_des:'quebrar',_desm:'quebrar'};
 const SVAKC=['','fruta','barra','pacote','lata','garrafa','latinha','caixinha','remedio','enfaixar','kit','pilhas','encher','mexer'];
 const SVAN_GRIP=[1.25,1.3,1.36,1.42], SVAN_APL=[1.0,1.08,1.15,1.22], SVAN_PINCH=[0.85,1.25,1.45,1.5], SVAN_POINT=[0.06,1.45,1.5,1.5],
   SVAN_OPEN=[0.25,0.22,0.2,0.2], SVAN_CUP=[0.5,0.45,0.42,0.4], SVAN_LOOSE=[0.62,0.68,0.74,0.8], SVAN_FIST=[1.45,1.5,1.52,1.52];
@@ -95,6 +95,13 @@ function svAnObj(id){ const g=new THREE.Group();
     const ln=svAnMesh(g,new THREE.CircleGeometry(0.019,14),new THREE.MeshBasicMaterial({color:0x4a4a40}),0,-0.1005,0,'lens'); ln.rotation.x=Math.PI/2; svAnMesh(g,svCyl(0.018,0.018,0.015,14),svAnM(0x2a2a2a,{shininess:80}),0,0.067,0,'cap'); }
   else if(id==='pilhas'){ for(let i=0;i<2;i++){ const b=svAnMesh(g,svCyl(0.007,0.007,0.04,10),svAnM(0x1a1a1a,{shininess:70}),i*0.015-0.0075,0,0); svAnMesh(b,svCyl(0.0071,0.0071,0.012,10),svAnM(0xc8a040,{shininess:110}),0,0.015,0); } }
   else if(id==='sucata'){ svAnMesh(g,svBox(0.05,0.04,0.035),svAnM(0x7a7e80,{shininess:70}),0,0,0); svAnMesh(g,svCyl(0.006,0.006,0.044,6),svAnM(0xa0a4a8,{shininess:120}),0.012,0,0).rotation.x=Math.PI/2; }
+  else if(id==='peca'){ /* o que está sendo desmontado: 6 pedaços que saltam a cada golpe */ const q=new THREE.Group(); q.name='dq'; g.add(q); const C=[0x6e4a2a,0x7a7e80,0x5a3a20,0x8a8e90,0x6a4628,0x585c60];
+    for(let i=0;i<6;i++){ const cx=((i%3)-1)*0.026, cz=(i<3?-1:1)*0.013; const m=svAnMesh(q,svBox(0.024+(i%2)*0.002,0.03+(i%3)*0.004,0.024),svAnM(C[i],{shininess:i%2?70:12}),cx,0.016+(i%3)*0.002,cz,'q'+i); m.rotation.y=(i-2.5)*0.06; m.userData.p0=m.position.clone(); }
+    svAnMesh(q,svCyl(0.0035,0.0035,0.08,6),svAnM(0xa0a4a8,{shininess:120}),0,0.02,0,'qp').rotation.z=Math.PI/2; }
+  else if(id==='martelo'){ svAnMesh(g,svCyl(0.0105,0.012,0.2,10),svAnM(0x7a5230,{shininess:18}),0,0.065,0); svAnMesh(g,svCyl(0.0125,0.0125,0.05,10),svAnM(0x2a2622,{shininess:10}),0,-0.01,0);
+    const hd=svAnMesh(g,svBox(0.085,0.026,0.026),svAnM(0x6a6e72,{shininess:110,specular:0xcccccc}),0.008,0.168,0); svAnMesh(g,svCyl(0.016,0.016,0.012,12),svAnM(0x8a8e92,{shininess:130,specular:0xffffff}),-0.04,0.168,0).rotation.z=Math.PI/2;
+    const cl=svAnMesh(g,svBox(0.04,0.01,0.022),svAnM(0x6a6e72,{shininess:110}),0.06,0.162,0); cl.rotation.z=-0.35; }
+  else if(id==='pedra'){ const r=svAnMesh(g,new THREE.DodecahedronGeometry(0.03,1),svAnM(0x7d7a72,{shininess:6}),0,-0.004,0); r.scale.set(1.15,0.8,1); const pa=r.geometry.attributes.position; for(let i=0;i<pa.count;i++){ const k=1+Math.sin(pa.getX(i)*531+pa.getY(i)*917+pa.getZ(i)*373)*0.12; pa.setXYZ(i,pa.getX(i)*k,pa.getY(i)*k,pa.getZ(i)*k); } r.geometry.computeVertexNormals(); }
   else if(id==='papel'){ const p=svAnMesh(g,svBox(0.047,0.03,0.002),svAnM(0xc8c8c4,{shininess:120,specular:0xffffff}),0,0,0); p.rotation.z=0.4; }
   return g; }
 /* põe o objeto na mão do jeito de cada pegada */
@@ -113,7 +120,7 @@ const SVANOBJ={   /* item → [objeto e pegada na direita, objeto e pegada na es
   refri:{R:[['refri','grip',0.024]]}, cerveja:{R:[['cerveja','grip',0.024]]}, suco:{R:[['suco','grip',0.0125]],L:[['suco_st','pinch','canudo']]},
   analgesico:{R:[['capR','pinch','tampa'],['pilulas','cup','pilulas']],L:[['analgesico','grip',0.016]]}, antibiotico:{R:[['capG','pinch','tampa'],['pilulas','cup','pilulas']],L:[['antibiotico','grip',0.016]]},
   bandagem:{R:[['rolo','grip',0.017]],L:[['faixa','wrist']]}, bandagem_s:{R:[['rolo_s','grip',0.017]],L:[['faixa_s','wrist']]}, kit:{R:[['rolo','grip',0.017,'rolo']],L:[['kit','palm','kitbox'],['faixa','wrist']]},
-  pilhas:{R:[['capK','pinch','tampa'],['pilhas','pinch','pilhas']],L:[['lanterna','grip',0.017]]}, _craft:{L:[['sucata','grip',0.02]]}, _des:{L:[['sucata','grip',0.02]]} };
+  pilhas:{R:[['capK','pinch','tampa'],['pilhas','pinch','pilhas']],L:[['lanterna','grip',0.017]]}, _craft:{L:[['sucata','grip',0.02]]}, _des:{R:[['pedra','grip',0.03]],L:[['peca','palm']]}, _desm:{R:[['martelo','grip',0.0115]],L:[['peca','palm']]} };
 function svAnProp(id,side){ const key='sva_'+side+'_'+id; if(HPROP[key]) return key; const D=(SVANOBJ[id]||{})[side]; if(!D) return null; const g=new THREE.Group();
   for(const [o,mt,r,nm] of D){ let obj; if(o==='suco_st'){ obj=new THREE.Group(); svAnMesh(obj,svCyl(0.0025,0.0025,0.05,6),svAnM(0xf0f0f0,{shininess:60}),0,0,0); } else obj=svAnObj(o);
     const m=svAnMount(side,obj,mt,typeof r==='number'?r:undefined); const n=typeof r==='string'?r:nm; if(n) m.name=n; g.add(m); }
@@ -150,6 +157,10 @@ function svAnSnd(n,f){ try{ if(!Snd.ctx) return; const t=Snd.now, o=v=>Snd.out(v
     case 'clique': { const nd=o(0.6); B(nd,{t,type:'bandpass',freq:2600,q:7,dur:0.01,gain:0.75}); B(nd,{t:t+0.03,type:'bandpass',freq:1800,q:5,dur:0.01,gain:0.4}); break; }
     case 'agua': { const nd=o(0.5); for(let i=0;i<5;i++){ const tt=t+i*0.06+R()*0.04; O(nd,{t:tt,freq:380+R()*500,freqEnd:700+R()*600,dur:0.04,gain:0.07}); B(nd,{t:tt,type:'bandpass',freq:600+R()*500,q:2,dur:0.05,gain:0.12}); } break; }
     case 'bate': { const nd=o(0.5); B(nd,{t,type:'bandpass',freq:1300+R()*500,q:2,dur:0.02,gain:0.45}); O(nd,{t,freq:2400+R()*600,dur:0.05,gain:0.05,type:'triangle'}); break; }
+    case 'golpe': { const nd=o(0.85); if(f){ try{ Snd.sample('hammer',{vol:0.32,rate:0.92+R()*0.2,wet:0.08}); }catch(e){} O(nd,{t,freq:1900+R()*400,freqEnd:1500,dur:0.12,gain:0.07,type:'triangle'}); }
+      else { B(nd,{t,type:'lowpass',freq:360,dur:0.07,gain:0.55}); B(nd,{t,type:'bandpass',freq:900+R()*300,q:1.5,dur:0.04,gain:0.3}); }
+      for(let i=0;i<5;i++) B(nd,{t:t+0.008+i*0.017+R()*0.008,type:'bandpass',freq:1800+R()*2600,q:4,dur:0.012,gain:0.32});   /* lascas */
+      B(nd,{t:t+0.2+R()*0.06,type:'bandpass',freq:2600+R()*900,q:6,dur:0.01,gain:0.18}); break; }
     case 'arruma': { const nd=o(0.4); B(nd,{t,type:'bandpass',freq:900,q:1,dur:0.15,gain:0.12,attack:0.03}); break; } } }catch(e){} }
 
 /* ---------------- coreografias (tempos em segundos; d = duração do uso) ---------------- */
@@ -230,9 +241,20 @@ function svAnBuild(kind,id,d,it){ const o=svAnTL(), T=d+0.42, A0=d;
   else if(kind==='encher'){ const U=svV(0,-0.55,-0.83).normalize(), c0=svV(0.04,-0.27,-0.42), hold=svkG('R',c0,U,[-1,0,0],0.026), low=svkG('R',[0.12,-0.55,-0.4],U,[-1,0,0],0.026);
     o.r(0,low).r(0.45,hold).r(A0-0.15,svkUp(hold,0.005,0)).r(A0+0.15,svkG('R',[0.06,-0.17,-0.32],[0,1,0.1],[1,0,-0.2],0.026)).r(T,low).s(0.4,{w:1}).s(A0,{w:1}).c(0.15,0).c(0.5,0.24).c(A0,0.24).c(T,0);
     for(let t=0.5;t<A0-0.15;t+=0.26) o.e(t,'agua'); o.fx.fill=[0.5,A0-0.15]; }
-  else { /* mexer: fabricar / desmontar */ const lc=[-0.05,-0.2,-0.33], lh=svkG('L',lc,[0.2,1,0.1],[-1,0,0.1],0.02), up=svkF([0.035,-0.13,-0.31],[-0.6,0.25,-0.75],[0.2,0.95,0.15],SVAN_FIST,1.1), dn=svkF([0.02,-0.17,-0.315],[-0.6,0.1,-0.78],[0.2,0.97,0.0],SVAN_FIST,1.1);
+  else if(kind==='quebrar'){ /* desmontar: a peça apoiada na palma esquerda, a direita bate com o martelo (ou com uma pedra) e os pedaços saltam */
+    const ham=id==='_desm', N=svV(0.05,1,0.3).normalize(), lc=svV(ham?-0.045:-0.01,-0.17,-0.4), LF=[0.3,0.25,-0.92], lh=svkP('L',lc,LF,N), ldn=svkP('L',lc.clone().add(svV(0,-0.012,0)),LF,N), top=lc.clone().addScaledVector(N,0.036);
+    let up,hit,bnc; if(ham){ const U=svV(-0.866,0.204,-0.458), tg=top.clone().add(svV(0,0.013,0)), hs=tg.clone().addScaledVector(U,-0.165);
+      hit=svkG('R',hs,U,[0.3,0.9,0.25],0.0115); bnc=svkG('R',hs.clone().add(svV(0.006,0.02,0.004)),svV(-0.8,0.32,-0.5),[0.3,0.9,0.25],0.0115); up=svkG('R',[0.115,-0.085,-0.27],svV(-0.2,0.92,0.33),[0.9,-0.05,0.45],0.0115); }
+    else { /* pedra no punho: a manga tem que sair para a direita e para baixo (costas da mão calculadas a partir disso) */ const D=svV(-0.42,0.5,-0.76).normalize(), Bf=U=>D.clone().cross(U), U1=svV(-0.866,0.204,-0.458), U2=svV(-0.8,0.32,-0.5).normalize();
+      hit=svkG('R',top.clone().add(svV(0.034,0.034,0.012)),U1,Bf(U1),0.03,SVAN_FIST); bnc=svkG('R',top.clone().add(svV(0.04,0.06,0.016)),U2,Bf(U2),0.03,SVAN_FIST); up=svkG('R',[0.11,-0.045,-0.335],svV(-0.2,0.92,0.33),[0.9,-0.05,0.45],0.03,SVAN_FIST); }
+    const lowL=svkP('L',[-0.15,-0.52,-0.32],LF,N); o.l(0,lowL).l(0.3,lh).r(0,lowR(SVAN_FIST)).r(0.34,up).s(0.3,{w:1}).c(0.2,0).c(0.42,0.13);
+    const n=Math.max(2,Math.floor((A0-0.5)/0.5)), sp=(A0-0.5)/n; o.fx.qh=[];
+    for(let i=0;i<n;i++){ const tb=0.45+i*sp, th=tb+Math.min(0.24,sp*0.48); o.r(tb,up).r(th-0.07,svAnLerpK(up,hit,0.55)).r(th,hit).r(th+0.06,bnc).r(Math.min(tb+sp-0.02,th+0.24),up).l(th,ldn).l(th+0.09,lh).e(th,'golpe',ham?1:0).c(th-0.01,0.13).c(th+0.02,0.155).c(th+0.12,0.13);
+      const a=Math.floor(i*6/n), b=Math.floor((i+1)*6/n); for(let k=a;k<b;k++) o.fx.qh[k]=th; }
+    o.r(A0,up).l(A0,lh).l(T,lowL).r(T,lowR(SVAN_FIST)).s(A0,{w:1}).c(A0,0.13).c(T,0); }
+  else { /* mexer: fabricar */ const lc=[-0.05,-0.2,-0.33], lh=svkG('L',lc,[0.2,1,0.1],[-1,0,0.1],0.02), up=svkF([0.035,-0.13,-0.31],[-0.6,0.25,-0.75],[0.2,0.95,0.15],SVAN_FIST,1.1), dn=svkF([0.02,-0.17,-0.315],[-0.6,0.1,-0.78],[0.2,0.97,0.0],SVAN_FIST,1.1);
     o.l(0,svkG('L',[-0.15,-0.5,-0.3],[0.2,1,0.1],[-1,0,0.1],0.02)).l(0.3,lh).r(0,lowR(SVAN_FIST)).r(0.32,up).l(A0,lh).l(T,svkG('L',[-0.15,-0.5,-0.3],[0.2,1,0.1],[-1,0,0.1],0.02)).r(T,lowR(SVAN_FIST)).s(0.3,{w:1}).s(A0,{w:1}).c(0.2,0).c(0.45,0.12).c(A0,0.12).c(T,0);
-    for(let t=0.45;t<A0-0.1;t+=0.42){ o.r(t,up).r(t+0.12,dn).r(t+0.3,up).e(t+0.12,id==='_des'?'tampa':'bate'); } o.r(A0,up); }
+    for(let t=0.45;t<A0-0.1;t+=0.42){ o.r(t,up).r(t+0.12,dn).r(t+0.3,up).e(t+0.12,'bate'); } o.r(A0,up); }
   return svAnFin(o,T); }
 
 /* ---------------- início, tempo e fim ---------------- */
@@ -247,12 +269,12 @@ v9On('frame',dt=>{ dt=Math.min(0.1,dt||0.016); if(CUR!=='surv'){ if(SVAN.A) svAn
   const A=SVAN.A; if(SVU.it&&(!A||A.it!==SVU.it)&&G.state==='playing'&&!P.down){ const k=svAnKind(SVU.it); if(A) svAnEnd(); if(k) svAnStart(SVU.it,k,Math.max(0.6,SVU.dur||1)); }
   const B=SVAN.A; if(!B) { SVAN.camP=lerp(SVAN.camP,0,Math.min(1,dt*8)); return; } if(P.down||G.state==='over'){ svAnEnd(); return; }
   if(B.it&&!B.done){ if(SVU.it===B.it) B.t=Math.max(B.t,SVU.t); else { B.done=true; if((SVU.t||0)<B.dur-0.02) B.t=Math.max(B.t,B.T-0.42); else B.t=Math.max(B.t,B.dur); } }
-  else B.t+=dt; SVAN.code=B.it&&!B.done?SVAKC.indexOf(B.kind):0; if(B.t>=B.T){ svAnEnd(); return; }
+  else B.t+=dt; SVAN.code=B.it&&!B.done?(B.kind==='quebrar'?15:SVAKC.indexOf(B.kind)):0; if(B.t>=B.T){ svAnEnd(); return; }
   /* eventos: sons e estado dos objetos */ const E=B.tl.ev; while(B.ev<E.length&&E[B.ev][0]<=B.t){ const [,n,a]=E[B.ev++]; svAnEvt(B,n,a); }
   SVAN.camP=svAnCAt(B.tl.cam,B.t); if(B.it&&HQS.q!==B.q&&!SVI.open&&HFX&&!HFX.on){ try{ hfxStart('svu',false); }catch(e){} } });
-function svAnEvt(A,n,a){ if(n==='bite'&&HQS.q===A.q&&HQS.prop.R){ /* mordida onde a boca encostou: ponto da maçã mais perto da câmera */ const f=HQS.prop.R.getObjectByName('fruta'); if(f){ HFX.g.updateMatrixWorld(true); const c=f.worldToLocal(svV(0,0,0)).normalize(); c.x+=(Math.random()-0.5)*0.5+(a%2?0.25:-0.25); c.y+=0.5+(Math.random()-0.5)*0.3; A.bites[a]=c.normalize(); } }
+function svAnEvt(A,n,a){ if(n==='golpe'){ svAnSnd(n,a); return; } if(n==='bite'&&HQS.q===A.q&&HQS.prop.R){ /* mordida onde a boca encostou: ponto da maçã mais perto da câmera */ const f=HQS.prop.R.getObjectByName('fruta'); if(f){ HFX.g.updateMatrixWorld(true); const c=f.worldToLocal(svV(0,0,0)).normalize(); c.x+=(Math.random()-0.5)*0.5+(a%2?0.25:-0.25); c.y+=0.5+(Math.random()-0.5)*0.3; A.bites[a]=c.normalize(); } }
   if(SVANSND.has(n)) svAnSnd(n); }
-const SVANSND=new Set(['morde','quebra','morde2','masca','gole','ahh','tampa','abre_lata','rasga','pacote','colher','canudo','sugar','amassa','chacoalha','pop','engole','pano','rasga_pano','fita','kit','pilha','clique','agua','bate','arruma']);
+const SVANSND=new Set(['morde','quebra','morde2','masca','gole','ahh','tampa','abre_lata','rasga','pacote','colher','canudo','sugar','amassa','chacoalha','pop','engole','pano','rasga_pano','fita','kit','pilha','clique','agua','bate','arruma','golpe']);
 /* estado de cada objeto no tempo t (vale para a primeira pessoa e para o Sargento do inventário) */
 function svAnLastEv(A,n,t,def){ let v=def; for(const e of A.tl.ev){ if(e[0]>t) break; if(e[1]===n) v=e[2]===undefined?1:e[2]; } return v; }
 function svAnCount(A,n,t){ let c=0; for(const e of A.tl.ev){ if(e[0]>t) break; if(e[1]===n) c++; } return c; }
@@ -274,6 +296,9 @@ function svAnState(root,A,t,fp){ const nm=root.userData.svn||(root.userData.svn=
   if(A.kind==='enfaixar'&&rl2) rl2.parent.visible=svAnLastEv(A,'roll',t,1)===1;
   const wr=by('wrap'); if(wr&&fx.wrap){ const k=clamp((t-fx.wrap[0])/(fx.wrap[1]-fx.wrap[0]),0,1); wr.visible=k>0.02; wr.scale.set(1,Math.max(0.02,k),1); wr.position.y=0.0425*(1-k); }
   const kb=by('kitbox'); if(kb) kb.visible=svAnLastEv(A,'kitbox',t,1)===1; const lid=by('lid'); if(lid) lid.rotation.x=-1.9*smooth(clamp((t-0.42)/0.28,0,1));
+  const dq=by('dq'); if(dq&&fx.qh){ let shake=0; for(let i=0;i<6;i++){ const m=by('q'+i); if(!m) continue; const th=fx.qh[i]; const dt=th==null?-1:t-th;
+      if(dt<0){ m.visible=true; m.position.copy(m.userData.p0); m.rotation.x=0; m.rotation.z=0; } else { m.visible=dt<0.55; const a=i*2.39+1; m.position.set(m.userData.p0.x+Math.cos(a)*dt*0.32,m.userData.p0.y+dt*0.5-dt*dt*2.6,m.userData.p0.z+Math.sin(a)*dt*0.22); m.rotation.x=dt*14; m.rotation.z=dt*9; } }
+    for(const th of fx.qh){ if(th!=null&&t>=th&&t<th+0.12) shake=1-(t-th)/0.12; } dq.position.set(Math.sin(t*90)*0.0025*shake,-0.003*shake,0); const qp=by('qp'); if(qp) qp.visible=fx.qh[5]==null||t<fx.qh[5]; }
   const ph=by('pilhas'); if(ph) ph.visible=svAnLastEv(A,'pilhas',t,0)===1; const ln=by('lens'); if(ln){ const on=svAnCount(A,'lens',t)>0; ln.material.color.setHex(on?0xfff4c8:0x4a4a40); } }
 
 /* ---------------- primeira pessoa: aplica a pose nas mãos do viewmodel ---------------- */
@@ -296,7 +321,7 @@ function svAnStrip(A,pr,pl,k,ph){ if(!SVAN.strip){ const m=new THREE.Mesh(new TH
 { const f0=hfxFrame; hfxFrame=function(dt){ if(HFX.on&&HQS.q&&HQS.q.svu) return svAnFP(dt); return f0.apply(this,arguments); }; }
 { const hb=svHandBob; svHandBob=function(dt){ if(HFX.on&&HQS.q&&HQS.q.svu) return; return hb.apply(this,arguments); }; }
 /* câmera: inclina para trás ao beber, olha para baixo ao enfaixar/encher, balança na mordida (só na primeira pessoa) */
-{ const vc=v9Cam; v9Cam=function(dt){ const r=vc.apply(this,arguments); try{ if(CUR==='surv'&&G.state==='playing'&&Math.abs(SVAN.camP)>0.0005&&!(typeof tpsLive==='function'&&tpsLive())&&!(typeof V9CAM!=='undefined'&&V9CAM.fn)) camera.rotation.x+=SVAN.camP*(SVAN.camP>0&&SVAN.A&&(SVAN.A.kind==='enfaixar'||SVAN.A.kind==='kit'||SVAN.A.kind==='encher'||SVAN.A.kind==='mexer'||SVAN.A.kind==='pilhas')?-1:1); }catch(e){} return r; }; }
+{ const vc=v9Cam; v9Cam=function(dt){ const r=vc.apply(this,arguments); try{ if(CUR==='surv'&&G.state==='playing'&&Math.abs(SVAN.camP)>0.0005&&!(typeof tpsLive==='function'&&tpsLive())&&!(typeof V9CAM!=='undefined'&&V9CAM.fn)) camera.rotation.x+=SVAN.camP*(SVAN.camP>0&&SVAN.A&&(SVAN.A.kind==='enfaixar'||SVAN.A.kind==='kit'||SVAN.A.kind==='encher'||SVAN.A.kind==='mexer'||SVAN.A.kind==='quebrar'||SVAN.A.kind==='pilhas')?-1:1); }catch(e){} return r; }; }
 /* os sons padrão do 84 (gole genérico / tique) dão lugar aos da animação */
 { const us=svUseStart; svUseStart=function(it){ const k=svAnKind(it); if(!k) return us.apply(this,arguments); const g0=Snd.gulp, u0=Snd.ui; Snd.gulp=function(){}; Snd.ui=function(n){ if(n==='tick') return; return u0.apply(this,arguments); };
     try{ return us.apply(this,arguments); } finally{ Snd.gulp=g0; Snd.ui=u0; } }; }
@@ -364,16 +389,17 @@ function svAiTick(){ const A=SVAN.A, B=svAiBones(); if(!B) return; const want=A&
 
 /* ---------------- terceira pessoa e parceiros do cooperativo ---------------- */
 v9On('frame',()=>{ if(CUR==='surv'&&NET.mode&&SVAN.code) V9NX|=(SVAN.code&15)<<2; });
-function svAnAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp; let code=mine?SVAN.code:(((rp.v9x|0)>>2)&15); if(code>=SVAKC.length) code=0;   /* 14 = chute (AD) */
+function svAnAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp; let code=mine?SVAN.code:(((rp.v9x|0)>>2)&15); if(code>=SVAKC.length&&code!==15) code=0;   /* 14 = chute (AD), 15 = desmontar */
   rp.svAk=lerp(rp.svAk||0,code?1:0,1-Math.exp(-dt*8)); if(code) rp.svAc=code; const k=rp.svAk;
   if(k<0.01){ if(rp._svGun!=null){ if(rp.gunH) rp.gunH.visible=rp._svGun; rp._svGun=null; } return; } if(rp._svGun==null&&rp.gunH) rp._svGun=rp.gunH.visible; if(rp.gunH) rp.gunH.visible=!!rp._svGun&&k<0.25;
-  const kind=SVAKC[rp.svAc]||'fruta', P2=rp.parts, t=(rp.animT||0), cyc=Math.max(0,Math.sin(t*2.4)); const aR=P2.armR, aL=P2.armL, fR=aR&&aR.userData.fo, fL=aL&&aL.userData.fo;
+  const kind=rp.svAc===15?'quebrar':SVAKC[rp.svAc]||'fruta', P2=rp.parts, t=(rp.animT||0), cyc=Math.max(0,Math.sin(t*2.4)); const aR=P2.armR, aL=P2.armL, fR=aR&&aR.userData.fo, fL=aL&&aL.userData.fo;
   let r=[-0.55,0,-0.3], rf=-2.1+cyc*0.35, l=null, lf=0, hd=0;
   if(kind==='garrafa'||kind==='latinha'||kind==='caixinha'){ r=[-1.25,0,-0.45]; rf=-1.75; hd=-0.3; }
   else if(kind==='lata'){ r=[-0.5-cyc*0.25,0,-0.35]; rf=-1.8-cyc*0.5; l=[-0.85,0,0.35]; lf=-1.3; hd=0.15; }
   else if(kind==='pacote'||kind==='remedio'){ l=[-0.85,0,0.3]; lf=-1.25; hd=0.1; }
   else if(kind==='enfaixar'||kind==='kit'){ l=[-1.0,0,0.75]; lf=-1.2; r=[-0.9+Math.sin(t*12)*0.15,0,-0.55+Math.cos(t*12)*0.15]; rf=-1.3; hd=0.35; }
   else if(kind==='pilhas'||kind==='mexer'||kind==='encher'){ l=[-0.95,0,0.3]; lf=-1.0; r=[-0.95+Math.max(0,Math.sin(t*14))*0.2,0,-0.3]; rf=-1.0; hd=0.4; }
+  else if(kind==='quebrar'){ const sw=Math.max(0,Math.sin(t*8)); l=[-0.9,0,0.3]; lf=-1.05; r=[-1.55+Math.pow(sw,3)*0.95,0,-0.35]; rf=-1.2+sw*0.5; hd=0.45; }
   if(aR){ aR.rotation.x=lerp(aR.rotation.x,r[0],k); aR.rotation.z=lerp(aR.rotation.z,r[2],k); } if(fR) fR.rotation.x=lerp(fR.rotation.x,rf,k);
   if(l&&aL){ aL.rotation.x=lerp(aL.rotation.x,l[0],k); aL.rotation.z=lerp(aL.rotation.z,l[2],k); if(fL) fL.rotation.x=lerp(fL.rotation.x,lf,k); } if(P2.head) P2.head.rotation.x+=hd*k; }
 { const a0=animAvatar; animAvatar=function(rp,dt){ const r=a0.apply(this,arguments); try{ svAnAvatar(rp,dt||0.016); }catch(e){} return r; }; }

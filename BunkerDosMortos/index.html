@@ -24692,6 +24692,8 @@ CMDS.sv_ferir={cheat:1,d:'sv_ferir <arr|mor|inf> · arranhão, mordida ou infec�
    · cercas: o pulo passa por cima (perto de uma cerca o pulo sai um pouco mais alto). Os zumbis não pulam: dão a volta pelo portão */
 const SVH={cd:0,side:0,hitAt:-1,hit:false,kind:'',idle:false};
 const SVPUNCH={dmg:16,reach:1.45,dur:0.5};
+/* soco: zumbi comum cai com 8 a 10 socos (fração da vida máxima); bruto/chefe aguenta o dobro */
+function svPunchDmg(z){ const mh=z.maxHp||G.zhp||300, big=z.kind==='brute'||(typeof isBossZ==='function'&&isBossZ(z)); return mh*rand(0.101,0.124)*(big?0.5:1)+0.5; }
 // ---------------- coreografias ----------------
 { const F=HFF, G_R=[0.12,-0.15,-0.31,-1.25,-0.2,0.35,F,1.1,0], G_L=[-0.12,-0.15,-0.31,-1.25,0.2,-0.35,F,1.1,0];
   const G_R2=[0.12,-0.142,-0.31,-1.25,-0.2,0.35,F,1.1,0], G_L2=[-0.12,-0.142,-0.31,-1.25,0.2,-0.35,F,1.1,0];
@@ -24752,7 +24754,7 @@ function svStrike(){ if(SVH.wOnly) return false; /* só o mundo (árvore, parede
   const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let best=null, bd=reach;
   for(const z of zlist()){ if(z.dead||z.predDead||z.state==='rise') continue; const dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.hypot(dx,dz); if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.45){ best=z; bd=d; } }
   if(!best){ try{ Snd.sample('knife_whoosh',{vol:0.5,rate:M?0.8:1.25})||Snd.swing(); }catch(e){} return false; }
-  let dmg=M?55*M.dmg:SVPUNCH.dmg; const sneak=best.svIdle; if(sneak) dmg*=3;
+  let dmg=M?55*M.dmg:svPunchDmg(best); const sneak=best.svIdle; if(sneak) dmg*=3;
   const pt=new THREE.Vector3(best.pos.x,zy(best)+(best.crawl?0.3:1.35),best.pos.z), dx=best.pos.x-P.pos.x, dz=best.pos.z-P.pos.z, d=Math.hypot(dx,dz)||1;
   try{ M&&(M===SVMEL.facao||M===SVMEL.machado)?Snd.stab(true):Snd.sample('hit_punch',{vol:M?1:0.8,rate:M?0.75:1})||Snd.stab(false); }catch(e){}
   zHitReact(best,dx,dz,dmg*(M?0.6:2.2),'body','knife'); const killed=applyHit(best,dmg,'body','knife',pt); hitmarker(killed,false);
@@ -26376,7 +26378,7 @@ function svDesTxt(it){ const R=svDesOf(it); if(!R) return ''; const L=R.out.map(
   return L.join(', ')+(R.gun?' e as balas do pente':''); }
 const SVDS={it:null,r:null};
 function svDesStart(it){ const R=svDesOf(it); if(!R||SVU.it||P.down) return; if(SVB.items.indexOf(it)<0){ toast('Ponha na mochila para desmontar.',{bad:true}); return; }
-  const tool=svHasTool(['martelo','marreta']); SVDS.it=it; SVDS.r=R; SVDS.tool=!!tool; SVU.it={id:'_des',q:1}; SVU.t=0; SVU.dur=R.t*(tool?0.65:1); SVU.label='Desmontando · '+svItN(it);
+  const tool=svHasTool(['martelo','marreta']); SVDS.it=it; SVDS.r=R; SVDS.tool=!!tool; SVU.it={id:tool?'_desm':'_des',q:1}; SVU.t=0; SVU.dur=R.t*(tool?0.65:1); SVU.label='Desmontando · '+svItN(it);
   try{ Snd.sample(R.gun?'rl_slide':'wood_break',{vol:0.3,rate:R.gun?0.8:2.4})||Snd.ui('tick'); }catch(e){} if(SVI.open) svInvDraw(); }
 function svDesDone(){ const it=SVDS.it, R=SVDS.r, tool=SVDS.tool; SVDS.it=SVDS.r=null; const i=SVB.items.indexOf(it); if(i<0||!R) return;
   if((it.q||1)>1) it.q--; else SVB.items.splice(i,1);
@@ -26386,7 +26388,7 @@ function svDesDone(){ const it=SVDS.it, R=SVDS.r, tool=SVDS.tool; SVDS.it=SVDS.r
   try{ Snd.sample(R.gun?'rl_arm':'wood_break',{vol:0.45,rate:R.gun?1:1.8})||Snd.place(); }catch(e){}
   toast(got.length?'Desmontou: '+got.map(([id,n])=>n+'× '+svItN({id,q:n})).join(', ')+(floor?' (o que não coube ficou no chão)':''):'Não sobrou nada que preste.');
   if(SVI.open) svInvDraw(); }
-{ const uf=svUseFrame; svUseFrame=function(dt){ if(SVDS.r&&SVU.it&&SVU.it.id==='_des'){ if(P.down||G.state==='over'||SVB.items.indexOf(SVDS.it)<0){ SVU.it=null; SVDS.it=SVDS.r=null; return; }
+{ const uf=svUseFrame; svUseFrame=function(dt){ if(SVDS.r&&SVU.it&&(SVU.it.id==='_des'||SVU.it.id==='_desm')){ if(P.down||G.state==='over'||SVB.items.indexOf(SVDS.it)<0){ SVU.it=null; SVDS.it=SVDS.r=null; return; }
       SVU.t+=dt; Wp.swapT=Math.max(Wp.swapT,0.2); Wp.reloading=false;
       if(SVU.hotT>0){ const k=Math.min(SVU.hotT,dt), per=SVU.hot/SVU.hotT*k; P.hp=Math.min(P.maxHp,P.hp+per); SVU.hot-=per; SVU.hotT-=k; }
       if(SVU.t>=SVU.dur){ SVU.it=null; svDesDone(); }
@@ -28843,7 +28845,7 @@ CMDS.sv_coop={d:'sv_coop · estado do cooperativo da Sobrevivência (jogadores, 
 const SVAN={A:null,seq:0,camP:0,mute:0,code:0,last:0};
 const SVAK={maca:'fruta',chocolate:'barra',biscoito:'pacote',feijao:'lata',sardinha:'lata',comida_estragada:'lata',racao:'lata',
   agua:'garrafa',agua_suja:'garrafa',refri:'latinha',cerveja:'latinha',suco:'caixinha',analgesico:'remedio',antibiotico:'remedio',
-  bandagem:'enfaixar',bandagem_s:'enfaixar',kit:'kit',pilhas:'pilhas',garrafa_vazia:'encher',_craft:'mexer',_des:'mexer'};
+  bandagem:'enfaixar',bandagem_s:'enfaixar',kit:'kit',pilhas:'pilhas',garrafa_vazia:'encher',_craft:'mexer',_des:'quebrar',_desm:'quebrar'};
 const SVAKC=['','fruta','barra','pacote','lata','garrafa','latinha','caixinha','remedio','enfaixar','kit','pilhas','encher','mexer'];
 const SVAN_GRIP=[1.25,1.3,1.36,1.42], SVAN_APL=[1.0,1.08,1.15,1.22], SVAN_PINCH=[0.85,1.25,1.45,1.5], SVAN_POINT=[0.06,1.45,1.5,1.5],
   SVAN_OPEN=[0.25,0.22,0.2,0.2], SVAN_CUP=[0.5,0.45,0.42,0.4], SVAN_LOOSE=[0.62,0.68,0.74,0.8], SVAN_FIST=[1.45,1.5,1.52,1.52];
@@ -28925,6 +28927,13 @@ function svAnObj(id){ const g=new THREE.Group();
     const ln=svAnMesh(g,new THREE.CircleGeometry(0.019,14),new THREE.MeshBasicMaterial({color:0x4a4a40}),0,-0.1005,0,'lens'); ln.rotation.x=Math.PI/2; svAnMesh(g,svCyl(0.018,0.018,0.015,14),svAnM(0x2a2a2a,{shininess:80}),0,0.067,0,'cap'); }
   else if(id==='pilhas'){ for(let i=0;i<2;i++){ const b=svAnMesh(g,svCyl(0.007,0.007,0.04,10),svAnM(0x1a1a1a,{shininess:70}),i*0.015-0.0075,0,0); svAnMesh(b,svCyl(0.0071,0.0071,0.012,10),svAnM(0xc8a040,{shininess:110}),0,0.015,0); } }
   else if(id==='sucata'){ svAnMesh(g,svBox(0.05,0.04,0.035),svAnM(0x7a7e80,{shininess:70}),0,0,0); svAnMesh(g,svCyl(0.006,0.006,0.044,6),svAnM(0xa0a4a8,{shininess:120}),0.012,0,0).rotation.x=Math.PI/2; }
+  else if(id==='peca'){ /* o que está sendo desmontado: 6 pedaços que saltam a cada golpe */ const q=new THREE.Group(); q.name='dq'; g.add(q); const C=[0x6e4a2a,0x7a7e80,0x5a3a20,0x8a8e90,0x6a4628,0x585c60];
+    for(let i=0;i<6;i++){ const cx=((i%3)-1)*0.026, cz=(i<3?-1:1)*0.013; const m=svAnMesh(q,svBox(0.024+(i%2)*0.002,0.03+(i%3)*0.004,0.024),svAnM(C[i],{shininess:i%2?70:12}),cx,0.016+(i%3)*0.002,cz,'q'+i); m.rotation.y=(i-2.5)*0.06; m.userData.p0=m.position.clone(); }
+    svAnMesh(q,svCyl(0.0035,0.0035,0.08,6),svAnM(0xa0a4a8,{shininess:120}),0,0.02,0,'qp').rotation.z=Math.PI/2; }
+  else if(id==='martelo'){ svAnMesh(g,svCyl(0.0105,0.012,0.2,10),svAnM(0x7a5230,{shininess:18}),0,0.065,0); svAnMesh(g,svCyl(0.0125,0.0125,0.05,10),svAnM(0x2a2622,{shininess:10}),0,-0.01,0);
+    const hd=svAnMesh(g,svBox(0.085,0.026,0.026),svAnM(0x6a6e72,{shininess:110,specular:0xcccccc}),0.008,0.168,0); svAnMesh(g,svCyl(0.016,0.016,0.012,12),svAnM(0x8a8e92,{shininess:130,specular:0xffffff}),-0.04,0.168,0).rotation.z=Math.PI/2;
+    const cl=svAnMesh(g,svBox(0.04,0.01,0.022),svAnM(0x6a6e72,{shininess:110}),0.06,0.162,0); cl.rotation.z=-0.35; }
+  else if(id==='pedra'){ const r=svAnMesh(g,new THREE.DodecahedronGeometry(0.03,1),svAnM(0x7d7a72,{shininess:6}),0,-0.004,0); r.scale.set(1.15,0.8,1); const pa=r.geometry.attributes.position; for(let i=0;i<pa.count;i++){ const k=1+Math.sin(pa.getX(i)*531+pa.getY(i)*917+pa.getZ(i)*373)*0.12; pa.setXYZ(i,pa.getX(i)*k,pa.getY(i)*k,pa.getZ(i)*k); } r.geometry.computeVertexNormals(); }
   else if(id==='papel'){ const p=svAnMesh(g,svBox(0.047,0.03,0.002),svAnM(0xc8c8c4,{shininess:120,specular:0xffffff}),0,0,0); p.rotation.z=0.4; }
   return g; }
 /* põe o objeto na mão do jeito de cada pegada */
@@ -28943,7 +28952,7 @@ const SVANOBJ={   /* item → [objeto e pegada na direita, objeto e pegada na es
   refri:{R:[['refri','grip',0.024]]}, cerveja:{R:[['cerveja','grip',0.024]]}, suco:{R:[['suco','grip',0.0125]],L:[['suco_st','pinch','canudo']]},
   analgesico:{R:[['capR','pinch','tampa'],['pilulas','cup','pilulas']],L:[['analgesico','grip',0.016]]}, antibiotico:{R:[['capG','pinch','tampa'],['pilulas','cup','pilulas']],L:[['antibiotico','grip',0.016]]},
   bandagem:{R:[['rolo','grip',0.017]],L:[['faixa','wrist']]}, bandagem_s:{R:[['rolo_s','grip',0.017]],L:[['faixa_s','wrist']]}, kit:{R:[['rolo','grip',0.017,'rolo']],L:[['kit','palm','kitbox'],['faixa','wrist']]},
-  pilhas:{R:[['capK','pinch','tampa'],['pilhas','pinch','pilhas']],L:[['lanterna','grip',0.017]]}, _craft:{L:[['sucata','grip',0.02]]}, _des:{L:[['sucata','grip',0.02]]} };
+  pilhas:{R:[['capK','pinch','tampa'],['pilhas','pinch','pilhas']],L:[['lanterna','grip',0.017]]}, _craft:{L:[['sucata','grip',0.02]]}, _des:{R:[['pedra','grip',0.03]],L:[['peca','palm']]}, _desm:{R:[['martelo','grip',0.0115]],L:[['peca','palm']]} };
 function svAnProp(id,side){ const key='sva_'+side+'_'+id; if(HPROP[key]) return key; const D=(SVANOBJ[id]||{})[side]; if(!D) return null; const g=new THREE.Group();
   for(const [o,mt,r,nm] of D){ let obj; if(o==='suco_st'){ obj=new THREE.Group(); svAnMesh(obj,svCyl(0.0025,0.0025,0.05,6),svAnM(0xf0f0f0,{shininess:60}),0,0,0); } else obj=svAnObj(o);
     const m=svAnMount(side,obj,mt,typeof r==='number'?r:undefined); const n=typeof r==='string'?r:nm; if(n) m.name=n; g.add(m); }
@@ -28980,6 +28989,10 @@ function svAnSnd(n,f){ try{ if(!Snd.ctx) return; const t=Snd.now, o=v=>Snd.out(v
     case 'clique': { const nd=o(0.6); B(nd,{t,type:'bandpass',freq:2600,q:7,dur:0.01,gain:0.75}); B(nd,{t:t+0.03,type:'bandpass',freq:1800,q:5,dur:0.01,gain:0.4}); break; }
     case 'agua': { const nd=o(0.5); for(let i=0;i<5;i++){ const tt=t+i*0.06+R()*0.04; O(nd,{t:tt,freq:380+R()*500,freqEnd:700+R()*600,dur:0.04,gain:0.07}); B(nd,{t:tt,type:'bandpass',freq:600+R()*500,q:2,dur:0.05,gain:0.12}); } break; }
     case 'bate': { const nd=o(0.5); B(nd,{t,type:'bandpass',freq:1300+R()*500,q:2,dur:0.02,gain:0.45}); O(nd,{t,freq:2400+R()*600,dur:0.05,gain:0.05,type:'triangle'}); break; }
+    case 'golpe': { const nd=o(0.85); if(f){ try{ Snd.sample('hammer',{vol:0.32,rate:0.92+R()*0.2,wet:0.08}); }catch(e){} O(nd,{t,freq:1900+R()*400,freqEnd:1500,dur:0.12,gain:0.07,type:'triangle'}); }
+      else { B(nd,{t,type:'lowpass',freq:360,dur:0.07,gain:0.55}); B(nd,{t,type:'bandpass',freq:900+R()*300,q:1.5,dur:0.04,gain:0.3}); }
+      for(let i=0;i<5;i++) B(nd,{t:t+0.008+i*0.017+R()*0.008,type:'bandpass',freq:1800+R()*2600,q:4,dur:0.012,gain:0.32});   /* lascas */
+      B(nd,{t:t+0.2+R()*0.06,type:'bandpass',freq:2600+R()*900,q:6,dur:0.01,gain:0.18}); break; }
     case 'arruma': { const nd=o(0.4); B(nd,{t,type:'bandpass',freq:900,q:1,dur:0.15,gain:0.12,attack:0.03}); break; } } }catch(e){} }
 
 /* ---------------- coreografias (tempos em segundos; d = duração do uso) ---------------- */
@@ -29060,9 +29073,20 @@ function svAnBuild(kind,id,d,it){ const o=svAnTL(), T=d+0.42, A0=d;
   else if(kind==='encher'){ const U=svV(0,-0.55,-0.83).normalize(), c0=svV(0.04,-0.27,-0.42), hold=svkG('R',c0,U,[-1,0,0],0.026), low=svkG('R',[0.12,-0.55,-0.4],U,[-1,0,0],0.026);
     o.r(0,low).r(0.45,hold).r(A0-0.15,svkUp(hold,0.005,0)).r(A0+0.15,svkG('R',[0.06,-0.17,-0.32],[0,1,0.1],[1,0,-0.2],0.026)).r(T,low).s(0.4,{w:1}).s(A0,{w:1}).c(0.15,0).c(0.5,0.24).c(A0,0.24).c(T,0);
     for(let t=0.5;t<A0-0.15;t+=0.26) o.e(t,'agua'); o.fx.fill=[0.5,A0-0.15]; }
-  else { /* mexer: fabricar / desmontar */ const lc=[-0.05,-0.2,-0.33], lh=svkG('L',lc,[0.2,1,0.1],[-1,0,0.1],0.02), up=svkF([0.035,-0.13,-0.31],[-0.6,0.25,-0.75],[0.2,0.95,0.15],SVAN_FIST,1.1), dn=svkF([0.02,-0.17,-0.315],[-0.6,0.1,-0.78],[0.2,0.97,0.0],SVAN_FIST,1.1);
+  else if(kind==='quebrar'){ /* desmontar: a peça apoiada na palma esquerda, a direita bate com o martelo (ou com uma pedra) e os pedaços saltam */
+    const ham=id==='_desm', N=svV(0.05,1,0.3).normalize(), lc=svV(ham?-0.045:-0.01,-0.17,-0.4), LF=[0.3,0.25,-0.92], lh=svkP('L',lc,LF,N), ldn=svkP('L',lc.clone().add(svV(0,-0.012,0)),LF,N), top=lc.clone().addScaledVector(N,0.036);
+    let up,hit,bnc; if(ham){ const U=svV(-0.866,0.204,-0.458), tg=top.clone().add(svV(0,0.013,0)), hs=tg.clone().addScaledVector(U,-0.165);
+      hit=svkG('R',hs,U,[0.3,0.9,0.25],0.0115); bnc=svkG('R',hs.clone().add(svV(0.006,0.02,0.004)),svV(-0.8,0.32,-0.5),[0.3,0.9,0.25],0.0115); up=svkG('R',[0.115,-0.085,-0.27],svV(-0.2,0.92,0.33),[0.9,-0.05,0.45],0.0115); }
+    else { /* pedra no punho: a manga tem que sair para a direita e para baixo (costas da mão calculadas a partir disso) */ const D=svV(-0.42,0.5,-0.76).normalize(), Bf=U=>D.clone().cross(U), U1=svV(-0.866,0.204,-0.458), U2=svV(-0.8,0.32,-0.5).normalize();
+      hit=svkG('R',top.clone().add(svV(0.034,0.034,0.012)),U1,Bf(U1),0.03,SVAN_FIST); bnc=svkG('R',top.clone().add(svV(0.04,0.06,0.016)),U2,Bf(U2),0.03,SVAN_FIST); up=svkG('R',[0.11,-0.045,-0.335],svV(-0.2,0.92,0.33),[0.9,-0.05,0.45],0.03,SVAN_FIST); }
+    const lowL=svkP('L',[-0.15,-0.52,-0.32],LF,N); o.l(0,lowL).l(0.3,lh).r(0,lowR(SVAN_FIST)).r(0.34,up).s(0.3,{w:1}).c(0.2,0).c(0.42,0.13);
+    const n=Math.max(2,Math.floor((A0-0.5)/0.5)), sp=(A0-0.5)/n; o.fx.qh=[];
+    for(let i=0;i<n;i++){ const tb=0.45+i*sp, th=tb+Math.min(0.24,sp*0.48); o.r(tb,up).r(th-0.07,svAnLerpK(up,hit,0.55)).r(th,hit).r(th+0.06,bnc).r(Math.min(tb+sp-0.02,th+0.24),up).l(th,ldn).l(th+0.09,lh).e(th,'golpe',ham?1:0).c(th-0.01,0.13).c(th+0.02,0.155).c(th+0.12,0.13);
+      const a=Math.floor(i*6/n), b=Math.floor((i+1)*6/n); for(let k=a;k<b;k++) o.fx.qh[k]=th; }
+    o.r(A0,up).l(A0,lh).l(T,lowL).r(T,lowR(SVAN_FIST)).s(A0,{w:1}).c(A0,0.13).c(T,0); }
+  else { /* mexer: fabricar */ const lc=[-0.05,-0.2,-0.33], lh=svkG('L',lc,[0.2,1,0.1],[-1,0,0.1],0.02), up=svkF([0.035,-0.13,-0.31],[-0.6,0.25,-0.75],[0.2,0.95,0.15],SVAN_FIST,1.1), dn=svkF([0.02,-0.17,-0.315],[-0.6,0.1,-0.78],[0.2,0.97,0.0],SVAN_FIST,1.1);
     o.l(0,svkG('L',[-0.15,-0.5,-0.3],[0.2,1,0.1],[-1,0,0.1],0.02)).l(0.3,lh).r(0,lowR(SVAN_FIST)).r(0.32,up).l(A0,lh).l(T,svkG('L',[-0.15,-0.5,-0.3],[0.2,1,0.1],[-1,0,0.1],0.02)).r(T,lowR(SVAN_FIST)).s(0.3,{w:1}).s(A0,{w:1}).c(0.2,0).c(0.45,0.12).c(A0,0.12).c(T,0);
-    for(let t=0.45;t<A0-0.1;t+=0.42){ o.r(t,up).r(t+0.12,dn).r(t+0.3,up).e(t+0.12,id==='_des'?'tampa':'bate'); } o.r(A0,up); }
+    for(let t=0.45;t<A0-0.1;t+=0.42){ o.r(t,up).r(t+0.12,dn).r(t+0.3,up).e(t+0.12,'bate'); } o.r(A0,up); }
   return svAnFin(o,T); }
 
 /* ---------------- início, tempo e fim ---------------- */
@@ -29077,12 +29101,12 @@ v9On('frame',dt=>{ dt=Math.min(0.1,dt||0.016); if(CUR!=='surv'){ if(SVAN.A) svAn
   const A=SVAN.A; if(SVU.it&&(!A||A.it!==SVU.it)&&G.state==='playing'&&!P.down){ const k=svAnKind(SVU.it); if(A) svAnEnd(); if(k) svAnStart(SVU.it,k,Math.max(0.6,SVU.dur||1)); }
   const B=SVAN.A; if(!B) { SVAN.camP=lerp(SVAN.camP,0,Math.min(1,dt*8)); return; } if(P.down||G.state==='over'){ svAnEnd(); return; }
   if(B.it&&!B.done){ if(SVU.it===B.it) B.t=Math.max(B.t,SVU.t); else { B.done=true; if((SVU.t||0)<B.dur-0.02) B.t=Math.max(B.t,B.T-0.42); else B.t=Math.max(B.t,B.dur); } }
-  else B.t+=dt; SVAN.code=B.it&&!B.done?SVAKC.indexOf(B.kind):0; if(B.t>=B.T){ svAnEnd(); return; }
+  else B.t+=dt; SVAN.code=B.it&&!B.done?(B.kind==='quebrar'?15:SVAKC.indexOf(B.kind)):0; if(B.t>=B.T){ svAnEnd(); return; }
   /* eventos: sons e estado dos objetos */ const E=B.tl.ev; while(B.ev<E.length&&E[B.ev][0]<=B.t){ const [,n,a]=E[B.ev++]; svAnEvt(B,n,a); }
   SVAN.camP=svAnCAt(B.tl.cam,B.t); if(B.it&&HQS.q!==B.q&&!SVI.open&&HFX&&!HFX.on){ try{ hfxStart('svu',false); }catch(e){} } });
-function svAnEvt(A,n,a){ if(n==='bite'&&HQS.q===A.q&&HQS.prop.R){ /* mordida onde a boca encostou: ponto da maçã mais perto da câmera */ const f=HQS.prop.R.getObjectByName('fruta'); if(f){ HFX.g.updateMatrixWorld(true); const c=f.worldToLocal(svV(0,0,0)).normalize(); c.x+=(Math.random()-0.5)*0.5+(a%2?0.25:-0.25); c.y+=0.5+(Math.random()-0.5)*0.3; A.bites[a]=c.normalize(); } }
+function svAnEvt(A,n,a){ if(n==='golpe'){ svAnSnd(n,a); return; } if(n==='bite'&&HQS.q===A.q&&HQS.prop.R){ /* mordida onde a boca encostou: ponto da maçã mais perto da câmera */ const f=HQS.prop.R.getObjectByName('fruta'); if(f){ HFX.g.updateMatrixWorld(true); const c=f.worldToLocal(svV(0,0,0)).normalize(); c.x+=(Math.random()-0.5)*0.5+(a%2?0.25:-0.25); c.y+=0.5+(Math.random()-0.5)*0.3; A.bites[a]=c.normalize(); } }
   if(SVANSND.has(n)) svAnSnd(n); }
-const SVANSND=new Set(['morde','quebra','morde2','masca','gole','ahh','tampa','abre_lata','rasga','pacote','colher','canudo','sugar','amassa','chacoalha','pop','engole','pano','rasga_pano','fita','kit','pilha','clique','agua','bate','arruma']);
+const SVANSND=new Set(['morde','quebra','morde2','masca','gole','ahh','tampa','abre_lata','rasga','pacote','colher','canudo','sugar','amassa','chacoalha','pop','engole','pano','rasga_pano','fita','kit','pilha','clique','agua','bate','arruma','golpe']);
 /* estado de cada objeto no tempo t (vale para a primeira pessoa e para o Sargento do inventário) */
 function svAnLastEv(A,n,t,def){ let v=def; for(const e of A.tl.ev){ if(e[0]>t) break; if(e[1]===n) v=e[2]===undefined?1:e[2]; } return v; }
 function svAnCount(A,n,t){ let c=0; for(const e of A.tl.ev){ if(e[0]>t) break; if(e[1]===n) c++; } return c; }
@@ -29104,6 +29128,9 @@ function svAnState(root,A,t,fp){ const nm=root.userData.svn||(root.userData.svn=
   if(A.kind==='enfaixar'&&rl2) rl2.parent.visible=svAnLastEv(A,'roll',t,1)===1;
   const wr=by('wrap'); if(wr&&fx.wrap){ const k=clamp((t-fx.wrap[0])/(fx.wrap[1]-fx.wrap[0]),0,1); wr.visible=k>0.02; wr.scale.set(1,Math.max(0.02,k),1); wr.position.y=0.0425*(1-k); }
   const kb=by('kitbox'); if(kb) kb.visible=svAnLastEv(A,'kitbox',t,1)===1; const lid=by('lid'); if(lid) lid.rotation.x=-1.9*smooth(clamp((t-0.42)/0.28,0,1));
+  const dq=by('dq'); if(dq&&fx.qh){ let shake=0; for(let i=0;i<6;i++){ const m=by('q'+i); if(!m) continue; const th=fx.qh[i]; const dt=th==null?-1:t-th;
+      if(dt<0){ m.visible=true; m.position.copy(m.userData.p0); m.rotation.x=0; m.rotation.z=0; } else { m.visible=dt<0.55; const a=i*2.39+1; m.position.set(m.userData.p0.x+Math.cos(a)*dt*0.32,m.userData.p0.y+dt*0.5-dt*dt*2.6,m.userData.p0.z+Math.sin(a)*dt*0.22); m.rotation.x=dt*14; m.rotation.z=dt*9; } }
+    for(const th of fx.qh){ if(th!=null&&t>=th&&t<th+0.12) shake=1-(t-th)/0.12; } dq.position.set(Math.sin(t*90)*0.0025*shake,-0.003*shake,0); const qp=by('qp'); if(qp) qp.visible=fx.qh[5]==null||t<fx.qh[5]; }
   const ph=by('pilhas'); if(ph) ph.visible=svAnLastEv(A,'pilhas',t,0)===1; const ln=by('lens'); if(ln){ const on=svAnCount(A,'lens',t)>0; ln.material.color.setHex(on?0xfff4c8:0x4a4a40); } }
 
 /* ---------------- primeira pessoa: aplica a pose nas mãos do viewmodel ---------------- */
@@ -29126,7 +29153,7 @@ function svAnStrip(A,pr,pl,k,ph){ if(!SVAN.strip){ const m=new THREE.Mesh(new TH
 { const f0=hfxFrame; hfxFrame=function(dt){ if(HFX.on&&HQS.q&&HQS.q.svu) return svAnFP(dt); return f0.apply(this,arguments); }; }
 { const hb=svHandBob; svHandBob=function(dt){ if(HFX.on&&HQS.q&&HQS.q.svu) return; return hb.apply(this,arguments); }; }
 /* câmera: inclina para trás ao beber, olha para baixo ao enfaixar/encher, balança na mordida (só na primeira pessoa) */
-{ const vc=v9Cam; v9Cam=function(dt){ const r=vc.apply(this,arguments); try{ if(CUR==='surv'&&G.state==='playing'&&Math.abs(SVAN.camP)>0.0005&&!(typeof tpsLive==='function'&&tpsLive())&&!(typeof V9CAM!=='undefined'&&V9CAM.fn)) camera.rotation.x+=SVAN.camP*(SVAN.camP>0&&SVAN.A&&(SVAN.A.kind==='enfaixar'||SVAN.A.kind==='kit'||SVAN.A.kind==='encher'||SVAN.A.kind==='mexer'||SVAN.A.kind==='pilhas')?-1:1); }catch(e){} return r; }; }
+{ const vc=v9Cam; v9Cam=function(dt){ const r=vc.apply(this,arguments); try{ if(CUR==='surv'&&G.state==='playing'&&Math.abs(SVAN.camP)>0.0005&&!(typeof tpsLive==='function'&&tpsLive())&&!(typeof V9CAM!=='undefined'&&V9CAM.fn)) camera.rotation.x+=SVAN.camP*(SVAN.camP>0&&SVAN.A&&(SVAN.A.kind==='enfaixar'||SVAN.A.kind==='kit'||SVAN.A.kind==='encher'||SVAN.A.kind==='mexer'||SVAN.A.kind==='quebrar'||SVAN.A.kind==='pilhas')?-1:1); }catch(e){} return r; }; }
 /* os sons padrão do 84 (gole genérico / tique) dão lugar aos da animação */
 { const us=svUseStart; svUseStart=function(it){ const k=svAnKind(it); if(!k) return us.apply(this,arguments); const g0=Snd.gulp, u0=Snd.ui; Snd.gulp=function(){}; Snd.ui=function(n){ if(n==='tick') return; return u0.apply(this,arguments); };
     try{ return us.apply(this,arguments); } finally{ Snd.gulp=g0; Snd.ui=u0; } }; }
@@ -29194,16 +29221,17 @@ function svAiTick(){ const A=SVAN.A, B=svAiBones(); if(!B) return; const want=A&
 
 /* ---------------- terceira pessoa e parceiros do cooperativo ---------------- */
 v9On('frame',()=>{ if(CUR==='surv'&&NET.mode&&SVAN.code) V9NX|=(SVAN.code&15)<<2; });
-function svAnAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp; let code=mine?SVAN.code:(((rp.v9x|0)>>2)&15); if(code>=SVAKC.length) code=0;   /* 14 = chute (AD) */
+function svAnAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp; let code=mine?SVAN.code:(((rp.v9x|0)>>2)&15); if(code>=SVAKC.length&&code!==15) code=0;   /* 14 = chute (AD), 15 = desmontar */
   rp.svAk=lerp(rp.svAk||0,code?1:0,1-Math.exp(-dt*8)); if(code) rp.svAc=code; const k=rp.svAk;
   if(k<0.01){ if(rp._svGun!=null){ if(rp.gunH) rp.gunH.visible=rp._svGun; rp._svGun=null; } return; } if(rp._svGun==null&&rp.gunH) rp._svGun=rp.gunH.visible; if(rp.gunH) rp.gunH.visible=!!rp._svGun&&k<0.25;
-  const kind=SVAKC[rp.svAc]||'fruta', P2=rp.parts, t=(rp.animT||0), cyc=Math.max(0,Math.sin(t*2.4)); const aR=P2.armR, aL=P2.armL, fR=aR&&aR.userData.fo, fL=aL&&aL.userData.fo;
+  const kind=rp.svAc===15?'quebrar':SVAKC[rp.svAc]||'fruta', P2=rp.parts, t=(rp.animT||0), cyc=Math.max(0,Math.sin(t*2.4)); const aR=P2.armR, aL=P2.armL, fR=aR&&aR.userData.fo, fL=aL&&aL.userData.fo;
   let r=[-0.55,0,-0.3], rf=-2.1+cyc*0.35, l=null, lf=0, hd=0;
   if(kind==='garrafa'||kind==='latinha'||kind==='caixinha'){ r=[-1.25,0,-0.45]; rf=-1.75; hd=-0.3; }
   else if(kind==='lata'){ r=[-0.5-cyc*0.25,0,-0.35]; rf=-1.8-cyc*0.5; l=[-0.85,0,0.35]; lf=-1.3; hd=0.15; }
   else if(kind==='pacote'||kind==='remedio'){ l=[-0.85,0,0.3]; lf=-1.25; hd=0.1; }
   else if(kind==='enfaixar'||kind==='kit'){ l=[-1.0,0,0.75]; lf=-1.2; r=[-0.9+Math.sin(t*12)*0.15,0,-0.55+Math.cos(t*12)*0.15]; rf=-1.3; hd=0.35; }
   else if(kind==='pilhas'||kind==='mexer'||kind==='encher'){ l=[-0.95,0,0.3]; lf=-1.0; r=[-0.95+Math.max(0,Math.sin(t*14))*0.2,0,-0.3]; rf=-1.0; hd=0.4; }
+  else if(kind==='quebrar'){ const sw=Math.max(0,Math.sin(t*8)); l=[-0.9,0,0.3]; lf=-1.05; r=[-1.55+Math.pow(sw,3)*0.95,0,-0.35]; rf=-1.2+sw*0.5; hd=0.45; }
   if(aR){ aR.rotation.x=lerp(aR.rotation.x,r[0],k); aR.rotation.z=lerp(aR.rotation.z,r[2],k); } if(fR) fR.rotation.x=lerp(fR.rotation.x,rf,k);
   if(l&&aL){ aL.rotation.x=lerp(aL.rotation.x,l[0],k); aL.rotation.z=lerp(aL.rotation.z,l[2],k); if(fL) fL.rotation.x=lerp(fL.rotation.x,lf,k); } if(P2.head) P2.head.rotation.x+=hd*k; }
 { const a0=animAvatar; animAvatar=function(rp,dt){ const r=a0.apply(this,arguments); try{ svAnAvatar(rp,dt||0.016); }catch(e){} return r; }; }
@@ -29355,11 +29383,11 @@ v9Css(`.sv-peso{position:fixed;left:50%;bottom:93px;transform:translateX(-50%);f
 { const u0=updatePlayer; updatePlayer=function(dt){ if(CUR==='surv'&&SLD.on&&IN.edges) IN.edges.delete('jump'); return u0.apply(this,arguments); }; }
 
 /* ---------------- zumbis caçando quase na velocidade do jogador ---------------- */
-const SVZR={fast:{errantes:0.12,ouvido:0.1,sonambulos:0.04,enxame:0.18,arrombadores:0.12,noturnos:0.14}};
+const SVZR={fast:{errantes:0.035,ouvido:0.03,sonambulos:0.01,enxame:0.06,arrombadores:0.035,noturnos:0.045}};
 function svZRunRef(){ return BASE_SPD*1.55; }
-v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.12;
+v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.035;
   for(const z of zombies){ if(z.dead||z.kind==='dog') continue;
-    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=svZRunRef()*(fast?rand(1.02,1.08):rand(0.84,0.93))*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
+    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=svZRunRef()*(fast?rand(1.01,1.05):rand(0.78,0.88))*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
     const hunt=z.state==='inside'&&!z.svIdle&&!z.svInv&&z.svH==null&&!z.crawl&&!z.limp;
     if(hunt){ z.speed=z.svRun; if(z.kind!=='brute') z.runner=true; } else { z.speed=z.svB; z.runner=z.svR0; } } });
 CMDS.sv_chute={d:'sv_chute · usa o chute do Sargento agora (sem recarga)',f:()=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } AB.cd=0; AB.act=0; abUse(); }};
@@ -29590,6 +29618,128 @@ v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVMP.mini) SVMP.mini.classList.remove('s
 { const s0=svSaveData; svSaveData=function(){ const d=s0.apply(this,arguments); try{ if(d) d.mpins=SVMP.pins.slice(0,6); }catch(e){} return d; }; }
 { const l0=svLoadApply; svLoadApply=function(d){ const r=l0.apply(this,arguments); try{ SVMP.pins=Array.isArray(d&&d.mpins)?d.mpins.filter(q=>q&&isFinite(q.x)&&isFinite(q.z)).slice(0,6):[]; SVMP.base=null; }catch(e){} return r; }; }
 CMDS.sv_mapa2={d:'sv_mapa2 · ganha um mapa turístico e abre na mão (vento: sv_mapa2 vento)',f:a=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } if(!svMpHave()) svBagAdd({id:'mapa',q:1}); SVMP.on=false; svMpOpen(); if(a[0]==='vento') SVMP.gustAt=0.8; cprint('ok'); }};
+
+/* ---- AF_surv_invsons.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · INVENTÁRIO: SONS, SHIFT+CLIQUE E PROGRESSO NO ESPAÇO =================
+   · sons para todas as ações do inventário (estilo Arc Raiders): abrir/fechar a mochila (zíper), passar o mouse, pegar o item,
+     soltar no espaço com som do material (metal, vidro, pano, papel, madeira, plástico, munição), empilhar, equipar arma,
+     arma branca e mochila, largar no chão, dividir, pegar tudo, menu do botão direito, informações, fabricar e desmontar.
+     Os sons antigos (Snd.place/ui/ammoBox) ficam mudos durante essas ações para não tocar dobrado
+   · Shift+clique: recipiente → mochila (completa primeiro as pilhas do mesmo item, depois um espaço vazio; o que não couber fica);
+     mochila → recipiente aberto; espaço do personagem → mochila. O ícone voa até o espaço onde caiu
+   · desmontar e usar: o espaço do item enche de baixo para cima (camada dourada meio transparente) até terminar;
+     ao fim do desmontar, lascas saltam do espaço */
+const SVIS={dep:0,mute:0,hovT:0,lastHov:null};
+const SVISMAT={metal:['sucata','molas','pecas','pregos','cano','martelo','marreta','lata_vazia','gazua','granada','silenciador','gerador','feijao','sardinha','racao','refri','cerveja','pilhas','lamparina','comida_estragada','pe_de_cabra','facao','machado','faca'],
+  vidro:['agua','agua_suja','garrafa_vazia','oleo_coz','bomba'], pano:['pano','trapos','bandagem','bandagem_s','m_escolar','m_trilha','m_militar','bolsa','sapato','fita'],
+  papel:['lixo','jornal','mapa','mapa_c'], madeira:['madeira','taco','taco_pregos'], pedra:['tijolo']};
+const SVISM={}; for(const k in SVISMAT) for(const id of SVISMAT[k]) SVISM[id]=k;
+function svISMat(it){ if(!it) return 'plastico'; if(it.id==='w') return 'arma'; if(it.id.startsWith('m:')) return 'municao'; return SVISM[it.id]||'plastico'; }
+
+/* ---------------- sons sintetizados ---------------- */
+function svIS(n,a){ try{ if(!Snd.ctx) return; const t=Snd.now, o=v=>Snd.out(v||0.6,0,0.04,null), B=(nd,b)=>Snd.burstTo(nd,b), O=(nd,b)=>Snd.oscTo(nd,b), R=Math.random;
+  switch(n){
+    case 'abrir': { const nd=o(0.55); for(let i=0;i<13;i++) B(nd,{t:t+i*0.018,type:'bandpass',freq:1900+i*120+R()*300,q:5,dur:0.007,gain:0.34}); B(nd,{t,type:'lowpass',freq:800,dur:0.22,gain:0.12,attack:0.04}); B(nd,{t:t+0.25,type:'lowpass',freq:260,dur:0.05,gain:0.3}); break; }
+    case 'fechar': { const nd=o(0.5); for(let i=0;i<9;i++) B(nd,{t:t+i*0.016,type:'bandpass',freq:3100-i*130+R()*300,q:5,dur:0.007,gain:0.3}); B(nd,{t:t+0.15,type:'lowpass',freq:240,dur:0.06,gain:0.35}); break; }
+    case 'hover': { const nd=o(0.35); B(nd,{t,type:'bandpass',freq:3800+R()*500,q:6,dur:0.005,gain:0.12}); break; }
+    case 'menu': { const nd=o(0.45); B(nd,{t,type:'bandpass',freq:2600,q:4,dur:0.008,gain:0.35}); O(nd,{t,freq:1400,dur:0.03,gain:0.03,type:'triangle'}); break; }
+    case 'info': { const nd=o(0.45); B(nd,{t,type:'highpass',freq:1800,freqEnd:5200,dur:0.14,gain:0.14,attack:0.03}); B(nd,{t:t+0.12,type:'bandpass',freq:1200,q:1,dur:0.04,gain:0.12}); break; }
+    case 'pegar': { const nd=o(0.45); B(nd,{t,type:'bandpass',freq:1300,q:1,dur:0.07,gain:0.16,attack:0.015}); svIS('tique',a); break; }
+    case 'tique': { const nd=o(0.4), m=a||'plastico'; const f={metal:3200,arma:2600,municao:3600,vidro:4200,pano:900,papel:2400,madeira:1400,pedra:1100,plastico:2900}[m]||2600; B(nd,{t,type:'bandpass',freq:f,q:3,dur:0.01,gain:0.22}); break; }
+    case 'soltar': { const nd=o(0.65), m=a||'plastico';
+      if(m==='metal'||m==='arma'){ B(nd,{t,type:'lowpass',freq:340,dur:0.04,gain:0.4}); B(nd,{t,type:'bandpass',freq:2400+R()*500,q:3,dur:0.02,gain:0.4}); O(nd,{t,freq:m==='arma'?1150:1800+R()*300,freqEnd:m==='arma'?1000:1550,dur:0.16,gain:0.05,type:'triangle'}); if(m==='arma') B(nd,{t:t+0.05,type:'bandpass',freq:1600,q:4,dur:0.015,gain:0.3}); }
+      else if(m==='municao'){ for(let i=0;i<4;i++){ B(nd,{t:t+i*0.03+R()*0.01,type:'bandpass',freq:3400+R()*1200,q:6,dur:0.01,gain:0.25}); O(nd,{t:t+i*0.03,freq:4200+R()*800,dur:0.05,gain:0.015,type:'sine'}); } }
+      else if(m==='vidro'){ B(nd,{t,type:'bandpass',freq:3600,q:4,dur:0.01,gain:0.3}); O(nd,{t,freq:2500+R()*300,dur:0.24,gain:0.04}); O(nd,{t,freq:3900+R()*300,dur:0.16,gain:0.025}); B(nd,{t,type:'lowpass',freq:400,dur:0.03,gain:0.25}); }
+      else if(m==='pano'){ B(nd,{t,type:'lowpass',freq:700,dur:0.09,gain:0.32,attack:0.015}); B(nd,{t:t+0.02,type:'bandpass',freq:1600,q:0.8,dur:0.06,gain:0.08}); }
+      else if(m==='papel'){ for(let i=0;i<4;i++) B(nd,{t:t+i*0.02,type:'highpass',freq:2600+R()*1600,dur:0.02,gain:0.12}); B(nd,{t,type:'bandpass',freq:1500,q:0.8,dur:0.05,gain:0.1}); }
+      else if(m==='madeira'||m==='pedra'){ B(nd,{t,type:'bandpass',freq:m==='pedra'?480:650,q:2,dur:0.05,gain:0.5}); B(nd,{t,type:'lowpass',freq:280,dur:0.06,gain:0.35}); }
+      else { for(let i=0;i<3;i++) B(nd,{t:t+i*0.017,type:'bandpass',freq:2800+R()*2000,q:3,dur:0.012,gain:0.2}); B(nd,{t,type:'lowpass',freq:500,dur:0.03,gain:0.25}); }
+      break; }
+    case 'empilha': { svIS('soltar',a); setTimeout(()=>svIS('tique',a),70); break; }
+    case 'arma': { try{ Snd.sample('rl_slide',{vol:0.28,rate:1.05}); }catch(e){} const nd=o(0.55); B(nd,{t,type:'lowpass',freq:300,dur:0.05,gain:0.35}); B(nd,{t:t+0.02,type:'bandpass',freq:900,q:1,dur:0.12,gain:0.1,attack:0.02}); break; }
+    case 'melee': { const nd=o(0.6), m=a||'metal'; B(nd,{t,type:'bandpass',freq:850,q:1,dur:0.14,gain:0.14,attack:0.03}); if(m==='madeira'){ B(nd,{t:t+0.1,type:'bandpass',freq:620,q:2,dur:0.05,gain:0.45}); } else { O(nd,{t:t+0.1,freq:2300,freqEnd:1900,dur:0.2,gain:0.05,type:'triangle'}); B(nd,{t:t+0.1,type:'bandpass',freq:3000,q:4,dur:0.015,gain:0.3}); } break; }
+    case 'mochila': { svIS('abrir'); const nd=o(0.6); B(nd,{t:t+0.3,type:'lowpass',freq:220,dur:0.08,gain:0.45}); B(nd,{t:t+0.32,type:'bandpass',freq:1100,q:1.5,dur:0.03,gain:0.18}); break; }
+    case 'chao': { const nd=o(0.65); B(nd,{t,type:'lowpass',freq:200,dur:0.09,gain:0.5}); B(nd,{t:t+0.01,type:'bandpass',freq:700,q:1,dur:0.05,gain:0.18}); setTimeout(()=>svIS('tique',a),40); break; }
+    case 'dividir': { const nd=o(0.45); B(nd,{t,type:'bandpass',freq:2100,q:2,dur:0.02,gain:0.25}); B(nd,{t:t+0.06,type:'bandpass',freq:2600,q:2,dur:0.02,gain:0.22}); break; }
+    case 'tudo': { for(let i=0;i<4;i++) setTimeout(()=>svIS('soltar',['plastico','metal','pano','papel'][i]),i*55); break; }
+    case 'negado': { const nd=o(0.5); O(nd,{t,freq:150,dur:0.07,gain:0.07,type:'square',lp:700}); O(nd,{t:t+0.09,freq:120,dur:0.09,gain:0.07,type:'square',lp:700}); break; }
+    case 'craft_ini': { const nd=o(0.5); B(nd,{t,type:'bandpass',freq:900,q:1,dur:0.12,gain:0.14,attack:0.02}); svIS('tique','metal'); break; }
+    case 'craft_fim': { try{ Snd.sample('reward_pop',{vol:0.22}); }catch(e){} const nd=o(0.55); B(nd,{t,type:'lowpass',freq:300,dur:0.05,gain:0.35}); O(nd,{t:t+0.04,freq:880,dur:0.12,gain:0.04,type:'triangle'}); O(nd,{t:t+0.12,freq:1320,dur:0.18,gain:0.035,type:'triangle'}); break; }
+    case 'des_fim': { const nd=o(0.7); B(nd,{t,type:'bandpass',freq:1600,q:1.5,dur:0.04,gain:0.4}); B(nd,{t,type:'lowpass',freq:260,dur:0.08,gain:0.35}); for(let i=0;i<7;i++) B(nd,{t:t+0.03+i*0.035+R()*0.02,type:'bandpass',freq:2200+R()*2600,q:5,dur:0.01,gain:0.22}); break; }
+  } }catch(e){} }
+
+/* ---------------- mudo nos sons antigos enquanto a ação toca o seu ---------------- */
+function svISQuiet(fn){ const p0=Snd.place, u0=Snd.ui, a0=Snd.ammoBox; Snd.place=function(){}; Snd.ui=function(){}; Snd.ammoBox=function(){};
+  try{ return fn(); } finally{ Snd.place=p0; Snd.ui=u0; Snd.ammoBox=a0; } }
+/* foto do estado para saber o que a ação mudou */
+function svISSig(){ const q=l=>l.reduce((s,i)=>s+(i.q||1),0)+'/'+l.length; return {b:q(SVB.items),c:SVI.cont?q(SVI.cont.items):'',w:Wp.inv.map(s=>s.id).join(','),m:SVB.melee?SVB.melee.id:'',p:SVB.pack||'',u:SVU.it}; }
+function svISKind(a,b,it){ if(a.u!==b.u) return null; /* começou a usar: a animação toca o som */
+  if(a.w!==b.w) return ['arma']; if(a.m!==b.m) return b.m?['melee',svISMat({id:b.m})]:['soltar',svISMat(it)]; if(a.p!==b.p) return ['mochila'];
+  if(a.b!==b.b||a.c!==b.c){ const [qa,na]=a.b.split('/').map(Number), [qb,nb]=b.b.split('/').map(Number); if(qb>qa&&nb===na) return ['empilha',svISMat(it)]; return ['soltar',svISMat(it)]; }
+  return ['negado']; }
+function svISWrap(name,kindOf){ const f0=window[name]; if(typeof f0!=='function') return; window[name]=function(){ if(CUR!=='surv'||SVIS.dep) return f0.apply(this,arguments);
+    const args=arguments, it=kindOf.it?kindOf.it(args):null, a=svISSig(); SVIS.dep++; let r; try{ r=svISQuiet(()=>f0.apply(this,args)); } finally{ SVIS.dep--; }
+    const k=kindOf.k?kindOf.k(a,svISSig(),it,args,r):svISKind(a,svISSig(),it); if(k) svIS(k[0],k[1]); return r; }; }
+const svISit0=args=>{ try{ return svItemAt(args[0]); }catch(e){ return null; } };
+svISWrap('svMove',{it:svISit0});
+svISWrap('svQuick',{it:svISit0, k:(a,b,it,args)=>{ if(args[1]&&SVI.open) return null; return svISKind(a,b,it); }});   /* botão direito abre o menu (som do menu) */
+svISWrap('svDropGround',{it:svISit0, k:(a,b,it)=>a.b===b.b&&a.w===b.w&&a.m===b.m&&a.p===b.p?['negado']:['chao',svISMat(it)]});
+svISWrap('svTakeAll',{k:(a,b)=>a.b===b.b&&a.w===b.w&&a.m===b.m&&a.p===b.p?['negado']:['tudo']});
+svISWrap('svDropN',{it:svISit0, k:(a,b,it)=>a.b===b.b?['negado']:['chao',svISMat(it)]});
+svISWrap('svTakeN',{it:svISit0, k:(a,b,it)=>a.b===b.b?['negado']:['soltar',svISMat(it)]});
+svISWrap('svSplit',{it:svISit0, k:(a,b)=>a.b===b.b?['negado']:['dividir']});
+svISWrap('svCtxOpen',{k:()=>['menu']});
+svISWrap('svInfoOpen',{k:()=>['info']});
+svISWrap('svCraftStart',{k:(a,b,it,args,r)=>r?['craft_ini']:['negado']});
+svISWrap('svCraftDone',{k:(a,b)=>a.b===b.b?['negado']:['craft_fim']});
+{ const o0=svInvOpen; svInvOpen=function(){ if(CUR!=='surv') return o0.apply(this,arguments); const was=SVI.open; const r=svISQuiet(()=>o0.apply(this,arguments)); if(SVI.open&&!was) svIS('abrir'); return r; }; }
+{ const c0=svInvClose; svInvClose=function(){ const was=SVI.open; const r=c0.apply(this,arguments); if(was&&!SVI.open&&CUR==='surv') svIS('fechar'); return r; }; }
+{ const o0=svCraftOpen; svCraftOpen=function(){ if(CUR!=='surv') return o0.apply(this,arguments); const r=svISQuiet(()=>o0.apply(this,arguments)); svIS('info'); return r; }; }
+/* pegar o item (começou a arrastar) */
+{ const m0=svDragMove; svDragMove=function(e){ const d=SVI.drag, was=d&&d.on; const r=m0.apply(this,arguments); if(d&&!was&&d.on) svIS('pegar',svISMat(svItemAt(d.src))); return r; }; }
+/* passar o mouse por itens, receitas e botões */
+addEventListener('mouseover',e=>{ if(CUR!=='surv') return; const t=e.target&&e.target.closest&&e.target.closest('#svinv .sv2sl.sv2it, #svinv .svb, #svctx .co, .sccr, #svcraft button'); if(!t||t===SVIS.lastHov) return; SVIS.lastHov=t; const n=performance.now(); if(n-SVIS.hovT<45) return; SVIS.hovT=n; svIS('hover'); },true);
+addEventListener('mousedown',e=>{ if(CUR!=='surv') return; const t=e.target&&e.target.closest&&e.target.closest('#svinv .svb, #svcraft button, .sccr'); if(t) svIS('menu'); },true);
+
+/* ---------------- Shift+clique: manda direto para o outro lado ---------------- */
+function svShiftMove(src,from){ const it=svItemAt(src); if(!it||!svShown(it)) return; const w=src[0], a=svISSig(); let to=null; const before=new Map(SVB.items.map(q=>[q,q.q||1]));
+  SVIS.dep++; try{ svISQuiet(()=>{
+    if(w==='c'){ const f=svFits(it); if(f<1){ toast('A mochila está cheia.',{bad:true}); return; } const i=SVI.cont.items.indexOf(it);
+      if(f>=(it.q||1)){ SVI.cont.items.splice(i,1); svBagAdd(it); } else { it.q-=f; svBagAdd(Object.assign({},it,{q:f})); toast('Coube só '+f+' na mochila.'); } to='bag'; }
+    else if(w==='b'){ if(!SVI.side||!SVI.cont||SVI.cont.virt){ toast('Abra um móvel ou monte para mandar o item para lá.',{bad:true}); return; } if(SVU.it===it||SVDS.it===it){ toast('Termine o que está fazendo com esse item.',{bad:true}); return; } const got=svPull(src); if(got){ svToCont(got); to='cont'; } }
+    else if(w==='e'){ svMove(src,'bag'); to='bag'; } }); } finally{ SVIS.dep--; }
+  const b=svISSig(); const k=svISKind(a,b,it); if(k) svIS(k[0],k[1]); if(!to||k&&k[0]==='negado'){ svInvDraw(); return; }
+  /* para onde foi: o espaço da mochila que ganhou quantidade (ou o novo); no recipiente, o último */
+  let dstSel=null; if(to==='bag'){ const hit=SVB.items.find(q=>!before.has(q)||before.get(q)<(q.q||1)); if(hit) dstSel=`[data-src="b:${hit.s}"]`; } else { const n=SVI.cont.items.length; dstSel=`[data-src="c:${n-1}"]`; }
+  svInvDraw(); if(from&&dstSel){ const el=SVI.el&&SVI.el.querySelector(dstSel); if(el) svISFly(it,from,el); } }
+function svISFly(it,from,el){ const r=el.getBoundingClientRect(); const g=v9El('div','sv-fly',svIcon(it)); g.style.left=(from.left+from.width/2)+'px'; g.style.top=(from.top+from.height/2)+'px'; g.style.width=from.width+'px'; g.style.height=from.height+'px'; document.body.appendChild(g);
+  el.classList.add('sv-land0'); requestAnimationFrame(()=>{ g.style.left=(r.left+r.width/2)+'px'; g.style.top=(r.top+r.height/2)+'px'; g.style.opacity='0.2'; g.style.transform='translate(-50%,-50%) scale(.7)'; });
+  setTimeout(()=>{ g.remove(); el.classList.remove('sv-land0'); el.classList.add('sv-land'); setTimeout(()=>el.classList.remove('sv-land'),380); },230); }
+{ const d0=svDragStart; svDragStart=function(e){ if(CUR==='surv'&&e.shiftKey&&e.button===0){ const s=e.currentTarget, src=s&&s.dataset.src; if(src){ e.preventDefault(); e.stopPropagation(); svShiftMove(src,s.getBoundingClientRect()); return; } } return d0.apply(this,arguments); }; }
+/* dica no rodapé */
+{ const f0=svInvFoot; svInvFoot=function(){ const r=f0.apply(this,arguments); try{ const k=SVI.el&&SVI.el.querySelector('.sv2ft > .sv2k'); if(k&&!k.dataset.svs){ k.dataset.svs=1; k.textContent+=' Shift+clique manda direto para o outro lado.'; } }catch(e){} return r; }; }
+
+/* ---------------- progresso no espaço: enche de baixo para cima ---------------- */
+v9Css(`.sv-fly{position:fixed;z-index:96;pointer-events:none;transform:translate(-50%,-50%);transition:left .22s cubic-bezier(.4,0,.2,1),top .22s cubic-bezier(.4,0,.2,1),opacity .22s,transform .22s;background:rgba(40,36,30,.9);border:1px solid #c9a24a;border-radius:3px}
+.sv-fly svg,.sv-fly img{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px)}
+#svinv .sv2sl.sv-land0{border-color:rgba(201,162,74,.5)}#svinv .sv2sl.sv-land{animation:svLand .38s ease-out}
+@keyframes svLand{0%{box-shadow:0 0 0 0 rgba(224,180,80,.0),inset 0 0 0 40px rgba(224,180,80,.35)}100%{box-shadow:0 0 0 6px rgba(224,180,80,0),inset 0 0 0 40px rgba(224,180,80,0)}}
+#svinv .sv-dpg{position:absolute;left:0;right:0;bottom:0;height:0;z-index:3;pointer-events:none;background:linear-gradient(0deg,rgba(224,180,80,.46),rgba(224,180,80,.2));border-top:2px solid rgba(255,224,150,.9);box-shadow:0 -3px 8px rgba(255,210,120,.25)}
+#svinv .sv2sl.sv-busy svg,#svinv .sv2sl.sv-busy img{filter:saturate(.6) brightness(.85)}
+#svinv .sv2sl.sv-busy::after{content:attr(data-svp);position:absolute;left:4px;top:3px;z-index:4;font-size:10px;color:#ffe2a0;text-shadow:0 1px 2px #000;letter-spacing:.06em}
+.sv-shard{position:fixed;z-index:96;width:5px;height:5px;pointer-events:none;background:#b89a6a;border-radius:1px;transition:transform .5s cubic-bezier(.2,.7,.4,1),opacity .5s}`);
+function svISBusyItem(){ if(!SVU.it) return null; if(typeof SVDS!=='undefined'&&SVDS.it&&(SVU.it.id==='_des'||SVU.it.id==='_desm')) return SVDS.it; return SVB.items.indexOf(SVU.it)>=0?SVU.it:null; }
+v9On('always',()=>{ if(!SVI.open||!SVI.el) return; const it=svISBusyItem(); const want=it&&it.s!=null?SVI.el.querySelector(`[data-src="b:${it.s}"]`):null;
+  for(const el of SVI.el.querySelectorAll('.sv2sl.sv-busy')) if(el!==want){ el.classList.remove('sv-busy'); const g=el.querySelector('.sv-dpg'); if(g) g.remove(); }
+  if(!want) return; let g=want.querySelector('.sv-dpg'); if(!g){ g=document.createElement('i'); g.className='sv-dpg'; want.appendChild(g); want.classList.add('sv-busy'); }
+  const k=clamp(SVU.t/Math.max(0.01,SVU.dur),0,1); g.style.height=(k*100).toFixed(1)+'%'; want.dataset.svp=SVU.it.id==='_des'||SVU.it.id==='_desm'?'DESMONTANDO':'USANDO'; });
+/* fim do desmontar: lascas saltam do espaço */
+{ const d0=svDesDone; svDesDone=function(){ const it=SVDS.it, el=SVI.open&&SVI.el&&it&&it.s!=null?SVI.el.querySelector(`[data-src="b:${it.s}"]`):null, rc=el?el.getBoundingClientRect():null;
+    const r=svISQuiet(()=>d0.apply(this,arguments)); svIS('des_fim'); try{ Snd.sample('wood_break',{vol:0.3,rate:1.6}); }catch(e){}
+    if(rc){ for(let i=0;i<10;i++){ const s=v9El('div','sv-shard'); s.style.left=(rc.left+rc.width/2)+'px'; s.style.top=(rc.top+rc.height/2)+'px'; s.style.background=['#b89a6a','#8a8e90','#6e4a2a','#c9a24a'][i%4]; document.body.appendChild(s);
+        const a=Math.random()*Math.PI*2, d=28+Math.random()*40; requestAnimationFrame(()=>{ s.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-14}px) rotate(${Math.random()*360}deg)`; s.style.opacity='0'; }); setTimeout(()=>s.remove(),560); } }
+    return r; }; }
+{ const s0=svDesStart; svDesStart=function(){ if(CUR!=='surv') return s0.apply(this,arguments); const u=SVU.it; const r=svISQuiet(()=>s0.apply(this,arguments)); if(SVU.it&&SVU.it!==u) svIS('craft_ini'); else svIS('negado'); return r; }; }
 
 /* ---- AX_surv_carro_fisica.js ---- */
 /* ================= v9 · SOBREVIVÊNCIA · FÍSICA REALISTA DOS CARROS =================

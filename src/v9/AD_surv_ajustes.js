@@ -140,11 +140,11 @@ v9Css(`.sv-peso{position:fixed;left:50%;bottom:93px;transform:translateX(-50%);f
 { const u0=updatePlayer; updatePlayer=function(dt){ if(CUR==='surv'&&SLD.on&&IN.edges) IN.edges.delete('jump'); return u0.apply(this,arguments); }; }
 
 /* ---------------- zumbis caçando quase na velocidade do jogador ---------------- */
-const SVZR={fast:{errantes:0.12,ouvido:0.1,sonambulos:0.04,enxame:0.18,arrombadores:0.12,noturnos:0.14}};
+const SVZR={fast:{errantes:0.035,ouvido:0.03,sonambulos:0.01,enxame:0.06,arrombadores:0.035,noturnos:0.045}};
 function svZRunRef(){ return BASE_SPD*1.55; }
-v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.12;
+v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.035;
   for(const z of zombies){ if(z.dead||z.kind==='dog') continue;
-    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=svZRunRef()*(fast?rand(1.02,1.08):rand(0.84,0.93))*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
+    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=svZRunRef()*(fast?rand(1.01,1.05):rand(0.78,0.88))*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
     const hunt=z.state==='inside'&&!z.svIdle&&!z.svInv&&z.svH==null&&!z.crawl&&!z.limp;
     if(hunt){ z.speed=z.svRun; if(z.kind!=='brute') z.runner=true; } else { z.speed=z.svB; z.runner=z.svR0; } } });
 CMDS.sv_chute={d:'sv_chute · usa o chute do Sargento agora (sem recarga)',f:()=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } AB.cd=0; AB.act=0; abUse(); }};

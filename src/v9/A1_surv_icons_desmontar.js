@@ -60,7 +60,7 @@ function svDesTxt(it){ const R=svDesOf(it); if(!R) return ''; const L=R.out.map(
   return L.join(', ')+(R.gun?' e as balas do pente':''); }
 const SVDS={it:null,r:null};
 function svDesStart(it){ const R=svDesOf(it); if(!R||SVU.it||P.down) return; if(SVB.items.indexOf(it)<0){ toast('Ponha na mochila para desmontar.',{bad:true}); return; }
-  const tool=svHasTool(['martelo','marreta']); SVDS.it=it; SVDS.r=R; SVDS.tool=!!tool; SVU.it={id:'_des',q:1}; SVU.t=0; SVU.dur=R.t*(tool?0.65:1); SVU.label='Desmontando · '+svItN(it);
+  const tool=svHasTool(['martelo','marreta']); SVDS.it=it; SVDS.r=R; SVDS.tool=!!tool; SVU.it={id:tool?'_desm':'_des',q:1}; SVU.t=0; SVU.dur=R.t*(tool?0.65:1); SVU.label='Desmontando · '+svItN(it);
   try{ Snd.sample(R.gun?'rl_slide':'wood_break',{vol:0.3,rate:R.gun?0.8:2.4})||Snd.ui('tick'); }catch(e){} if(SVI.open) svInvDraw(); }
 function svDesDone(){ const it=SVDS.it, R=SVDS.r, tool=SVDS.tool; SVDS.it=SVDS.r=null; const i=SVB.items.indexOf(it); if(i<0||!R) return;
   if((it.q||1)>1) it.q--; else SVB.items.splice(i,1);
@@ -70,7 +70,7 @@ function svDesDone(){ const it=SVDS.it, R=SVDS.r, tool=SVDS.tool; SVDS.it=SVDS.r
   try{ Snd.sample(R.gun?'rl_arm':'wood_break',{vol:0.45,rate:R.gun?1:1.8})||Snd.place(); }catch(e){}
   toast(got.length?'Desmontou: '+got.map(([id,n])=>n+'× '+svItN({id,q:n})).join(', ')+(floor?' (o que não coube ficou no chão)':''):'Não sobrou nada que preste.');
   if(SVI.open) svInvDraw(); }
-{ const uf=svUseFrame; svUseFrame=function(dt){ if(SVDS.r&&SVU.it&&SVU.it.id==='_des'){ if(P.down||G.state==='over'||SVB.items.indexOf(SVDS.it)<0){ SVU.it=null; SVDS.it=SVDS.r=null; return; }
+{ const uf=svUseFrame; svUseFrame=function(dt){ if(SVDS.r&&SVU.it&&(SVU.it.id==='_des'||SVU.it.id==='_desm')){ if(P.down||G.state==='over'||SVB.items.indexOf(SVDS.it)<0){ SVU.it=null; SVDS.it=SVDS.r=null; return; }
       SVU.t+=dt; Wp.swapT=Math.max(Wp.swapT,0.2); Wp.reloading=false;
       if(SVU.hotT>0){ const k=Math.min(SVU.hotT,dt), per=SVU.hot/SVU.hotT*k; P.hp=Math.min(P.maxHp,P.hp+per); SVU.hot-=per; SVU.hotT-=k; }
       if(SVU.t>=SVU.dur){ SVU.it=null; svDesDone(); }

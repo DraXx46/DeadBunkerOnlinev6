@@ -372,7 +372,8 @@ function svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,W,col,trim,fglass,wood,open)
     const os=WN.filter(w=>w[0]===ax&&w[3]===nx&&w[4]===nz).map(w=>w[6]).sort((a,c)=>a-c); let a=-len/2; const sill=0.925, top=2.175, hw=0.5;
     const seg=(a0,a1,yb,yt)=>{ if(a1-a0<0.01||yt-yb<0.01) return; const m=(a0+a1)/2; W.push([px+(ax?m:0),y0+(yb+yt)/2,pz+(ax?0:m),ax?a1-a0:0.3,yt-yb,ax?0.3:a1-a0,0,col]); };
     for(const o of os){ seg(a,o-hw,0,UP); seg(o-hw,o+hw,0,sill); seg(o-hw,o+hw,top,UP); a=o+hw; } seg(a,len/2,0,UP); }
-  trim.push([CX,y0+0.06,CZ,Wd+0.14,0.14,Dp+0.14,0]);   /* faixa entre os andares */
+  if(!open) trim.push([CX,y0+0.06,CZ,Wd+0.14,0.14,Dp+0.14,0]);   /* faixa entre os andares */
+  else for(const [x,z,sx,sz] of [[CX,Z0+0.115,Wd+0.14,0.37],[CX,Z1-0.115,Wd+0.14,0.37],[X0+0.115,CZ,0.37,Dp+0.14],[X1-0.115,CZ,0.37,Dp+0.14]]) trim.push([x,y0+0.06,z,sx,0.14,sz,0]);   /* AA: só a volta (por dentro tem piso e o vão da escada) */
   for(const [ax,wx0,wz0,nx,nz,shc] of WN){ const wx=wx0+nx*0.03, wz=wz0+nz*0.03, y=y0+1.55;
     if(!open) fglass.push([wx,y,wz,ax?1.0:0.05,1.25,ax?0.05:1.0,0]);
     trim.push([wx+nx*0.02,y-0.68,wz+nz*0.02,ax?1.24:0.16,0.07,ax?0.16:1.24,0]); trim.push([wx+nx*0.01,y+0.66,wz+nz*0.01,ax?1.16:0.08,0.08,ax?0.08:1.16,0]);

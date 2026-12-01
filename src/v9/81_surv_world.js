@@ -355,6 +355,21 @@ function svWallBoxes(u,v){ const k=v*SV.CW+u; if(!svIsBW(u,v)) return null; cons
   const out=[]; if(E||Wst) out.push([Wst?X0:cx-h,cz-h,E?X0+S:cx+h,cz+h]);
   if(N||So){ const a=N?Z0:cz-h, b=So?Z0+S:cz+h; if(E||Wst){ if(N) out.push([cx-h,Z0,cx+h,cz-h]); if(So) out.push([cx-h,cz+h,cx+h,Z0+S]); } else out.push([cx-h,a,cx+h,b]); }
   return out; }
+/* sobrado: algumas casas grandes ganham o andar de cima por fora (fachada com janelas e venezianas; por dentro o forro fecha).
+   A escolha vem da semente da cidade e do número da casa (não gasta sorteio do pedaço) */
+function svSobrado(b){ if(!b||b.type!=='casa') return false; const w=b.x1-b.x0+1, d=b.z1-b.z0+1; if(w*d<30||Math.min(w,d)<5) return false;
+  let h=(b.n*2654435761)^((SV.seed||0)*40503); h=Math.imul(h^(h>>>15),0x2c1b3c6d); h^=h>>>12; return ((h>>>0)%100)<32; }
+function svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,W,col,trim,fglass,wood){ const y0=WH, ym=y0+UP/2;
+  for(const [px,pz,sx,sz] of [[CX,Z0+0.15,Wd,0.3],[CX,Z1-0.15,Wd,0.3],[X0+0.15,CZ,0.3,Dp-0.6],[X1-0.15,CZ,0.3,Dp-0.6]]) W.push([px,ym,pz,sx,UP,sz,0,col]);
+  trim.push([CX,y0+0.06,CZ,Wd+0.14,0.14,Dp+0.14,0]);   /* faixa entre os andares */
+  let h=(b.n*7919)>>>0; const sh=[0x3a5a3a,0x5a3a2a,0x2a3a5a,0x6a5a3a][(b.n*7)%4];
+  for(const [ax,len,fx,fz,nx,nz] of [[1,Wd,CX,Z0,0,-1],[1,Wd,CX,Z1,0,1],[0,Dp,X0,CZ,-1,0],[0,Dp,X1,CZ,1,0]]){ const n=Math.max(1,Math.floor((len-1.2)/2.6));
+    for(let i=0;i<n;i++){ h=(Math.imul(h^(h>>>13),0x5bd1e995)+i)>>>0; if(n>2&&(h%7)===0) continue; const o=-len/2+(i+0.5)*len/n, wx=fx+(ax?o:0)+nx*0.03, wz=fz+(ax?0:o)+nz*0.03, y=y0+1.55;
+      fglass.push([wx,y,wz,ax?1.0:0.05,1.25,ax?0.05:1.0,0]);
+      trim.push([wx+nx*0.02,y-0.68,wz+nz*0.02,ax?1.24:0.16,0.07,ax?0.16:1.24,0]); trim.push([wx+nx*0.01,y+0.66,wz+nz*0.01,ax?1.16:0.08,0.08,ax?0.08:1.16,0]);
+      for(const e of [-1,1]) trim.push([wx+(ax?e*0.55:0)+nx*0.01,y,wz+(ax?0:e*0.55)+nz*0.01,ax?0.07:0.07,1.3,ax?0.07:0.07,0]);
+      trim.push([wx+nx*0.01,y,wz+nz*0.01,ax?0.05:0.06,1.25,ax?0.06:0.05,0]);
+      if((h>>>4)%3) for(const e of [-1,1]) wood.push([wx+(ax?e*0.8:0)+nx*0.04,y,wz+(ax?0:e*0.8)+nz*0.04,ax?0.42:0.05,1.36,ax?0.05:0.42,0,sh]); } } }
 function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.CW, H=SV.CH, g=new THREE.Group();
   const wx=u=>(u+SV.OX)*S+S/2, wz=v=>v*S+S/2, K=(u,v)=>v*W+u, inC=(u,v)=>u>=0&&v>=0&&u<W&&v<H;
   // chão
@@ -369,7 +384,8 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
         walls.k.push([x+a*(S/2-0.15),-0.3,z+c*(S/2-0.15),a?0.3:S,2.0,a?S:0.3,0,0x8a8a84]); } continue; }   /* margem de concreto desce até o fundo do rio */
     if(!s&&SV.GK[k]===SVG.road) for(const [a,c] of NB){ if(!inC(u+a,v+c)||SV.GK[K(u+a,v+c)]!==SVG.water) continue;   // ponte: guarda-corpo e meio-fio
         const ex=x+a*(S/2-0.08), ez=z+c*(S/2-0.08); metal.push([ex,1.05,ez,a?0.08:S,0.08,a?S:0.08,0]); metal.push([ex,0.55,ez,a?0.06:S,0.06,a?S:0.06,0]); metal.push([ex,0.55,ez,0.08,1.1,0.08,0]); walls.k.push([ex,0.12,ez,a?0.25:S,0.24,a?S:0.25,0,0x9a9a94]); }
-    if(!s){ // postes nas calçadas (sem colisão), a cada 12 células, do lado da rua
+    if(!s){ if(SV.rmR&&SV.rmR.has(k)) for(let i=SV.rmR.get(k);i>0;i--) R();   /* A6: célula destruída gasta os sorteios que gastava (o resto do pedaço não muda) */
+      // postes nas calçadas (sem colisão), a cada 12 células, do lado da rua
       if(SV.GK[k]===SVG.side&&(u+v)%12===0){ const rd=[[1,0],[-1,0],[0,1],[0,-1]].find(([a,c])=>inC(u+a,v+c)&&SV.GK[K(u+a,v+c)]===SVG.road);
         if(rd){ const px=x+rd[0]*0.7, pz=z+rd[1]*0.7; metal.push([px,2.6,pz,0.12,5.2,0.12,0]); metal.push([px+rd[0]*0.6,5.15,pz+rd[1]*0.6,rd[0]?1.3:0.08,0.08,rd[1]?1.3:0.08,0]); lamps.push([px+rd[0]*1.15,5.05,pz+rd[1]*1.15,0.45,0.14,0.3,rd[0]?0:Math.PI/2]); } }
       continue; }
@@ -415,8 +431,9 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
         wood.push([x,0.55,z,0.12,1.1,0.12,0,wc]);
         for(const [a,c] of arms){ const hx=x+a*S/4, hz=z+c*S/4; for(const y of [0.32,0.82]) wood.push([hx,y,hz,a?S/2:0.05,0.08,a?0.05:S/2,0,wc]);
           for(let p=0;p<2;p++){ const o=S/8+p*S/4; wood.push([x+a*o,0.5,z+c*o,a?0.13:0.03,1.0,a?0.03:0.13,0,wc]); } } } }
-    else if(s===SVS.tree){ const h=2.6+R()*2.0, r=1.3+R()*1.1; trunk.push([x,h/2,z,1,h,1,0]); const gc=[0x3c5a2a,0x4a6230,0x34502a,0x56602e][Math.floor(R()*4)];
-      leaf.push([x,h+r*0.45,z,r,r*1.05,r,R()*6,gc]); for(let q=0;q<2;q++){ const a=R()*6.28, d=r*0.55; leaf.push([x+Math.cos(a)*d,h+r*(0.1+R()*0.4),z+Math.sin(a)*d,r*0.7,r*0.7,r*0.7,R()*6,svLight(gc,0.08*q)]); } }
+    else if(s===SVS.tree){ const t0=trunk.length, l0=leaf.length, h=2.6+R()*2.0, r=1.3+R()*1.1; trunk.push([x,h/2,z,1,h,1,0]); const gc=[0x3c5a2a,0x4a6230,0x34502a,0x56602e][Math.floor(R()*4)];
+      leaf.push([x,h+r*0.45,z,r,r*1.05,r,R()*6,gc]); for(let q=0;q<2;q++){ const a=R()*6.28, d=r*0.55; leaf.push([x+Math.cos(a)*d,h+r*(0.1+R()*0.4),z+Math.sin(a)*d,r*0.7,r*0.7,r*0.7,R()*6,svLight(gc,0.08*q)]); }
+      (g.userData.trees||(g.userData.trees={}))[k]={t:trunk.slice(t0),l:leaf.slice(l0),h,r}; }   /* A7: a árvore que cai usa o mesmo desenho */
     else if(s===SVS.car){ const along=SV.WD[k]===1; const kn=along?k+1:k+W; if(along?(u+1>=W||SV.SK[kn]!==SVS.car):(v+1>=H||SV.SK[kn]!==SVS.car)) continue;
       const cx=along?x+S/2:x, cz=along?z:z+S/2, ry=along?Math.PI/2:0, mil=SV.BI[k]===-3;
       if(typeof svCarVar==='function'){ const I=svCarVar(cx,cz,ry,mil); carsM.push([cx,cz,ry,I.V.W,I.V.L,I.V.Hb,I.burnt?1:0,mil?1:0,I]); continue; }   /* modelos novos (A5) */
@@ -434,13 +451,15 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
     trim.push([x,2.28,z,alongX?sx:T+0.06,0.08,alongX?T+0.06:sz,0]); dark.push([x,0.02,z,alongX?sx:T+0.1,0.04,alongX?T+0.1:sz,0]); }
   // telhados (pelo pedaço onde fica o centro do prédio)
   for(const b of SV.bld){ const cu=(b.x0+b.x1)/2, cv=(b.z0+b.z1)/2; if(cu<u0||cu>=u0+n||cv<v0||cv>=v0+n) continue;
+    const RA=[walls.p,walls.b,walls.c,walls.k,gables.p,gables.b,gables.c,gables.k,trim,roofs,flats,metal,fglass,wood], rL=RA.map(q=>q.length);   /* A6: o que este prédio põe em cima (telhado, forro, andares) */
     const T=SVT[b.type], ins=S/2-SV.WT/2, X0=(b.x0+SV.OX)*S+ins, X1=(b.x1+1+SV.OX)*S-ins, Z0=b.z0*S+ins, Z1=(b.z1+1)*S-ins, CX=(X0+X1)/2, CZ=(Z0+Z1)/2, Wd=X1-X0, Dp=Z1-Z0, tk=SVTX[b.type]||'p', colW=tk==='b'?svLight(b.col,0.55):b.col;
-    if(b.type==='casa'){ const ridgeX=Wd>=Dp, span=ridgeX?Dp:Wd, len=(ridgeX?Wd:Dp)+0.7, a=0.5, half=span/2+0.45, rise=(span/2)*Math.tan(a), sl=half/Math.cos(a);
-      gables[tk].push([CX,WH,CZ,span,rise,ridgeX?Wd:Dp,ridgeX?Math.PI/2:0,colW]);
+    if(b.type==='casa'){ const ridgeX=Wd>=Dp, span=ridgeX?Dp:Wd, len=(ridgeX?Wd:Dp)+0.7, a=0.5, half=span/2+0.45, rise=(span/2)*Math.tan(a), sl=half/Math.cos(a), UP=svSobrado(b)?2.9:0, RT=WH+UP;
+      if(UP) svSobradoDraw(b,X0,X1,Z0,Z1,CX,CZ,Wd,Dp,UP,walls[tk],colW,trim,fglass,wood);   /* sobrado: andar de cima por fora (fachada com janelas) */
+      gables[tk].push([CX,RT,CZ,span,rise,ridgeX?Wd:Dp,ridgeX?Math.PI/2:0,colW]);
       trim.push([CX,WH-0.03,CZ,Wd-0.02,0.06,Dp-0.02,0]);   // forro: por dentro não se vê o vão do telhado (nem o céu pelos oitões)
-      for(const sd of [-1,1]){ const off=sd*Math.cos(a)*sl/2, y=WH+rise-Math.sin(a)*sl/2+0.06;
+      for(const sd of [-1,1]){ const off=sd*Math.cos(a)*sl/2, y=RT+rise-Math.sin(a)*sl/2+0.06;
         if(ridgeX) roofs.push([CX,y,CZ+off,len,0.14,sl,0,T.r,sd*a,0]); else roofs.push([CX+off,y,CZ,sl,0.14,len,0,T.r,0,-sd*a]); }
-      if(R()<0.55){ const chx=CX+(ridgeX?Wd*0.25:span*0.18), chz=CZ+(ridgeX?span*0.18:Dp*0.25); walls.b.push([chx,WH+rise*0.8,chz,0.7,rise*1.3,0.7,0,0xd0c8b8]); } }   // chaminé
+      if(R()<0.55){ const chx=CX+(ridgeX?Wd*0.25:span*0.18), chz=CZ+(ridgeX?span*0.18:Dp*0.25); walls.b.push([chx,RT+rise*0.8,chz,0.7,rise*1.3,0.7,0,0xd0c8b8]); } }   // chaminé
     else { const fl=Math.max(1,b.floors|0), FH2=3.2, TOP=WH+(fl-1)*FH2;
       flats.push([CX,WH+0.15,CZ,Wd+0.3,0.3,Dp+0.3,0,svLight(T.r,0.35)]);   // forro do térreo (e laje, se for de um andar)
       if(fl>1){ const hh=TOP-WH; for(const [px,pz,sx,sz] of [[CX,Z0+0.15,Wd,0.3],[CX,Z1-0.15,Wd,0.3],[X0+0.15,CZ,0.3,Dp],[X1-0.15,CZ,0.3,Dp]]) walls[tk].push([px,WH+hh/2+0.15,pz,sx,hh,sz,0,colW]);
@@ -453,6 +472,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       const na=Math.min(4,Math.floor(Wd*Dp/120)); for(let i=0;i<na;i++) metal.push([X0+2+R()*(Wd-4),TOP+0.75,Z0+2+R()*(Dp-4),1.4,0.9,1.0,0]);   // caixas de ar e de água
       if(fl>=5) metal.push([CX,TOP+2.6,CZ,0.12,5,0.12,0]);   // antena
       if(b.type==='igreja'){ walls.p.push([CX,WH+3,Z0+1.2,2.4,6,2.4,0,colW]); trim.push([CX,WH+6.9,Z0+1.2,0.18,1.6,0.18,0]); trim.push([CX,WH+7.2,Z0+1.2,0.9,0.16,0.18,0]); } }   // torre e cruz
+    { const sl=RA.map((q,i)=>q.slice(rL[i])); (g.userData.roofs||(g.userData.roofs={}))[b.n]=sl; if(b.noRoof) RA.forEach((q,i)=>{ q.length=rL[i]; }); }   /* A6: telhado que caiu não é desenhado (os sorteios acima continuam iguais) */
     if(b.canopy){ const C=b.canopy; flats.push([((C.u0+C.u1)/2+SV.OX)*S+S/2,4.2,(C.v0+C.v1)/2*S+S/2,(C.u1-C.u0+1)*S,0.35,(C.v1-C.v0+1)*S,0,0xd8d8d0]);
       for(const [a,c] of [[C.u0,C.v0],[C.u1,C.v0],[C.u0,C.v1],[C.u1,C.v1]]) metal.push([wx(a),2.1,wz(c),0.25,4.2,0.25,0]); }
     if(b.name&&b.door){ const sg=svSign(b.name,'#'+new THREE.Color(T.w[0]).getHexString()); const [du,dv]=b.door; const side=b.side, off=SV.WT/2+0.06;
@@ -466,17 +486,19 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
   return g; }
 /* colisão do tamanho real: cerca é uma faixa fina no meio da célula (dá para pular), árvore é o tronco, carro é a lataria.
    O CELLBOX do jogo é indexado pela grade; a da cidade tem outra largura, então as caixas dos outros mapas saem enquanto ela está ligada. */
+/* caixa de colisão de uma célula da cidade (undefined = sem caixa fina: célula livre ou cheia, conforme a grade). O A6 usa ao derrubar e devolver paredes */
+function svCellBoxOne(u,v){ const W=SV.CW, H=SV.CH, k=v*W+u, s=SV.SK[k]; if((s===SVS.wall||s===SVS.win)&&SV.BI[k]>=0){ const q=svWallBoxes(u,v); return q?(q.length===1?q[0]:q):undefined; }   /* parede fina: uma ou mais caixas (cantos e encontros em T) */
+  if(s!==SVS.fence&&s!==SVS.tree&&s!==SVS.car&&s!==SVS.pump) return undefined; const x=u+SV.OX, X0=x*S, Z0=v*S, cx=X0+S/2, cz=Z0+S/2;
+  if(s===SVS.fence){ const fc=(a,c)=>{ const uu=u+a, vv=v+c; if(uu<0||vv<0||uu>=W||vv>=H) return false; const q=SV.SK[vv*W+uu]; return q===SVS.fence||q===SVS.wall||q===SVS.win; };
+    const E=fc(1,0), Wn=fc(-1,0), N=fc(0,-1), So=fc(0,1), L=[];
+    if(E||Wn) L.push([Wn?X0:cx-0.1,cz-0.1,E?X0+S:cx+0.1,cz+0.1]); if(N||So) L.push([cx-0.1,N?Z0:cz-0.1,cx+0.1,So?Z0+S:cz+0.1]);
+    if(!L.length){ const alongX=SV.WD[k]!==2; L.push(alongX?[X0,cz-0.1,X0+S,cz+0.1]:[cx-0.1,Z0,cx+0.1,Z0+S]); }
+    return L.length===1?L[0]:L; }
+  if(s===SVS.tree) return [cx-0.35,cz-0.35,cx+0.35,cz+0.35];
+  if(s===SVS.pump) return [cx-0.35,cz-0.5,cx+0.35,cz+0.5];
+  const along=SV.WD[k]===1, mil=SV.BI[k]===-3, hw=mil?1.18:0.96; return along?[X0,cz-hw,X0+S,cz+hw]:[cx-hw,Z0,cx+hw,Z0+S]; }
 function svCellBoxesIn(){ SV.cbSave=new Map(CELLBOX); CELLBOX.clear(); const W=SV.CW, H=SV.CH;
-  for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=v*W+u, s=SV.SK[k]; if((s===SVS.wall||s===SVS.win)&&SV.BI[k]>=0){ const q=svWallBoxes(u,v); if(q) CELLBOX.set(v*MW+u+SV.OX,q.length===1?q[0]:q); continue; }   /* parede fina: uma ou mais caixas (cantos e encontros em T) */
-    if(s!==SVS.fence&&s!==SVS.tree&&s!==SVS.car&&s!==SVS.pump) continue; const x=u+SV.OX, X0=x*S, Z0=v*S, cx=X0+S/2, cz=Z0+S/2, i=v*MW+x;
-    if(s===SVS.fence){ const fc=(a,c)=>{ const uu=u+a, vv=v+c; if(uu<0||vv<0||uu>=W||vv>=H) return false; const q=SV.SK[vv*W+uu]; return q===SVS.fence||q===SVS.wall||q===SVS.win; };
-      const E=fc(1,0), Wn=fc(-1,0), N=fc(0,-1), So=fc(0,1), L=[];
-      if(E||Wn) L.push([Wn?X0:cx-0.1,cz-0.1,E?X0+S:cx+0.1,cz+0.1]); if(N||So) L.push([cx-0.1,N?Z0:cz-0.1,cx+0.1,So?Z0+S:cz+0.1]);
-      if(!L.length){ const alongX=SV.WD[k]!==2; L.push(alongX?[X0,cz-0.1,X0+S,cz+0.1]:[cx-0.1,Z0,cx+0.1,Z0+S]); }
-      CELLBOX.set(i,L.length===1?L[0]:L); }
-    else if(s===SVS.tree) CELLBOX.set(i,[cx-0.35,cz-0.35,cx+0.35,cz+0.35]);
-    else if(s===SVS.pump) CELLBOX.set(i,[cx-0.35,cz-0.5,cx+0.35,cz+0.5]);
-    else { const along=SV.WD[k]===1, mil=SV.BI[k]===-3, hw=mil?1.18:0.96; CELLBOX.set(i,along?[X0,cz-hw,X0+S,cz+hw]:[cx-hw,Z0,cx+hw,Z0+S]); } } }
+  for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const b=svCellBoxOne(u,v); if(b!==undefined) CELLBOX.set(v*MW+u+SV.OX,b); } }
 function svCellBoxesOut(){ CELLBOX.clear(); if(SV.cbSave) for(const [k,b] of SV.cbSave) CELLBOX.set(k,b); SV.cbSave=null; }
 function svChunksFrame(all){ if(CUR!=='surv'||!SV.gen) return; const n=SV.CK, pu=Math.floor(P.pos.x/S)-SV.OX, pv=Math.floor(P.pos.z/S);
   const pci=Math.floor(pu/n), pcj=Math.floor(pv/n), NC=Math.ceil(SV.CW/n), NR=Math.ceil(SV.CH/n), R=SV.R; let built=0; const want=[];
@@ -490,7 +512,8 @@ function svChunksFrame(all){ if(CUR!=='surv'||!SV.gen) return; const n=SV.CK, pu
 v9On('frame',dt=>{ SV.lastDt=dt||0; try{ svChunksFrame(); }catch(e){ console.warn('[Bunker] sobrevivência: pedaços',e); } });
 
 /* ---------------- entrar / sair (etapa 1: pelo console) ---------------- */
-function svStart(){ SV.run=(Math.random()*4294967296)>>>0; try{ svPickSpawn(svRng(SV.run)); }catch(e){} for(const z of zombies.slice()) removeZombie(z); G.toSpawn=0; G.round=1; G.rooms=new Set(['SO']);
+function svStart(){ SV.run=SV.nextRun!=null?SV.nextRun>>>0:(Math.random()*4294967296)>>>0; SV.nextRun=null;   /* A8: continuar a campanha salva usa o mesmo sorteio */
+  try{ svPickSpawn(svRng(SV.run)); }catch(e){} for(const z of zombies.slice()) removeZombie(z); G.toSpawn=0; G.round=1; G.rooms=new Set(['SO']);
   const [x,z]=MAPS.surv.start; P.pos.set(x,0,z); P.y=0; P.vy=0; P.yaw=0; try{ resetMotion(); }catch(e){} flowDirty=true; svChunksFrame(true);
   try{ svBegin(); }catch(e){ console.warn('[Bunker] sobrevivência: início',e); } }
 function svEnter(newCity){ if(NET.mode){ try{ toast('A Sobrevivência por enquanto é só no solo (o cooperativo vem depois).',{bad:true}); }catch(e){} return; }

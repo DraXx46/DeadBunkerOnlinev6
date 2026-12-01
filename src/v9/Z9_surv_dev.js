@@ -24,7 +24,7 @@ CMDS.dev={d:'dev · na Sobrevivência offline: liga os comandos de teste (sv_che
   const L=['hora <0-24> · muda a hora','sv_tempo <x> · relógio x vezes mais rápido (1 = normal)','sv_bancada · põe uma bancada na sua frente','sv_ferramentas · martelo, marreta, gazua, pé de cabra, machado, facão, faca e taco',
     'sv_kit · mochila militar com materiais, comida, remédio, martelo, marreta, machado, gazua, pistola, escopeta e munição','give bancada · give ferramentas · give kit · give <item> [qtd]','sv_item <id> [qtd] · qualquer item (sv_item sem nada lista os ids)',
     'sv_deus · imortal liga/desliga','sv_saciar · fome e sede cheias, sem ferimentos','sv_matar · mata os zumbis por perto','sv_ir <lugar> · vai até um lugar da cidade','sv_revelar · revela o mapa','sv_construir · material de construção'];
-  for(const k of ['sv_carro','sv_zumbis','sv_perfil','sv_horda','sv_alarme','sv_gerador','sv_silenciador','sv_lamparina']) if(CMDS[k]) L.push(k+' · '+CMDS[k].d.replace(/^\S+\s*·\s*/,''));
+  for(const k of ['sv_carro','sv_demolir','sv_telhado','sv_arvore','sv_salvar','sv_continuar','sv_apagar_save','sv_zumbis','sv_perfil','sv_horda','sv_alarme','sv_gerador','sv_silenciador','sv_lamparina']) if(CMDS[k]) L.push(k+' · '+CMDS[k].d.replace(/^\S+\s*·\s*/,''));
   for(const s of L) cprint('  '+s); cprint('(help sv_ mostra todos)','dim'); }};
 CMDS.hora={cheat:1,d:'hora <0-24> · muda a hora na Sobrevivência (sem valor: mostra)',f:a=>{ if(!svDevNeed()) return; CMDS.sv_hora.f(a); }};
 CMDS.sv_tempo={cheat:1,d:'sv_tempo <x> · o relógio da Sobrevivência anda x vezes mais rápido (1 = normal, 0 = parado)',f:a=>{ if(!svDevNeed()) return; if(SVDN._rate0==null) SVDN._rate0=SVDN.rate;

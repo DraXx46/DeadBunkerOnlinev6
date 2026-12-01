@@ -8,7 +8,7 @@
      zumbis é refeito. SV.rmR guarda os 10 sorteios da árvore para o resto do pedaço não mudar
    · campanha nova: árvores de volta; cidade nova: limpa. Console sv_arvore (vai até a árvore mais perto com o machado na mão) */
 const SVTR={quiet:false,hp:new Map(),gone:new Map(),logs:[],fall:[],max:480};
-const SVTRT={machado:1.0,facao:0.45,marreta:0.35,pe_de_cabra:0.15,cano:0.12,taco:0.1,taco_pregos:0.12,faca:0.08};
+const SVTRT={machado:1.0,facao:0.6,marreta:0.45,pe_de_cabra:0.25,cano:0.2,taco:0.16,taco_pregos:0.2,faca:0.14};
 function svTrCK(u,v){ return Math.floor(u/SV.CK)+','+Math.floor(v/SV.CK); }
 /* árvore na mira */
 function svTrAim(reach){ const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let px=P.pos.x, pz=P.pos.z;
@@ -74,7 +74,9 @@ function svTrLand(F){ const {x,z,dx,dz,h,r}=F, d=Math.hypot(x-P.pos.x,z-P.pos.z)
   const len=h-0.4, ax=x+dx*0.45, az=z+dz*0.45, bx=x+dx*(0.45+len), bz=z+dz*(0.45+len), hw=0.3;
   const box={x0:Math.min(ax,bx)-(dx?0:hw),x1:Math.max(ax,bx)+(dx?0:hw),z0:Math.min(az,bz)-(dz?0:hw),z1:Math.max(az,bz)+(dz?0:hw),on:true,svLog:1}; try{ propBoxes.push(box); }catch(e){}
   const L={k:F.k,pv:F.pv,dx,dz,ax,az,bx,bz,mx:(ax+bx)/2,mz:(az+bz)/2,len,h,hp:300,max:300,box,cut:false,hold:0};
-  L.it={get x(){ return L.mx; },get z(){ return L.mz; },r:Math.max(1.8,len/2+0.6),enabled:()=>CUR==='surv'&&!L.cut&&SVTR.logs.includes(L)&&!(typeof SVBM!=='undefined'&&SVBM.on),
+  /* o E vale perto de qualquer parte do tronco: o ponto do "interact" é o ponto do tronco mais perto do jogador */
+  const near=()=>{ const ux=bx-ax, uz=bz-az, l2=ux*ux+uz*uz||1, t=clamp(((P.pos.x-ax)*ux+(P.pos.z-az)*uz)/l2,0,1); return [ax+ux*t,az+uz*t]; };
+  L.it={get x(){ return near()[0]; },get z(){ return near()[1]; },r:1.9,enabled:()=>CUR==='surv'&&!L.cut&&SVTR.logs.includes(L)&&!(typeof SVBM!=='undefined'&&SVBM.on),
     text:()=>{ const t=svHasTool(['machado','facao']); return t?`${typeof HOLD!=='undefined'?HOLD:'Segure E'} para cortar o tronco em tábuas`+(L.hold>0?` · ${Math.round(L.hold/svTrCutT()*100)}%`:''):'Tronco · precisa de machado ou facão para cortar em tábuas'; },
     get hold(){ return !!svHasTool(['machado','facao']); },
     use:()=>{ if(!svHasTool(['machado','facao'])){ try{ Snd.ui('deny'); }catch(e){} toast('Precisa de um machado ou facão.',{bad:true}); } },
@@ -103,6 +105,13 @@ function svTrFrame(dt){ for(const F of SVTR.fall.slice()){ F.t+=dt;
       shake(0.1); if(mul<0.2&&G.t>(SVTR.hintT||0)){ SVTR.hintT=G.t+20; toast('Isso mal arranha a madeira. Use um machado.'); }
       if(M&&SVB.melee){ SVB.melee.dur-=1; if(SVB.melee.dur<=0){ const nm=M.n; SVB.melee=null; banner(nm+' quebrou','Voltou para os punhos','red'); try{ Snd.sample('wood_break',{vol:0.9}); }catch(e){} } try{ svHandsHud(); }catch(e){} } }catch(e){ console.warn('[Bunker] golpe na árvore',e); }
     return true; }; }
+
+/* com arma de fogo na mão a arma branca sai pelo golpe da faca (knifeStrike), que só procurava zumbi: árvore, tronco, parede e
+   vidro não sentiam nada. Errou o zumbi: o mesmo golpe vai para o mundo pelo caminho do svStrike (SVH.wOnly pula a parte do zumbi
+   e a peça de construção, que o 95 já tentou no knifeStrike) */
+{ const k0=knifeStrike; knifeStrike=function(heavy,range,cone){ const r=k0.apply(this,arguments); if(r||CUR!=='surv'||!SVB.melee||SVH.wOnly) return r;
+    let w=false; SVH.wOnly=1; try{ w=!!svStrike(); }catch(e){ console.warn('[Bunker] golpe no mundo',e); } finally{ SVH.wOnly=0; }
+    if(w){ shake(heavy?0.14:0.1); try{ shotShake(heavy?0.3:0.18); }catch(e){} } return w; }; }
 
 /* ---------------- toco desenhado no pedaço ---------------- */
 { const bc=svBuildChunk; svBuildChunk=function(ci,cj){ const g=bc.apply(this,arguments); try{ if(SVTR.gone.size){ const n=SV.CK, u0=ci*n, v0=cj*n, M=svMats(), st=[], top=[];

@@ -62,7 +62,8 @@ function svUnarmed(){ return CUR==='surv'&&!Wp.inv.length; }
 function svHandsPlay(key,prop){ hfxStart(key,false); if(prop) try{ hqProp('R',prop); }catch(e){} }
 
 /* ---------------- golpe ---------------- */
-function svStrike(){ const M=SVB.melee?SVMEL[SVB.melee.id]:null; const reach=M?1.75+M.reach:SVPUNCH.reach;
+function svStrike(){ if(SVH.wOnly) return false; /* só o mundo (árvore, parede, vidro): o golpe da arma de fogo já procurou zumbi */
+  const M=SVB.melee?SVMEL[SVB.melee.id]:null; const reach=M?1.75+M.reach:SVPUNCH.reach;
   const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let best=null, bd=reach;
   for(const z of zlist()){ if(z.dead||z.predDead||z.state==='rise') continue; const dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.hypot(dx,dz); if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.45){ best=z; bd=d; } }
   if(!best){ try{ Snd.sample('knife_whoosh',{vol:0.5,rate:M?0.8:1.25})||Snd.swing(); }catch(e){} return false; }

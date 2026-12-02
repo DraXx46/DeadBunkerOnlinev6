@@ -203,7 +203,8 @@ function svMpMini(){ const id=svMpHave(); let el=SVMP.mini; if(!el){ el=document
     c.fillStyle='#e0281e'; c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); c.stroke(); }
   c.translate(N/2,N/2); c.rotate(-P.yaw); c.fillStyle='#e8302a'; c.strokeStyle='#fff'; c.lineWidth=1.5; c.beginPath(); c.moveTo(0,-9); c.lineTo(6,7); c.lineTo(0,3); c.lineTo(-6,7); c.closePath(); c.fill(); c.stroke(); c.restore();
   c.fillStyle='#5a4630'; c.font='bold 12px Georgia,serif'; c.textAlign='center'; c.fillText('N',N/2,14); }
-v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVMP.mini) SVMP.mini.classList.remove('sv-on'); for(const el of SVMP.hud) el.style.display='none'; return; }
+/* 'always' e não 'frame': o 'frame' para de rodar no menu e o minimapa ficava na tela depois de sair da partida */
+v9On('always',dt=>{ if(CUR!=='surv'||G.state!=='playing'){ if(SVMP.mini&&SVMP.mini.classList.contains('sv-on')) SVMP.mini.classList.remove('sv-on'); for(const el of SVMP.hud) if(el.style.display!=='none') el.style.display='none'; return; }
   try{ svMpHud(); }catch(e){} SVMP.miniT-=dt||0.016; if(SVMP.miniT<=0){ SVMP.miniT=0.15; try{ svMpMini(); }catch(e){ console.warn('[Bunker] minimapa',e); SVMP.miniT=5; } } });
 
 /* ---------------- salvar ---------------- */

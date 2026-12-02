@@ -29624,7 +29624,8 @@ function svMpMini(){ const id=svMpHave(); let el=SVMP.mini; if(!el){ el=document
     c.fillStyle='#e0281e'; c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); c.stroke(); }
   c.translate(N/2,N/2); c.rotate(-P.yaw); c.fillStyle='#e8302a'; c.strokeStyle='#fff'; c.lineWidth=1.5; c.beginPath(); c.moveTo(0,-9); c.lineTo(6,7); c.lineTo(0,3); c.lineTo(-6,7); c.closePath(); c.fill(); c.stroke(); c.restore();
   c.fillStyle='#5a4630'; c.font='bold 12px Georgia,serif'; c.textAlign='center'; c.fillText('N',N/2,14); }
-v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVMP.mini) SVMP.mini.classList.remove('sv-on'); for(const el of SVMP.hud) el.style.display='none'; return; }
+/* 'always' e não 'frame': o 'frame' para de rodar no menu e o minimapa ficava na tela depois de sair da partida */
+v9On('always',dt=>{ if(CUR!=='surv'||G.state!=='playing'){ if(SVMP.mini&&SVMP.mini.classList.contains('sv-on')) SVMP.mini.classList.remove('sv-on'); for(const el of SVMP.hud) if(el.style.display!=='none') el.style.display='none'; return; }
   try{ svMpHud(); }catch(e){} SVMP.miniT-=dt||0.016; if(SVMP.miniT<=0){ SVMP.miniT=0.15; try{ svMpMini(); }catch(e){ console.warn('[Bunker] minimapa',e); SVMP.miniT=5; } } });
 
 /* ---------------- salvar ---------------- */
@@ -29967,9 +29968,10 @@ v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv
 const SVLK={was:false,escT:-1e9,held:false,pend:false,startT:-1e9,el:null,show:0};
 function svLkEscEv(){ const ev=window.event; return !!(ev&&ev.type==='keydown'&&(ev.code==='Escape'||ev.key==='Escape')); }
 /* fechar com Esc marca a hora e segura o pedido do mouse até o Esc subir */
-for(const nm of ['svInvClose','svCraftClose','svMsClose','svInfoClose','svMpClose','svMapClose','svHoodClose','svCtxClose']){
-  if(typeof window[nm]!=='function') continue; const f0=window[nm];
-  window[nm]=function(){ if(CUR==='surv'&&svLkEscEv()){ SVLK.escT=performance.now(); SVLK.held=true; } return f0.apply(this,arguments); }; }
+/* (o jogo roda dentro de uma função com 'use strict': as funções não ficam em window, então cada uma é embrulhada pelo nome) */
+{ const w=f0=>function(){ if(CUR==='surv'&&svLkEscEv()){ SVLK.escT=performance.now(); SVLK.held=true; } return f0.apply(this,arguments); };
+  svInvClose=w(svInvClose); svCraftClose=w(svCraftClose); svMsClose=w(svMsClose); svInfoClose=w(svInfoClose); svCtxClose=w(svCtxClose);
+  if(typeof svMpClose==='function') svMpClose=w(svMpClose); if(typeof svMapClose==='function') svMapClose=w(svMapClose); if(typeof svHoodClose==='function') svHoodClose=w(svHoodClose); }
 addEventListener('keyup',e=>{ if(e.code!=='Escape'&&e.key!=='Escape') return; SVLK.held=false;
   if(SVLK.pend){ SVLK.pend=false; setTimeout(()=>{ if(CUR==='surv'&&G.state==='playing'&&!document.pointerLockElement&&!(typeof v9NoPause==='function'&&v9NoPause())) try{ requestLock(); }catch(_){} },60); } },true);
 addEventListener('blur',()=>{ SVLK.held=false; SVLK.pend=false; });
@@ -30895,6 +30897,219 @@ v9On('always',dt=>{ dt=Math.min(dt||0.016,0.1); const on=svxHudOn(); document.bo
   SVX.vx+=((tx-SVX.sx)*90-SVX.vx*16)*dt; SVX.sx+=SVX.vx*dt; SVX.vy+=((ty-SVX.sy)*90-SVX.vy*16)*dt; SVX.sy+=SVX.vy*dt;
   const bs=document.body.style; bs.setProperty('--svx-x',SVX.sx.toFixed(1)+'px'); bs.setProperty('--svx-y',SVX.sy.toFixed(1)+'px'); });
 v9On('always',()=>{ if(CUR!=='surv'&&document.body.classList.contains('svx-hud')) document.body.classList.remove('svx-hud'); });
+
+/* ---- AM_surv_zanim.js ---- */
+/* ================= v9 · AM · ANIMAÇÃO DOS ZUMBIS NA SOBREVIVÊNCIA (andar, correr, atacar, parado) =================
+   Camada por cima da animação do jogo (só na Sobrevivência; brutamontes, cuspidor, chefe, rastejando, mancando,
+   caindo, pulando janela e morrendo continuam com a animação de antes):
+   · o passo sai da distância andada (sem pé deslizando): ciclo de 1,25 m andando e 2,3 m correndo, misturado pela velocidade
+   · andar arrastado: joelho dobra no começo do balanço, quadril sobe e desce duas vezes por passo, gira e cai para o lado
+     da perna no ar, tronco gira ao contrário; cada zumbi tem o seu jeito (inclinação, cabeça torta, perna que arrasta,
+     braços pendurados / um braço esticado / os dois para a frente). Caçando e perto do alvo, os braços sobem para agarrar
+   · correr: tronco bem inclinado, passada longa, joelho alto, braços se debatendo para a frente, cabeça olhando para cima
+   · parado: respira, a cabeça pende e dá trancos de vez em quando, o peso muda de perna
+   · ataque (attackT 0–1, golpe em 0,42): agarrar e morder (prepara com os braços no alto, avança o tronco e fecha os braços,
+     morde com a mandíbula aberta) ou tapa com um braço só (arma por cima e cruza o corpo)
+   · transições suaves (mola própria) e o suavizador do 60_zrag recebe a pose final, então trocar para a animação antiga não dá estalo
+   · console: sv_zanim [0|1] liga/desliga */
+const SVZA={on:true};
+const svzaSm=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+function svzaOk(z){ if(!SVZA.on||CUR!=='surv'||!z||z.dead||!z.hips||!z.legL||!z.armL||!z.legL.kn||!z.armL.el) return false;
+  if(z.kind==='dog'||z.kind==='brute'||z.kind==='mega'||z.boss||z.bossKi!=null||z.v9var==='spit') return false;
+  if(z.crawl||z.limp||z.dropT>0||z.brokeCrawl) return false; const s=z.state; return !(s==='dying'||s==='rise'||s==='climb'||s==='tear'||s==='roofUp'||s==='roofWalk'||s==='roofDrop'); }
+function svzaInit(z){ let R=(z.seed||1)*9301+49297; const r=()=>{ R=(R*9301+49297)%233280; return R/233280; };
+  const st=r(); return z._za={arms:st<0.4?0:st<0.65?1:2, rArm:r()<0.5?-1:1, lean:0.16+r()*0.26, tilt:(r()-0.5)*0.5, drag:r()<0.3?(r()<0.5?-1:1):0, A:0.36+r()*0.12, K:0.7+r()*0.25,
+    sp:0.92+r()*0.16, ph:r()*6.28, v:0, m:0, k:0, px:z.pos.x, pz:z.pos.z, tw:2+r()*5, twA:0, twS:1, atk:0, at0:0, seed:r()*100, S:null, reach:0}; }
+const SVZAB=[['hips','r'],['spine','r'],['_chestP','r'],['headP','r'],['armL.sh','r'],['armL.el','r'],['armR.sh','r'],['armR.el','r'],['legL.th','r'],['legL.kn','r'],['legR.th','r'],['legR.kn','r']];
+function svzaObj(z,p){ const [a,b]=p.split('.'); return b?(z[a]&&z[a][b]):z[a]; }
+{ const az0=animateZombie; animateZombie=function(z,dt){ const r=az0.apply(this,arguments); if(!svzaOk(z)||!(dt>0)) { if(z&&z._za) z._za.S=null; return r; }
+  try{ svzaPose(z,Math.min(dt,0.25)); }catch(e){ if(!SVZA.err){ SVZA.err=1; console.warn('[Bunker] animação dos zumbis',e); } } return r; }; }
+function svzaPose(z,dt){ const Z=z._za||svzaInit(z), L=z.legL, Rl=z.legR, aL=z.armL, aR=z.armR, cp=z._chestP;
+  /* velocidade real (o passo acompanha o chão) */
+  const dx=z.pos.x-Z.px, dz=z.pos.z-Z.pz; Z.px=z.pos.x; Z.pz=z.pos.z; const vNow=Math.min(8,Math.hypot(dx,dz)/dt);
+  Z.v+=(vNow-Z.v)*Math.min(1,dt*8); const mv=z.moving||Z.v>0.25; Z.m+=((mv?Math.min(1,Z.v/0.6):0)-Z.m)*Math.min(1,dt*6);
+  const runT=svzaSm(1.7,2.9,Z.v); Z.k+=(runT-Z.k)*Math.min(1,dt*4); const k=Z.k, m=Z.m;
+  const stride=1.25+(2.3-1.25)*k; Z.ph+=Z.v*dt/stride*Math.PI*2*Z.sp; const ph=Z.ph, s=Math.sin(ph), c=Math.cos(ph), t=z.t||G.t;
+  /* trancos de cabeça/ombro de vez em quando */
+  Z.tw-=dt; if(Z.tw<=0){ Z.tw=2.5+Math.random()*6; Z.twA=1; Z.twS=Math.random()<0.5?-1:1; } Z.twA=Math.max(0,Z.twA-dt*3.2); const tw=Z.twA*Z.twA*Z.twS;
+  /* alvo perto: braços sobem para agarrar */
+  let near=0; if(!z.svIdle){ try{ const d=Math.hypot(P.pos.x-z.pos.x,P.pos.z-z.pos.z); near=svzaSm(7,2.2,d); }catch(e){} } Z.reach+=(near-Z.reach)*Math.min(1,dt*3);
+  const O={}; const set=(n,x,y,zz)=>{ O[n]=[x,y,zz]; };
+  /* ---------- pernas ---------- */
+  const legs=(sd,p)=>{ const sn=Math.sin(p), cs=Math.cos(p), drag=Z.drag===sd?1:0;
+    const A=(Z.A*(1-k)+0.85*k)*(drag?0.62:1)*m, K=(Z.K*(1-k)+1.55*k)*(drag?0.45:1)*m;
+    const swing=Math.max(0,Math.cos(p+0.75)); const th=-A*sn-(k*0.12*m), kn=0.1+0.04*(1-m)+K*Math.pow(swing,1.4)+Math.max(0,-cs)*0.06*m;
+    return [th,kn,(drag?sd*0.07:0)+(sd<0?0.02:-0.02)]; };
+  const lL=legs(-1,ph), lR=legs(1,ph+Math.PI);
+  /* parado: peso muda de perna */
+  const idle=1-m, shift=Math.sin(t*0.45+Z.seed)*idle;
+  set('legL.th',lL[0]+shift*0.04,0,lL[2]); set('legL.kn',lL[1]+Math.max(0,shift)*0.12,0,0); set('legR.th',lR[0]-shift*0.04,0,lR[2]); set('legR.kn',lR[1]+Math.max(0,-shift)*0.12,0,0);
+  /* ---------- quadril e tronco ---------- */
+  const bob=(0.028*(1-k)+0.06*k)*m*Math.abs(s), hy=0.95-0.02-bob-k*0.05*m-Math.abs(shift)*0.015;
+  set('hips',0,s*(0.12*(1-k)+0.18*k)*m,(c*0.05*(1-k)+c*0.03*k)*m+shift*0.05);
+  const lean=Z.lean*(1-k)+0.55*k, breathe=Math.sin(t*1.5+Z.seed)*0.025*idle;
+  set('spine',lean*(0.85+0.15*m)+breathe+0.05*Math.abs(s)*m,0,-c*0.05*m*(1-k)+Math.sin(ph*0.5)*0.04*m*(1-k)+Z.tilt*0.15+shift*-0.04);
+  set('_chestP',0.03+k*0.06,-s*(0.16*(1-k)+0.26*k)*m+tw*0.15,0);
+  /* ---------- cabeça ---------- */
+  const loll=Math.sin(t*0.7+Z.seed)*0.14*(1-k), nod=Math.abs(s)*0.05*m;
+  set('headP',(0.16+nod)*(1-k)+(-0.32)*k-Z.reach*0.12+breathe,Math.sin(t*0.33+Z.seed)*0.12*(1-k)+tw*0.25,Z.tilt*(1-k)+loll+tw*0.5);
+  /* ---------- braços ---------- */
+  const arm=(sd,legP)=>{ const sw=Math.sin(legP); let sx,sz,ex;
+    const hang=[-0.1-sw*0.2*m+Math.sin(t*1.1+Z.seed+sd)*0.03,sd<0?-0.08:0.08,-0.18-Math.max(0,sw)*0.15*m];
+    const fwd=[-1.22+(sd<0?-0.04:0.06)-sw*0.08*m+Math.sin(t*0.8+sd*1.7+Z.seed)*0.05,sd<0?0.1:-0.1,-0.32];
+    const style=Z.arms===0?0:Z.arms===2?1:(Z.rArm===sd?1:0); const base=style?fwd:hang;
+    sx=base[0]; sz=base[1]; ex=base[2];
+    /* caçando perto: os dois sobem e abrem para agarrar */
+    const g=Z.reach*(1-k); sx+=(-1.42-sx)*g; sz+=((sd<0?0.16:-0.16)-sz)*g; ex+=(-0.22-ex)*g;
+    /* correndo: se debatem para a frente */
+    const fl=Math.sin(t*15+Z.seed*3+sd)*0.12; const rx=-1.05-sw*0.55+fl, rz=sd<0?-0.22:0.22, re=-0.75-Math.cos(legP)*0.3;
+    sx+=(rx-sx)*k; sz+=(rz-sz)*k; ex+=(re-ex)*k; return [sx,sz,ex]; };
+  const aLp=arm(-1,ph+Math.PI), aRp=arm(1,ph);
+  set('armL.sh',aLp[0],0,aLp[1]); set('armL.el',aLp[2],0,0); set('armR.sh',aRp[0],0,aRp[1]); set('armR.el',aRp[2],0,0);
+  let gz=Math.sin(ph)*0.035*m*(1-k)+tw*0.04;
+  /* ---------- ataque ---------- */
+  if(z.attackT>0){ const u=Math.min(1,z.attackT); if(Z.at0<=0||u<Z.at0-0.2){ Z.atk=Math.random()<0.65?0:1; } Z.at0=u;
+    if(Z.atk===0){ /* agarrar e morder */
+      const w=svzaSm(0,0.3,u)*(1-svzaSm(0.3,0.42,u)), l=svzaSm(0.3,0.45,u)*(1-svzaSm(0.72,1,u)), b=svzaSm(0.4,0.5,u)*(1-svzaSm(0.62,0.85,u));
+      const mix=(n,i,v,a)=>{ O[n][i]+=(v-O[n][i])*a; };
+      for(const [n,sd] of [['armL',-1],['armR',1]]){ mix(n+'.sh',0,-2.65,w); mix(n+'.sh',2,sd<0?-0.3:0.3,w); mix(n+'.el',0,-1.15,w);
+        mix(n+'.sh',0,-1.5,l); mix(n+'.sh',2,sd<0?0.32:-0.32,l); mix(n+'.el',0,-1.05,l*0.8); }
+      mix('spine',0,-0.04,w); mix('spine',0,0.62,l); mix('headP',0,-0.35,w); mix('headP',0,0.38,b); mix('headP',2,0,Math.max(w,l));
+      mix('legL.th',0,-0.42,l); mix('legL.kn',0,0.38,l); mix('legR.th',0,0.22,l); mix('legR.kn',0,0.16,l);
+      O.hips[1]+=(0-O.hips[1])*l; z._zaH=-0.07*l; z._zaJ=0.35*w+0.55*b; }
+    else { /* tapa com um braço */
+      const sd=Z.rArm, n=sd<0?'armL':'armR', o=sd<0?'armR':'armL', w=svzaSm(0,0.34,u)*(1-svzaSm(0.36,0.46,u)), h=svzaSm(0.36,0.47,u)*(1-svzaSm(0.6,1,u));
+      const mix=(nn,i,v,a)=>{ O[nn][i]+=(v-O[nn][i])*a; };
+      mix(n+'.sh',0,-2.5,w); mix(n+'.sh',2,sd<0?-0.55:0.55,w); mix(n+'.el',0,-1.3,w); mix(n+'.sh',0,-0.6,h); mix(n+'.sh',2,sd<0?0.75:-0.75,h); mix(n+'.el',0,-0.25,h);
+      mix(o+'.sh',0,-0.9,Math.max(w,h)); mix('_chestP',1,-sd*0.35,w); mix('_chestP',1,sd*0.45,h); mix('spine',0,0.12,w); mix('spine',0,0.5,h); mix('spine',2,sd*0.12,h);
+      mix('headP',0,-0.2,w); mix('headP',0,0.25,h); mix(sd<0?'legL.th':'legR.th',0,-0.35,h); mix(sd<0?'legL.kn':'legR.kn',0,0.3,h); z._zaH=-0.05*h; z._zaJ=0.3*w+0.3*h; } }
+  else { Z.at0=0; z._zaH=0; z._zaJ=0; }
+  /* ---------- aplica com mola ---------- */
+  const tgtY=hy+(z._zaH||0); if(!Z.S){ Z.S={}; for(const [n] of SVZAB){ const ob=svzaObj(z,n); if(ob) Z.S[n]=[ob.rotation.x,ob.rotation.y,ob.rotation.z]; } Z.S.hy=z.hips.position.y; }
+  const kk=1-Math.exp(-(z.attackT>0?26:18)*dt);
+  for(const [n] of SVZAB){ const ob=svzaObj(z,n), v=O[n]; if(!ob||!v) continue; const S=Z.S[n]||(Z.S[n]=[ob.rotation.x,ob.rotation.y,ob.rotation.z]);
+    S[0]+=(v[0]-S[0])*kk; S[1]+=(v[1]-S[1])*kk; S[2]+=(v[2]-S[2])*kk; ob.rotation.set(S[0],S[1],S[2]); }
+  Z.S.hy+=(tgtY-Z.S.hy)*kk; z.hips.position.y=Z.S.hy; z.g.rotation.z=gz;
+  if(z.jawP) z.jawP.rotation.x=Math.max(z.jawP.rotation.x,0.12+(z._zaJ||0)+Math.sin(t*7.3+Z.seed)*0.05*(z.svIdle?0.5:1));
+  /* golpe recebido (o do jogo foi sobrescrito): repete por cima */
+  if((z.flK>0.01||z.flHead>0.01)){ const kf=z.flK||0, f=z.flF||-1, sf=z.flS||0, w=Math.sin((z.flPh||0)+z.t*30)*0.12*kf;
+    z.spine.rotation.x+=f*kf*0.55+w*0.3; z.spine.rotation.z+=sf*kf*0.35; z.headP.rotation.x+=f*(z.flHead||0)*0.9; z.headP.rotation.z+=sf*(z.flHead||0)*0.5+w;
+    aL.sh.rotation.x+=kf*0.55+w; aR.sh.rotation.x+=kf*0.45-w; aL.sh.rotation.z+=kf*0.35; aR.sh.rotation.z-=kf*0.35; }
+  /* o suavizador do 60_zrag fica com a mesma pose (sem estalo quando a animação antiga volta) */
+  try{ const B=typeof zrBones==='function'?zrBones(z):null, S=z._sm; if(B&&S&&S.length===B.length*3+1){ for(let i=0;i<B.length;i++){ const o=B[i][0].rotation; S[i*3]=o.x; S[i*3+1]=o.y; S[i*3+2]=o.z; } S[B.length*3]=z.hips.position.y; } }catch(e){} }
+CMDS.sv_zanim={d:'sv_zanim [0|1] · liga/desliga a animação nova dos zumbis da Sobrevivência',f:a=>{ if(a[0]!=null) SVZA.on=a[0]!=='0'; else SVZA.on=!SVZA.on; for(const z of zombies) if(z._za) z._za.S=null; cprint('animação nova dos zumbis: '+(SVZA.on?'ligada':'desligada')); }};
+
+/* ---- AN_surv_comoconseguir.js ---- */
+/* ============================================================
+   AN · "Como conseguir" ao clicar num item
+   - o painel de informações (#svinfo, do 94) ganha no topo um quadro COMO CONSEGUIR:
+     selo FABRICÁVEL / NÃO DÁ PARA FABRICAR, quanto o jogador tem, as receitas com
+     os materiais (tem / precisa, bancada), botão que abre a receita na fabricação,
+     e de onde vem: móveis, desmontar, missões, árvores, demolição, rio
+   - clicar num item abre esse painel: fabricação (ícone grande e materiais),
+     missões (recompensas e itens pedidos), e o próprio painel (materiais e
+     fontes viram links, dá para ir de item em item)
+   - no inventário o clique continua pegando/usando: lá o botão do meio abre o
+     painel e a dica (#svtip) já mostra se dá para fabricar e onde achar
+   - Esc com o painel aberto por cima de outra tela fecha só o painel
+   ============================================================ */
+const SVCC={hist:[]};
+/* fontes que não estão nas tabelas de loot */
+const SVCCX={
+  madeira:['Derrubar árvores e cortar o tronco (machado ou facão)','Demolir cercas e paredes de reboco'],
+  pregos:['Demolir cercas de madeira e paredes de reboco'],
+  tijolo:['Demolir paredes de tijolo e reboco'],
+  sucata:['Demolir alambrados, paredes de chapa e janelas'],
+  agua_suja:['Encher uma garrafa vazia no rio (Usar perto da água)'],
+  agua:['Ferver água do rio numa fogueira (segurar E)'],
+  manual:['Ler dá 1 ponto de habilidade']
+};
+function svCcKey(it){ return it.id==='w'?'w:'+it.w:it.id; }
+function svCcIt(k){ return typeof k==='string'&&k.startsWith('w:')?{id:'w',w:k.slice(2),mag:0}:{id:k,q:1}; }
+function svCcRecipes(key){ return (typeof SVRC!=='undefined'?SVRC:[]).filter(r=>r.out[0]===key); }
+function svCcHave(key){ if(key.startsWith('w:')){ const w=key.slice(2); return SVB.items.filter(q=>q.id==='w'&&q.w===w).length+((Wp.inv||[]).filter(s=>s&&s.id===w).length); } return svHave(key)+(SVB.melee&&SVB.melee.id===key?1:0)+(SVB.pack===key?1:0); }
+function svCcSources(key){ const S=[];
+  try{ const wf=svWhereFound(svCcIt(key)).slice(0,4); if(wf.length) S.push(['Revistando',wf.map(([t,p])=>`${SVLT[t].n} <small>(${p>=0.2?'comum':p>=0.08?'às vezes':'raro'})</small>`).join(', ')]); }catch(e){}
+  try{ const ds=[]; for(const id in SVDES){ const R=SVDES[id]; if(R&&R.out&&R.out.some(o=>o[0]===key)) ds.push(`<span class="sv-ccl" data-svit="${id}">${svItN({id,q:1})}</span>`); }
+    if(['pecas','molas','sucata'].includes(key)) ds.push('armas de fogo'); if(ds.length) S.push(['Desmontando',ds.slice(0,6).join(', ')+(ds.length>6?' e mais '+(ds.length-6):'')]); }catch(e){}
+  try{ const ms=SVMSL.filter(m=>m.r.some(([id])=>id===key)); if(ms.length) S.push(['Missões',ms.map(m=>`${m.n} <small>(${SVMG[m.g].n}${SVMS.st.done[m.id]?', já recebida':''})</small>`).join(', ')]); }catch(e){}
+  for(const t of SVCCX[key]||[]) S.push(['Também',t]);
+  return S; }
+/* o quadro que entra no topo do painel */
+function svCcHtml(it){ const key=svCcKey(it), rs=svCcRecipes(key), have=svCcHave(key), bench=!!svBenchNear(), S=svCcSources(key);
+  const can=rs.some(r=>svCanCraft(r));
+  let h=`<div class="sv-cc"><div class="sv-cch"><span class="sv-ccb ${rs.length?(can?'ok':'pt'):'no'}">${rs.length?(can?'✓ FABRICÁVEL AGORA':'⚒ FABRICÁVEL'):'✕ NÃO DÁ PARA FABRICAR'}</span><span class="sv-cchv">você tem <b>${have}</b></span></div>`;
+  for(const r of rs.slice(0,3)){ const lk=r.b&&!bench, ok=svCanCraft(r);
+    h+=`<div class="sv-ccr"><div class="sv-ccrn"><b>${svRcName(r)}${r.out[1]>1?' ×'+r.out[1]:''}</b><small>${r.t} s${r.b?(lk?' · <span style="color:#e8743a">precisa de bancada</span>':' · bancada por perto'):''}</small></div><div class="sv-ccm">`;
+    for(const [id,q] of r.need){ const id0=Array.isArray(id)?id[0]:id, hv=svHave(id);
+      h+=`<span class="sv-ccmi${hv>=q?' ok':''}" data-svit="${id0}" title="${svArNeedN(id)}">${svArIc(id)}<i>${hv}/${q}</i></span>`; }
+    h+=`</div><button type="button" class="sv-ccgo" data-ccr="${r.id}">${ok?'FABRICAR':'VER RECEITA'}</button></div>`; }
+  if(rs.length>3) h+=`<div class="sv-ccs"><small>e mais ${rs.length-3} receitas</small></div>`;
+  { h+=S.length?`<div class="sv-ccw">${S.map(([a,b])=>`<div class="sv-ccs"><em>${a}</em><span>${b}</span></div>`).join('')}</div>`:(rs.length?'':'<div class="sv-ccs"><span>Não aparece em lugar nenhum conhecido. Troque com outros sobreviventes.</span></div>'); }
+  return h+'</div>'; }
+v9Css(`#svinfo .sv-cc{margin:4px 0 10px;padding:10px 12px;background:linear-gradient(180deg,rgba(201,162,74,.09),rgba(0,0,0,.2));border:1px solid rgba(201,162,74,.28);border-radius:3px}
+#svinfo .sv-cch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}#svinfo .sv-cchv{font-size:12px;color:#9a8a6a}#svinfo .sv-cchv b{color:#efe6d2;font-weight:normal;font-size:14px}
+#svinfo .sv-ccb{font:700 12px "Stardos Stencil",Impact,sans-serif;letter-spacing:.12em;padding:4px 9px;border-radius:2px}
+#svinfo .sv-ccb.ok{background:rgba(110,190,100,.2);color:#9ae08a;border:1px solid rgba(130,210,110,.55);box-shadow:0 0 12px rgba(120,210,100,.18)}
+#svinfo .sv-ccb.pt{background:rgba(224,180,80,.14);color:#e8c060;border:1px solid rgba(224,180,80,.45)}#svinfo .sv-ccb.no{background:rgba(255,255,255,.05);color:#a89a86;border:1px solid rgba(255,255,255,.18)}
+#svinfo .sv-ccr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.06)}
+#svinfo .sv-ccrn{grid-column:1/3;display:flex;justify-content:space-between;gap:8px;font-size:13px}#svinfo .sv-ccrn b{color:#efe6d2;font-weight:normal}#svinfo .sv-ccrn small{color:#8a8070;font-size:11px}
+#svinfo .sv-ccm{display:flex;gap:6px;flex-wrap:wrap}#svinfo .sv-ccmi{position:relative;width:44px;height:44px;background:rgba(0,0,0,.3);border:1px solid rgba(232,116,58,.55);border-radius:3px;cursor:pointer;transition:transform .12s,border-color .12s}
+#svinfo .sv-ccmi.ok{border-color:rgba(130,200,100,.5)}#svinfo .sv-ccmi:hover{transform:translateY(-2px);border-color:#e8d8a8}
+#svinfo .sv-ccmi svg,#svinfo .sv-ccmi img{position:absolute;inset:4px 4px 10px;width:auto;height:auto;max-width:36px;max-height:30px;margin:auto}
+#svinfo .sv-ccmi i{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:10px;color:#e8743a}#svinfo .sv-ccmi.ok i{color:#9ac86a}
+#svinfo button.sv-ccgo{font:700 11px "Stardos Stencil",Impact,sans-serif;letter-spacing:.12em;padding:7px 10px;background:rgba(201,162,74,.16);border-color:rgba(201,162,74,.55);color:#f0dca8}#svinfo button.sv-ccgo:hover{background:rgba(201,162,74,.3)}
+#svinfo .sv-ccw{margin-top:4px}#svinfo .sv-ccs{display:flex;gap:10px;font-size:12.5px;line-height:1.4;padding:4px 0;border-top:1px solid rgba(255,255,255,.05)}#svinfo .sv-ccs em{flex:none;width:92px;font-style:normal;font-size:10.5px;letter-spacing:.12em;color:#9a8a6a;text-transform:uppercase;padding-top:2px}
+#svinfo .sv-ccs small{color:#8a8070}#svinfo .sv-ccl{color:#e8d0a0;border-bottom:1px dotted rgba(232,208,160,.5);cursor:pointer}#svinfo .sv-ccl:hover{color:#fff}
+#svinfo .sv-ccbk{all:unset;cursor:pointer;font-size:12px;color:#9a8a6a;margin-right:auto}#svinfo .sv-ccbk:hover{color:#efe6d2}
+#svcraft .sv3big[data-svit],#svcraft .scnr[data-svit],#svmiss .sv4ri[data-svit],#svmiss .sv4o[data-svit]{cursor:pointer}
+#svcraft .scnr[data-svit]:hover{border-color:#6a5a3a;background:rgba(201,162,74,.08)}#svcraft .sv3big[data-svit]:hover,#svmiss .sv4ri[data-svit]:hover{border-color:#c9a24a;box-shadow:0 0 10px rgba(201,162,74,.25)}
+#svcraft .scnr[data-svit] .scnm::after,#svmiss .sv4o[data-svit] .sv4ot span:first-child::after{content:" ⓘ";color:#7a6e5a;font-size:11px}
+#svtip .sv-cct{margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);line-height:1.35}#svtip .sv-cct b{font-weight:normal}#svtip .sv-cct small{display:block;color:#7a7060;font-size:10.5px;margin-top:2px}`);
+
+/* o painel do 94 ganha o quadro, links e o "voltar" */
+{ const io=svInfoOpen; svInfoOpen=function(it,back){ if(!back){ const cur=SVCC.cur; if(cur&&document.getElementById('svinfo')) SVCC.hist.push(cur); else SVCC.hist=[]; }
+  const r=io.apply(this,arguments); if(CUR!=='surv') return r;
+  try{ const el=document.getElementById('svinfo'), ip=el&&el.querySelector('.ip'), hd=ip&&ip.querySelector('.ih'); if(!hd) return r; SVCC.cur=svCcKey(it);
+    const box=document.createElement('div'); box.innerHTML=svCcHtml(it); hd.after(box.firstChild);
+    if(SVCC.hist.length){ const cl=ip.querySelector('.cl'); if(cl){ cl.style.display='flex'; const b=document.createElement('button'); b.type='button'; b.className='sv-ccbk'; b.textContent='← voltar'; b.onclick=()=>{ const k=SVCC.hist.pop(); SVCC.cur=null; if(k) svInfoOpen(svCcIt(k),true); }; cl.prepend(b); } }
+    el.addEventListener('mousedown',e=>{ const g=e.target.closest('[data-ccr]'); if(g&&e.button===0){ e.preventDefault(); svCcGoRecipe(g.dataset.ccr); } });
+  }catch(e){ console.warn('[AN] quadro',e); } return r; }; }
+{ const ic=svInfoClose; svInfoClose=function(){ SVCC.cur=null; return ic.apply(this,arguments); }; }
+/* abre a receita na fabricação (fecha o painel) */
+function svCcGoRecipe(id){ const r=SVRC.find(q=>q.id===id); if(!r) return; svInfoClose();
+  try{ if(!SVCR.open) svTabGo('c'); }catch(e){ if(!SVCR.open) svCraftOpen(); }
+  if(!SVCR.open) return; SVCR.sel=r.id; try{ SVAR.f='Tudo'; SVAR.n=1; }catch(e){} svCraftDraw();
+  try{ const c=SVCR.el.querySelector(`.sv3c[data-r="${r.id}"]`); if(c) c.scrollIntoView({block:'nearest'}); }catch(e){} try{ svIS('menu'); }catch(e){} }
+
+/* marca os itens clicáveis da fabricação */
+{ const d0=svCraftDraw; svCraftDraw=function(){ const out=d0.apply(this,arguments); try{ const el=SVCR.el; if(!el) return out; const r=SVRC.find(q=>q.id===SVCR.sel); if(!r) return out;
+    const big=el.querySelector('.sv3big'); if(big){ big.dataset.svit=r.out[0]; big.title='Clique: como conseguir'; }
+    const rows=el.querySelectorAll('.scneed .scnr'); r.need.forEach(([id],i)=>{ const row=rows[i]; if(row){ row.dataset.svit=Array.isArray(id)?id[0]:id; row.title='Clique: como conseguir'; } }); }catch(e){} return out; }; }
+/* marca recompensas e itens pedidos nas missões */
+{ const d0=svMsDraw; svMsDraw=function(){ const out=d0.apply(this,arguments); try{ const el=SVMS.el; if(!el) return out; const m=svMsBy(SVMS.sel)||svMsActive()[0]||SVMSL[0]; if(!m) return out;
+    const rw=[...el.querySelectorAll('.sv4rw .sv4ri')].filter(e=>!e.classList.contains('sk-rwp')); m.r.forEach(([id],i)=>{ const e=rw[i]; if(e){ e.dataset.svit=id; e.title=(e.title||'')+' · clique: como conseguir'; } });
+    const os=el.querySelectorAll('.sv4o'); m.o.forEach((o,i)=>{ const e=os[i]; if(e&&o.t==='ent'&&o.id) e.dataset.svit=Array.isArray(o.id)?o.id[0]:o.id; }); }catch(e){} return out; }; }
+
+/* clique (botão esquerdo) num item marcado; botão do meio no inventário */
+addEventListener('mousedown',e=>{ if(CUR!=='surv') return; const t=e.target; if(!t||!t.closest) return;
+  if(e.button===0){ const s=t.closest('[data-svit]'); if(!s||!s.closest('#svinfo,#svcraft,#svmiss')) return; const k=s.dataset.svit; if(!k) return;
+    if(s.closest('#svinfo')&&SVCC.cur===k) return; e.preventDefault(); svInfoOpen(svCcIt(k)); return; }
+  if(e.button===1){ const s=t.closest('#svinv .sv2sl.sv2it'); if(!s||!s.dataset.src) return; const it=svItemAt(s.dataset.src); if(!it||!svShown(it)) return;
+    e.preventDefault(); e.stopPropagation(); try{ svTipHide(); }catch(_){} svInfoOpen(it); } },true);
+addEventListener('auxclick',e=>{ if(CUR==='surv'&&e.button===1&&e.target&&e.target.closest&&e.target.closest('#svinv,#svinfo')) e.preventDefault(); },true);
+
+/* a dica do inventário já diz se dá para fabricar e onde achar */
+{ const th=svTipHtml; svTipHtml=function(it){ let h=th.apply(this,arguments); if(CUR!=='surv'||!it||document.getElementById('svinfo')) return h;
+  try{ const key=svCcKey(it), rs=svCcRecipes(key); let s;
+    if(rs.length){ const ok=rs.some(r=>svCanCraft(r)); s=`<b style="color:${ok?'#9ae08a':'#e8c060'}">${ok?'✓ Dá para fabricar agora':'⚒ Fabricável'}</b> · ${svRcName(rs[0])}${rs[0].b?' (bancada)':''}`; }
+    else { const wf=svWhereFound(it).slice(0,2).map(([t])=>SVLT[t].n.toLowerCase()); const x=(SVCCX[key]||[])[0];
+      s=`<b style="color:#a89a86">✕ Não dá para fabricar</b>${wf.length?' · acha em: '+wf.join(', '):x?' · '+x.toLowerCase():''}`; }
+    h+=`<div class="td sv-cct">${s}<small>Botão do meio ou botão direito → Informações: como conseguir</small></div>`; }catch(e){} return h; }; }
+
+/* Esc com o painel aberto por cima de outra tela fecha só o painel; fechar a tela leva o painel junto */
+{ const w=f0=>function(){ const inf=document.getElementById('svinfo'); if(inf){ const ev=window.event; svInfoClose(); if(ev&&ev.type==='keydown'&&(ev.code==='Escape'||ev.key==='Escape')) return; } return f0.apply(this,arguments); };
+  svCraftClose=w(svCraftClose); svMsClose=w(svMsClose); svSkClose=w(svSkClose); svInvClose=w(svInvClose); }
 
 /* ---- AX_surv_carro_fisica.js ---- */
 /* ================= v9 · SOBREVIVÊNCIA · FÍSICA REALISTA DOS CARROS =================

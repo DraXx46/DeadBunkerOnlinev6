@@ -7,9 +7,10 @@
 const SVLK={was:false,escT:-1e9,held:false,pend:false,startT:-1e9,el:null,show:0};
 function svLkEscEv(){ const ev=window.event; return !!(ev&&ev.type==='keydown'&&(ev.code==='Escape'||ev.key==='Escape')); }
 /* fechar com Esc marca a hora e segura o pedido do mouse até o Esc subir */
-for(const nm of ['svInvClose','svCraftClose','svMsClose','svInfoClose','svMpClose','svMapClose','svHoodClose','svCtxClose']){
-  if(typeof window[nm]!=='function') continue; const f0=window[nm];
-  window[nm]=function(){ if(CUR==='surv'&&svLkEscEv()){ SVLK.escT=performance.now(); SVLK.held=true; } return f0.apply(this,arguments); }; }
+/* (o jogo roda dentro de uma função com 'use strict': as funções não ficam em window, então cada uma é embrulhada pelo nome) */
+{ const w=f0=>function(){ if(CUR==='surv'&&svLkEscEv()){ SVLK.escT=performance.now(); SVLK.held=true; } return f0.apply(this,arguments); };
+  svInvClose=w(svInvClose); svCraftClose=w(svCraftClose); svMsClose=w(svMsClose); svInfoClose=w(svInfoClose); svCtxClose=w(svCtxClose);
+  if(typeof svMpClose==='function') svMpClose=w(svMpClose); if(typeof svMapClose==='function') svMapClose=w(svMapClose); if(typeof svHoodClose==='function') svHoodClose=w(svHoodClose); }
 addEventListener('keyup',e=>{ if(e.code!=='Escape'&&e.key!=='Escape') return; SVLK.held=false;
   if(SVLK.pend){ SVLK.pend=false; setTimeout(()=>{ if(CUR==='surv'&&G.state==='playing'&&!document.pointerLockElement&&!(typeof v9NoPause==='function'&&v9NoPause())) try{ requestLock(); }catch(_){} },60); } },true);
 addEventListener('blur',()=>{ SVLK.held=false; SVLK.pend=false; });

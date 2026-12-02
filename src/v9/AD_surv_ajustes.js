@@ -140,13 +140,13 @@ v9Css(`.sv-peso{position:fixed;left:50%;bottom:93px;transform:translateX(-50%);f
 { const u0=updatePlayer; updatePlayer=function(dt){ if(CUR==='surv'&&SLD.on&&IN.edges) IN.edges.delete('jump'); return u0.apply(this,arguments); }; }
 
 /* ---------------- zumbis caçando quase na velocidade do jogador ---------------- */
-const SVZR={fast:{errantes:0.035,ouvido:0.03,sonambulos:0.01,enxame:0.06,arrombadores:0.035,noturnos:0.045}};
+const SVZR={fast:{errantes:0.02,ouvido:0.02,sonambulos:0.008,enxame:0.035,arrombadores:0.02,noturnos:0.03}};
 function svZRunRef(){ return BASE_SPD*1.55; }
-v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.035;
+v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.02;
   for(const z of zombies){ if(z.dead||z.kind==='dog') continue;
-    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=svZRunRef()*(fast?rand(1.01,1.05):rand(0.78,0.88))*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
+    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=fast?svZRunRef()*rand(0.97,1.0):BASE_SPD*rand(0.84,0.93)*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
     const hunt=z.state==='inside'&&!z.svIdle&&!z.svInv&&z.svH==null&&!z.crawl&&!z.limp;
-    if(hunt){ z.speed=z.svRun; if(z.kind!=='brute') z.runner=true; } else { z.speed=z.svB; z.runner=z.svR0; } } });
+    if(hunt){ z.speed=z.svRun; z.runner=z.svFast&&z.kind!=='brute'; } else { z.speed=Math.min(z.svB,BASE_SPD*0.62); z.runner=false; } } });
 CMDS.sv_chute={d:'sv_chute · usa o chute do Sargento agora (sem recarga)',f:()=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } AB.cd=0; AB.act=0; abUse(); }};
 CMDS.sv_peso={d:'sv_peso · mostra o peso carregado e a carga da mochila',f:()=>{ svLoadTick(); cprint(`${SVKG.kg.toFixed(1)} kg de ${SVKG.cap.toFixed(1)} kg (${Math.round(SVKG.r*100)}%) · velocidade ×${SVKG.k.toFixed(2)}`); }};
 

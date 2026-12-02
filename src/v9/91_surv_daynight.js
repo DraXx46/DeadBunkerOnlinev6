@@ -90,7 +90,7 @@ v9On('frame',dt=>{ if(CUR!=='surv'||G.state!=='playing') return; dt=Math.min(dt|
   const was=h0>=19&&h0<19.05||false; if(h0<19&&SVDN.h>=19) banner('Anoitece','Os mortos ficam mais agitados · a lanterna ligada chama atenção','red');
   if(h0<6&&SVDN.h>=6) banner('Amanhece','Dia '+SVDN.day,'gold');
   // à noite: mais zumbis acordados por perto
-  try{ SVP.MAX=svIsNight()?44:34; }catch(e){} });
+  try{ SVP.MAX=svIsNight()?22:16; }catch(e){} });
 // zumbis da noite andam mais rápido
 { const sf=svSpawnFrom; svSpawnFrom=function(p){ const z=sf.apply(this,arguments); if(z&&svIsNight()) z.speed*=1.15; if(z&&SVDN.shadow) try{ z.g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); }catch(e){} return z; }; }
 // sombras: paredes, telhados, árvores, carros e móveis fazem sombra; o chão recebe

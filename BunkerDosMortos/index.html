@@ -1426,7 +1426,8 @@ let musicVol=parseFloat(store.get('bdm_mvol',0.6)); if(isNaN(musicVol)) musicVol
 const canvas=$('#game');
 let renderer;
 const POTATO0=(()=>{ try{ return !!JSON.parse(store.get('bdm_cfg','{}')).potato; }catch(e){ return false; } })();   // o antisserrilhado só muda ao abrir o jogo
-try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!isTouch&&!POTATO0,powerPreference:'high-performance'}); }
+const AA0=(()=>{ try{ return JSON.parse(store.get('bdm_cfg','{}')).gAA!==false; }catch(e){ return true; } })();   // v9: opção Antisserrilhado (muda ao abrir o jogo)
+try{ renderer=new THREE.WebGLRenderer({canvas,antialias:!isTouch&&!POTATO0&&AA0,powerPreference:'high-performance'}); }
 catch(e){ fail('Seu navegador não liberou WebGL. Tente outro navegador ou ative a aceleração de hardware.'); return; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, isTouch?1.3:1.75));
 renderer.autoClear=false;
@@ -24029,7 +24030,7 @@ CMDS.sv_mapa={d:'sv_mapa · mostra a cidade inteira (depuração)',f:()=>{ if(!S
      (tiro, Investida, correr); aí caçam com a IA normal. Perdem o interesse depois de um tempo sem ver ninguém.
    · Mapa (tecla M): a cidade só aparece onde o jogador já passou; marca onde ele está e os locais já vistos
    · nome do lugar onde o jogador está (quando entra num prédio com nome) */
-const SVP={pop:[],tick:0,aw:0,ACT:56,DEACT:84,MAX:34,N:700,killed:0,t0:0,label:'',dead:false};
+const SVP={pop:[],tick:0,aw:0,ACT:56,DEACT:84,MAX:16,N:150,killed:0,t0:0,label:'',dead:false};
 // ---------------- começar (chamado pelo svStart do 81) ----------------
 function svBegin(){ SV.dead=false; SVP.killed=0; SVP.t0=G.t; G.zhp=zombieHp(3);
   try{ svCharOn(); }catch(e){} svPopInit(); svRevealInit(); svReveal(true);
@@ -24061,9 +24062,9 @@ function svPopInit(){ const W=SV.CW, H=SV.CH, R=svRng(((SV.run||SV.seed)*7+13)>>
   while(SVP.pop.length<SVP.N&&tries<SVP.N*30){ tries++; const u=Math.floor(R()*W), v=Math.floor(R()*H), k=v*W+u; if(SV.SK[k]) continue;
     const g=SV.GK[k]; if(Math.hypot(u-su,v-sv)<24) continue;   // ~48 m livres em volta de onde nasce
     const d=Math.max(Math.abs(u-W/2),Math.abs(v-H/2))/(W/2); let p=g===SVG.forest?0.08:0.25+0.75*(1-d); if(g===SVG.floor) p*=0.7;
-    if(R()<p) add(u,v); }
+    if(R()<p){ add(u,v); /* estilo DayZ: poucos, em grupinhos de 1 a 4 */ const k2=R()<0.45?0:R()<0.6?1:R()<0.7?2:3; for(let j=0;j<k2;j++){ const uu=u+Math.round((R()-0.5)*6), vv=v+Math.round((R()-0.5)*6); if(uu>=0&&vv>=0&&uu<W&&vv<H&&!SV.SK[vv*W+uu]) add(uu,vv); } } }
   // a base do exército é cheia
-  const a=SV.bld.find(b=>b.type==='comando'); if(a) for(let i=0;i<45;i++){ const u=a.x0-30+Math.floor(R()*70), v=a.z0-40+Math.floor(R()*50); if(u>=0&&v>=0&&u<W&&v<H&&!SV.SK[v*W+u]) add(u,v); } }
+  const a=SV.bld.find(b=>b.type==='comando'); if(a) for(let i=0;i<20;i++){ const u=a.x0-30+Math.floor(R()*70), v=a.z0-40+Math.floor(R()*50); if(u>=0&&v>=0&&u<W&&v<H&&!SV.SK[v*W+u]) add(u,v); } }
 function svAlive(){ let n=0; for(const z of zombies) if(!z.dead&&z.state!=='dying') n++; return n; }
 function svSpawnFrom(p){ const z=makeZombie({x:p.x,z:p.z}); if(!z) return null; z.state='inside'; z.t=0; z.g.position.y=0; z.svIdle=true; z.svLost=0; z.svAwT=Math.random()*0.3;
   if(p.tx!=null){ z.svW={x:p.tx,z:p.tz}; z.svWT=12; z.svPause=false; } return z; }
@@ -24644,9 +24645,9 @@ function svMel(){ return CUR==='surv'&&SVB.melee?SVMEL[SVB.melee.id]:null; }
 
 /* ---------------- ferimentos ---------------- */
 { const hp0=hurtPlayer; hurtPlayer=function(amt,z){ const before=P.hp; const r=hp0.apply(this,arguments);
-    if(CUR==='surv'&&z&&z.pos&&P.hp<before&&P.hp>0&&!P.down){ const x=Math.random(); const kind=x<0.08?'mor':x<0.3?'arr':null;   // 8% mordida, 22% arranhão
+    if(CUR==='surv'&&z&&z.pos&&P.hp<before&&P.hp>0&&!P.down){ const x=Math.random(); const kind=x<0.12?'mor':x<0.38?'arr':null;   /* 12% mordida, 26% arranhão */
       if(kind){ SVW.wounds.push(kind); const W=SVWK[kind]; banner(kind==='mor'?'Você foi mordido':'Arranhão',kind==='mor'?'Sangrando muito · use uma bandagem':'Sangrando · use uma bandagem','red');
-        if(kind==='mor'&&!SVW.infected&&Math.random()<0.3){ SVW.infected=true; SVW.inf=Math.max(SVW.inf,1); }
+        if(!SVW.infected&&Math.random()<(kind==='mor'?0.8:0.05)){ if(kind==='mor') setTimeout(()=>{ try{ if(SVW.infected) toast('A mordida está queimando… sem antibiótico, a infecção mata.',{bad:true}); }catch(e){} },2500); SVW.infected=true; SVW.inf=Math.max(SVW.inf,1); }
         svWoundHud(); } }
     return r; }; }
 function svCloseWound(n){ if(!SVW.wounds.length) return; SVW.wounds.sort((a,b)=>(b==='mor')-(a==='mor')); SVW.wounds.splice(0,n); svWoundHud(); }
@@ -25369,7 +25370,7 @@ v9On('frame',dt=>{ if(CUR!=='surv'||G.state!=='playing') return; dt=Math.min(dt|
   const was=h0>=19&&h0<19.05||false; if(h0<19&&SVDN.h>=19) banner('Anoitece','Os mortos ficam mais agitados · a lanterna ligada chama atenção','red');
   if(h0<6&&SVDN.h>=6) banner('Amanhece','Dia '+SVDN.day,'gold');
   // à noite: mais zumbis acordados por perto
-  try{ SVP.MAX=svIsNight()?44:34; }catch(e){} });
+  try{ SVP.MAX=svIsNight()?22:16; }catch(e){} });
 // zumbis da noite andam mais rápido
 { const sf=svSpawnFrom; svSpawnFrom=function(p){ const z=sf.apply(this,arguments); if(z&&svIsNight()) z.speed*=1.15; if(z&&SVDN.shadow) try{ z.g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); }catch(e){} return z; }; }
 // sombras: paredes, telhados, árvores, carros e móveis fazem sombra; o chão recebe
@@ -26706,17 +26707,17 @@ const _zV=new THREE.Vector3(), _zD=new THREE.Vector3(), _zM=new THREE.Matrix4().
 
 /* ---------------- perfil da campanha ---------------- */
 const SVZP={
-  errantes:{n:'Errantes',hear:1,see:1,inv:0.55,bash:1,call:0.15,callR:22,doors:0.5,win:0.5,heat:1,hordes:3,hN:[12,22],night:1.15,
+  errantes:{n:'Errantes',hear:1,see:1,inv:0.55,bash:1,call:0.15,callR:22,doors:0.5,win:0.5,heat:1,hordes:2,hN:[6,11],night:1.15,
     note:'"…eles andam sem rumo pela cidade. De vez em quando passa um bando inteiro pela rua. Fiquem longe das avenidas…"'},
-  ouvido:{n:'Ouvido fino',hear:1.5,see:0.8,inv:0.75,bash:1,call:0.2,callR:24,doors:0.7,win:0.4,heat:1,hordes:2,hN:[10,18],night:1.1,
+  ouvido:{n:'Ouvido fino',hear:1.5,see:0.8,inv:0.75,bash:1,call:0.2,callR:24,doors:0.7,win:0.4,heat:1,hordes:1,hN:[5,9],night:1.1,
     note:'"…enxergam mal, mas escutam tudo. Um tiro e a quadra inteira vem ver. Se tiver uma besta, use a besta…"'},
-  sonambulos:{n:'Sonâmbulos',hear:0.7,see:0.75,inv:0.4,bash:0.7,call:0.05,callR:16,doors:0.3,win:0.25,heat:1.7,hordes:5,hN:[18,32],night:1,
+  sonambulos:{n:'Sonâmbulos',hear:0.7,see:0.75,inv:0.4,bash:0.7,call:0.05,callR:16,doors:0.3,win:0.25,heat:1.7,hordes:4,hN:[9,16],night:1,
     note:'"…lentos e distraídos, quase dormindo em pé. Mas andam em bandos enormes e se amontoam em qualquer lugar…"'},
-  enxame:{n:'Enxame',hear:1.1,see:1.1,inv:0.7,bash:1,call:0.65,callR:32,doors:0.5,win:0.5,heat:1.2,hordes:3,hN:[12,24],night:1.15,
+  enxame:{n:'Enxame',hear:1.1,see:1.1,inv:0.7,bash:1,call:0.65,callR:32,doors:0.5,win:0.5,heat:1.2,hordes:2,hN:[6,12],night:1.15,
     note:'"…quando um te vê, ele grita. E aí vêm todos. Nunca deixem um deles gritar…"'},
-  arrombadores:{n:'Arrombadores',hear:1,see:1,inv:0.6,bash:2,call:0.15,callR:22,doors:0.9,win:0.95,heat:1,hordes:3,hN:[12,22],night:1.15,
+  arrombadores:{n:'Arrombadores',hear:1,see:1,inv:0.6,bash:2,call:0.15,callR:22,doors:0.9,win:0.95,heat:1,hordes:2,hN:[6,11],night:1.15,
     note:'"…porta trancada não segura eles. Barricada também não. Entram até pela janela. Não confiem em parede nenhuma…"'},
-  noturnos:{n:'Noturnos',hear:0.9,see:0.9,inv:0.5,bash:1.2,call:0.25,callR:24,doors:0.5,win:0.6,heat:1,hordes:3,hN:[12,22],night:1.7,noct:1,
+  noturnos:{n:'Noturnos',hear:0.9,see:0.9,inv:0.5,bash:1.2,call:0.25,callR:24,doors:0.5,win:0.6,heat:1,hordes:2,hN:[6,11],night:1.7,noct:1,
     note:'"…de dia ficam parados, meio mortos. Quando escurece, acordam e caçam. Achem um lugar seguro antes da noite…"'}
 };
 function svZProfPick(force){ const R=svRng((((SV.run||SV.seed)|0)*977+31)>>>0), keys=Object.keys(SVZP); const key=force&&SVZP[force]?force:keys[Math.floor(R()*keys.length)];
@@ -26966,8 +26967,11 @@ function svZRoute(u0,v0,u1,v1){ const W=SV.CW, H=SV.CH; if(!SVZM.bfs) SVZM.bfs=n
   if(!ok) return null; const pts=[]; let i=e, n=0; while(i!==s){ if(n++%5===0) pts.push([((i%W)+SV.OX+0.5)*S,(((i/W)|0)+0.5)*S]); i=prev[i]; } return pts.reverse(); }
 function svZRoadNear(x,z){ const u0=Math.floor(x/S)-SV.OX, v0=Math.floor(z/S); for(let r=0;r<12;r++) for(let a=-r;a<=r;a++) for(const [u,v] of [[u0+a,v0-r],[u0+a,v0+r],[u0-r,v0+a],[u0+r,v0+a]]) if(svZRoadOk(u,v)) return [u,v]; return null; }
 function svZHordeInit(R){ SVZM.hordes=[]; const P0=SVZM.prof; if(!P0) return; const W=SV.CW, H=SV.CH; let id=1;
-  for(let n=0;n<P0.hordes;n++){ let u=0, v=0, ok=false; for(let t=0;t<400&&!ok;t++){ u=Math.floor(R()*W); v=Math.floor(R()*H); ok=svZRoadOk(u,v)&&Math.hypot(u-SV.spawn.u,v-SV.spawn.v)>70; } if(!ok) continue;
-    const N=P0.hN[0]+Math.floor(R()*(P0.hN[1]-P0.hN[0]+1)), x=(u+SV.OX+0.5)*S, z=(v+0.5)*S, Hd={id:id++,x,z,path:[],pi:0,wait:R()*40,spd:0.55+R()*0.3,n:N,warn:false,gT:0,inv:null,cnt:N}; SVZM.hordes.push(Hd);
+  /* estilo DayZ: poucas hordas pequenas e, as vezes (40%), uma horda grande a mais; nao mexe no perfil */
+  const nH=P0.hordes+(R()<0.4?1:0), big=nH>P0.hordes;
+  for(let n=0;n<nH;n++){ let u=0, v=0, ok=false; for(let t=0;t<400&&!ok;t++){ u=Math.floor(R()*W); v=Math.floor(R()*H); ok=svZRoadOk(u,v)&&Math.hypot(u-SV.spawn.u,v-SV.spawn.v)>70; } if(!ok) continue;
+    const hN=(big&&n===nH-1)?[26,40]:P0.hN;
+    const N=hN[0]+Math.floor(R()*(hN[1]-hN[0]+1)), x=(u+SV.OX+0.5)*S, z=(v+0.5)*S, Hd={id:id++,x,z,path:[],pi:0,wait:R()*40,spd:0.55+R()*0.3,n:N,warn:false,gT:0,inv:null,cnt:N}; SVZM.hordes.push(Hd);
     const rr=Math.sqrt(N)*1.5; for(let i=0;i<N;i++){ const a=R()*6.283, r=Math.sqrt(R())*rr; SVP.pop.push({x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,tx:null,tz:null,h:Hd.id,ho:[Math.cos(a)*r,Math.sin(a)*r]}); } } }
 function svZHordeTick(dt){ for(const H of SVZM.hordes.slice()){
     if(H.wait>0){ H.wait-=dt; }
@@ -29383,13 +29387,13 @@ v9Css(`.sv-peso{position:fixed;left:50%;bottom:93px;transform:translateX(-50%);f
 { const u0=updatePlayer; updatePlayer=function(dt){ if(CUR==='surv'&&SLD.on&&IN.edges) IN.edges.delete('jump'); return u0.apply(this,arguments); }; }
 
 /* ---------------- zumbis caçando quase na velocidade do jogador ---------------- */
-const SVZR={fast:{errantes:0.035,ouvido:0.03,sonambulos:0.01,enxame:0.06,arrombadores:0.035,noturnos:0.045}};
+const SVZR={fast:{errantes:0.02,ouvido:0.02,sonambulos:0.008,enxame:0.035,arrombadores:0.02,noturnos:0.03}};
 function svZRunRef(){ return BASE_SPD*1.55; }
-v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.035;
+v9On('frame',()=>{ if(CUR!=='surv'||NET.mode==='client'||G.state!=='playing') return; const pk=typeof SVZM!=='undefined'&&SVZM.prof?SVZM.prof.key||'':'', pf=SVZR.fast[pk]!=null?SVZR.fast[pk]:0.02;
   for(const z of zombies){ if(z.dead||z.kind==='dog') continue;
-    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=svZRunRef()*(fast?rand(1.01,1.05):rand(0.78,0.88))*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
+    if(z.svRun==null){ z.svB=z.speed||1.4; z.svR0=!!z.runner; const fast=Math.random()<pf; z.svFast=fast; z.svRun=fast?svZRunRef()*rand(0.97,1.0):BASE_SPD*rand(0.84,0.93)*(z.kind==='brute'?0.55:1)*(pk==='sonambulos'?0.9:1); }
     const hunt=z.state==='inside'&&!z.svIdle&&!z.svInv&&z.svH==null&&!z.crawl&&!z.limp;
-    if(hunt){ z.speed=z.svRun; if(z.kind!=='brute') z.runner=true; } else { z.speed=z.svB; z.runner=z.svR0; } } });
+    if(hunt){ z.speed=z.svRun; z.runner=z.svFast&&z.kind!=='brute'; } else { z.speed=Math.min(z.svB,BASE_SPD*0.62); z.runner=false; } } });
 CMDS.sv_chute={d:'sv_chute · usa o chute do Sargento agora (sem recarga)',f:()=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; } AB.cd=0; AB.act=0; abUse(); }};
 CMDS.sv_peso={d:'sv_peso · mostra o peso carregado e a carga da mochila',f:()=>{ svLoadTick(); cprint(`${SVKG.kg.toFixed(1)} kg de ${SVKG.cap.toFixed(1)} kg (${Math.round(SVKG.r*100)}%) · velocidade ×${SVKG.k.toFixed(2)}`); }};
 
@@ -29943,6 +29947,242 @@ v9On('always',dt=>{ SVAR.hudT-=Math.min(0.1,dt||0.016); if(SVAR.hudT>0) return; 
 CMDS.sv_missoes={cheat:1,d:'sv_missoes [completar] · lista as missões ativas; "completar" cumpre os objetivos das ativas',f:a=>{ if(CUR!=='surv'){ cprint('Entre na sobrevivência primeiro.','err'); return; }
   for(const m of svMsActive()){ if(a==='completar') m.o.forEach((o,i)=>{ SVMS.st.p[m.id+':'+i]=o.t==='vis'?1:o.q; }); cprint(m.id+' · '+m.n+(svMsOk(m)?' (pronta)':'')); } }};
 v9On('always',()=>{ const h=document.getElementById('svhint'); if(h&&CUR==='surv'&&h._sv===5){ h._sv=6; h.textContent='M · mapa   Tab · mochila   K · fabricar   J · missões   B · construir   Q · roda   O · câmera'; } });
+
+/* ---- AH_surv_mouse.js ---- */
+/* ================= v9 · AH · MOUSE NA SOBREVIVÊNCIA (Esc sem pausa, começo sem cursor solto) =================
+   - Esc no inventário, fabricação, missões, informações e mapa de papel só fecha a tela: o jogo não pausa.
+     O Esc segurado não pode chegar com o mouse já preso (o Chrome soltaria o mouse e o jogo pausaria), então o
+     "prender o mouse" espera o Esc subir. Se o navegador recusar, aparece só um aviso discreto "Clique para mirar".
+   - Começo da partida: pede o mouse logo no clique que começou (antes de montar a cidade, quando o navegador ainda
+     aceita) e ignora a pausa automática nos primeiros segundos. Sem cursor solto e sem tela de pausa no início. */
+const SVLK={was:false,escT:-1e9,held:false,pend:false,startT:-1e9,el:null,show:0};
+function svLkEscEv(){ const ev=window.event; return !!(ev&&ev.type==='keydown'&&(ev.code==='Escape'||ev.key==='Escape')); }
+/* fechar com Esc marca a hora e segura o pedido do mouse até o Esc subir */
+for(const nm of ['svInvClose','svCraftClose','svMsClose','svInfoClose','svMpClose','svMapClose','svHoodClose','svCtxClose']){
+  if(typeof window[nm]!=='function') continue; const f0=window[nm];
+  window[nm]=function(){ if(CUR==='surv'&&svLkEscEv()){ SVLK.escT=performance.now(); SVLK.held=true; } return f0.apply(this,arguments); }; }
+addEventListener('keyup',e=>{ if(e.code!=='Escape'&&e.key!=='Escape') return; SVLK.held=false;
+  if(SVLK.pend){ SVLK.pend=false; setTimeout(()=>{ if(CUR==='surv'&&G.state==='playing'&&!document.pointerLockElement&&!(typeof v9NoPause==='function'&&v9NoPause())) try{ requestLock(); }catch(_){} },60); } },true);
+addEventListener('blur',()=>{ SVLK.held=false; SVLK.pend=false; });
+{ const f0=requestLock; requestLock=function(){ if(CUR==='surv'&&SVLK.held&&performance.now()-SVLK.escT<3000){ SVLK.pend=true; return Promise.resolve(false); } return f0.apply(this,arguments); }; }
+/* sem pausa logo depois de fechar uma tela com Esc, nem no começo da partida */
+{ const f0=pauseGame; pauseGame=function(){ const ev=window.event;
+  if(CUR==='surv'&&G.state==='playing'&&ev&&ev.type==='pointerlockchange'){ const now=performance.now();
+    /* o mouse soltou sem nunca ter sido preso nesta partida (pedido recusado no começo): não é pausa, só o aviso */
+    if(!SVLK.was||now-SVLK.escT<900||now-SVLK.startT<3500) return;
+    if(typeof SVMP!=='undefined'&&SVMP.on){ try{ svMpClose(); }catch(_){} return; } }
+  return f0.apply(this,arguments); }; }
+document.addEventListener('pointerlockchange',()=>{ if(document.pointerLockElement&&CUR==='surv'&&G.state==='playing') SVLK.was=true; });
+/* começo: pedir o mouse ainda no clique (a montagem da cidade demora e o navegador deixa de aceitar) */
+{ const f0=startGame; startGame=function(){ if(CUR==='surv'&&!NET.mode){ SVLK.startT=performance.now(); SVLK.was=false; if(!isTouch&&!noLock&&!document.pointerLockElement) try{ requestLock(); }catch(_){} }
+  const r=f0.apply(this,arguments); if(CUR==='surv') SVLK.startT=performance.now(); return r; }; }
+/* aviso discreto quando o mouse está solto sem nenhuma tela aberta */
+v9Css(`#sv-lk{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;padding:7px 16px;font:600 12px/1.2 var(--f-body,system-ui);letter-spacing:.16em;text-transform:uppercase;color:#e9e2d2;background:rgba(10,10,10,.55);border:1px solid rgba(255,255,255,.14);opacity:0;transition:opacity .25s}
+#sv-lk.on{opacity:1}`);
+function svLkOther(){ if(typeof CON!=='undefined'&&CON.open) return true; if(typeof CHAT!=='undefined'&&CHAT.open) return true;
+  if(typeof SVMAP!=='undefined'&&SVMAP.open) return true; if(typeof SVQ!=='undefined'&&SVQ.open) return true; if(typeof SVCAR!=='undefined'&&SVCAR.hood) return true;
+  if(G.cardsOpen) return true; for(const id of ['svctx','svinfo','svsave']) if(document.getElementById(id)) return true; return false; }
+v9On('always',dt=>{ const want=CUR==='surv'&&G.state==='playing'&&!isTouch&&!noLock&&!document.pointerLockElement&&!(typeof PAD!=='undefined'&&PAD.active)&&!(typeof v9NoPause==='function'&&v9NoPause())&&!svLkOther();
+  SVLK.show=want?SVLK.show+(dt||0):0;
+  if(!SVLK.el){ if(!want) return; SVLK.el=v9El('div',''); SVLK.el.id='sv-lk'; SVLK.el.textContent='Clique para mirar'; document.body.appendChild(SVLK.el); }
+  SVLK.el.classList.toggle('on',SVLK.show>0.35); });
+
+/* ---- AI_surv_graficos.js ---- */
+/* ================= v9 · AI · DESEMPENHO E OPÇÕES GRÁFICAS =================
+   O que pesava (medido numa cidade nova, de dia): ~4 milhões de triângulos e ~1.100 desenhos por quadro.
+   - O three.js r128 cria toda malha instanciada com frustumCulled=false: nada da cidade (paredes, telhados, móveis,
+     325 mil folhas de grama) era recortado fora da visão. Agora cada malha instanciada da cidade e da grama ganha uma
+     esfera que cobre as instâncias (userData.gfB) e o teste de visão do three (Frustum.intersectsObject) usa essa
+     esfera, com distância máxima por tipo: geral (distância de visão), grama e detalhes (móveis, entulho, objetos
+     pequenos). O mesmo teste vale para o mapa de sombras: o que está fora da área da sombra não é desenhado nela.
+   - Móveis Poly Haven (20–50 mil triângulos cada) não fazem sombra do sol abaixo do Ultra (ficam dentro das casas).
+   - Sombra do sol: tamanho, filtro e frequência de atualização por nível (Baixa atualiza a cada 3 quadros).
+   - Grama: densidade (as instâncias são embaralhadas uma vez e o "count" corta por igual) e distância com sumiço suave.
+   - Luzes dinâmicas: quantas luzes de verdade ao mesmo tempo (LBUD); menos luzes = shader mais leve em tudo.
+   - Limite de FPS (30/60/120/livre) e antisserrilhado (ao reabrir).
+   - Cores realistas: gradação dentro do próprio shader dos materiais (CustomToneMapping), sem passo extra de tela:
+     menos saturação, tom neutro, céu e neblina menos azuis.
+   Tela Configurações › Vídeo refeita: predefinições Muito baixo → Ultra, recomendação pelo PC, opções que funcionam. */
+const GFK=['gShadow','gView','gGrass','gDetail','gLights','gFps','gGrade','gAA'];
+const GFDEF={gShadow:3,gView:2,gGrass:3,gDetail:2,gLights:3,gFps:0,gGrade:true,gAA:true,gPreset:'',gPresetV:0};
+for(const k in GFDEF){ try{ CFG_DEF[k]=GFDEF[k]; }catch(e){} if(CFG[k]===undefined||typeof CFG[k]!==typeof GFDEF[k]) CFG[k]=GFDEF[k]; }
+/* o loadCfg do jogo já rodou antes deste módulo e só copia as chaves que existiam: lê as nossas da gravação */
+try{ const d=JSON.parse(store.get('bdm_cfg','null')); if(d&&typeof d==='object'){ for(const k in GFDEF) if(typeof d[k]===typeof GFDEF[k]) CFG[k]=d[k]; if(typeof d.grass==='boolean') CFG.grass=d.grass; } }catch(e){}
+const GFP={
+  muitobaixo:{n:'Muito baixo',d:'PC bem fraco ou notebook antigo',v:{quality:0.6,autoRes:true,potato:true,gShadow:0,gView:0,gGrass:0,gDetail:0,gLights:0,hdTex:false,realLight:false,flShadow:false,bloom:false,mblur:false,sharp:false,grain:false,chroma:false,gAA:false}},
+  baixo:{n:'Baixo',d:'vídeo integrado (Intel, AMD Vega)',v:{quality:0.75,autoRes:true,potato:false,gShadow:1,gView:1,gGrass:1,gDetail:1,gLights:1,hdTex:false,realLight:false,flShadow:false,bloom:false,mblur:false,sharp:false,grain:false,chroma:false,gAA:false}},
+  medio:{n:'Médio',d:'placa de vídeo de entrada',v:{quality:0.9,autoRes:false,potato:false,gShadow:2,gView:2,gGrass:2,gDetail:2,gLights:2,hdTex:true,realLight:true,flShadow:false,bloom:false,mblur:false,sharp:false,grain:false,chroma:false,gAA:true}},
+  alto:{n:'Alto',d:'placa de vídeo boa',v:{quality:1,autoRes:false,potato:false,gShadow:3,gView:2,gGrass:3,gDetail:2,gLights:3,hdTex:true,realLight:true,flShadow:true,bloom:true,mblur:false,sharp:false,grain:false,chroma:false,gAA:true}},
+  ultra:{n:'Ultra',d:'placa de vídeo forte',v:{quality:1,autoRes:false,potato:false,gShadow:4,gView:3,gGrass:3,gDetail:3,gLights:3,hdTex:true,realLight:true,flShadow:true,bloom:true,mblur:false,sharp:true,grain:false,chroma:false,gAA:true}}};
+const GFPO=['muitobaixo','baixo','medio','alto','ultra'];
+const SVGF={cam:new THREE.Vector3(),far:{gen:160,grass:45,detail:60},dens:1,shN:1,shK:'',fr:0,last:0,tagT:0,gpu:''};
+const GF_VIEW=[70,110,160,240], GF_GRASS=[[0,0],[0.35,28],[0.6,42],[1,62]], GF_DET=[30,45,65,110], GF_LCAP=[[2,2],[4,3],[7,6],[10,9]];
+const GF_SH=[null,{sz:1024,soft:false,ext:30,n:3},{sz:2048,soft:false,ext:40,n:2},{sz:2048,soft:true,ext:48,n:1},{sz:4096,soft:true,ext:58,n:1}];
+
+/* ---------------- recorte por visão e distância ---------------- */
+const _gfS=new THREE.Sphere(), _gfM=new THREE.Matrix4(), _gfV=new THREE.Vector3(), _gfBox=new THREE.Box3();
+{ const io=THREE.Frustum.prototype.intersectsObject;
+  THREE.Frustum.prototype.intersectsObject=function(o){ const b=o.userData&&o.userData.gfB; if(!b) return io.call(this,o);
+    _gfS.copy(b).applyMatrix4(o.matrixWorld); const far=SVGF.far[b.cat]; if(far!=null&&_gfS.center.distanceTo(SVGF.cam)-_gfS.radius>far) return false;
+    return this.intersectsSphere(_gfS); }; }
+function gfTris(g){ return g.index?g.index.count/3:(g.attributes.position?g.attributes.position.count/3:0); }
+function gfTag(o){ if(o.userData.gfB!==undefined) return; const g=o.geometry; if(!g||!g.attributes||!g.attributes.position){ o.userData.gfB=null; return; }
+  if(!g.boundingSphere) g.computeBoundingSphere(); const gs=g.boundingSphere, tris=gfTris(g); let sp, rMax=gs.radius;
+  if(o.isInstancedMesh){ const n=o.count; if(!n){ o.userData.gfB=null; return; } _gfBox.makeEmpty(); let sMax=0; const a=o.instanceMatrix.array;
+    for(let i=0;i<n;i++){ _gfM.fromArray(a,i*16); _gfV.copy(gs.center).applyMatrix4(_gfM); _gfBox.expandByPoint(_gfV); const s=Math.max(Math.hypot(a[i*16],a[i*16+1],a[i*16+2]),Math.hypot(a[i*16+4],a[i*16+5],a[i*16+6]),Math.hypot(a[i*16+8],a[i*16+9],a[i*16+10])); if(s>sMax) sMax=s; }
+    sp=new THREE.Sphere(); _gfBox.getBoundingSphere(sp); rMax=gs.radius*sMax; sp.radius+=rMax; }
+  else sp=gs.clone();
+  sp.cat=o.userData.grm?'grass':(tris>1500||rMax<0.7)?'detail':'gen';
+  if(sp.cat==='detail'&&o.castShadow){ o.userData.gfCS=true; o.castShadow=CFG.gShadow>=4; }
+  o.userData.gfB=sp; o.frustumCulled=true;
+  if(o.userData.grm&&o.isInstancedMesh) gfShuffle(o); }
+/* embaralha as folhas uma vez: cortar o count tira folhas por igual no pedaço todo */
+function gfShuffle(im){ const n=im.count, a=im.instanceMatrix.array, c=im.instanceColor&&im.instanceColor.array;
+  for(let i=n-1;i>0;i--){ const j=(Math.random()*(i+1))|0; if(i===j) continue; for(let k=0;k<16;k++){ const t=a[i*16+k]; a[i*16+k]=a[j*16+k]; a[j*16+k]=t; } if(c) for(let k=0;k<3;k++){ const t=c[i*3+k]; c[i*3+k]=c[j*3+k]; c[j*3+k]=t; } }
+  im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.userData.gfN=n; im.count=Math.max(0,Math.round(n*SVGF.dens)); }
+function gfTagTree(root){ root.traverse(o=>{ if(o.isMesh&&!o.isSkinnedMesh&&o.userData.gfB===undefined) gfTag(o); }); }
+if(typeof svBuildChunk==='function'){ const f0=svBuildChunk; svBuildChunk=function(){ const g=f0.apply(this,arguments); try{ if(g) gfTagTree(g); }catch(e){ console.warn('[Bunker] recorte',e); } return g; }; }
+v9On('always',dt=>{ SVGF.cam.copy(camera.position); if(camera.parent&&camera.parent!==scene) camera.getWorldPosition(SVGF.cam);
+  SVGF.tagT-=dt||0.016; if(SVGF.tagT>0) return; SVGF.tagT=0.5;
+  try{ if(typeof GRM!=='undefined') for(const m of GRM.meshes) if(m.userData.gfB===undefined) gfTag(m); }catch(e){} });
+/* sumiço suave da grama perto do limite de distância (sem "estalo") */
+if(typeof grmMat==='function'){ const f0=grmMat; grmMat=function(dry){ const m=f0.apply(this,arguments), ob=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh){ ob.call(this,sh); sh.uniforms.uGFar=SVGF.uFar||(SVGF.uFar={value:45});
+    sh.vertexShader=sh.vertexShader.replace('uniform float uGT;','uniform float uGT; uniform float uGFar;').replace('#include <project_vertex>',`#ifdef USE_INSTANCING
+      { vec3 wp=(modelMatrix*vec4(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2],1.0)).xyz; float fd=distance(wp,cameraPosition); transformed.y*=clamp((uGFar-fd)/(uGFar*0.22+0.01),0.0,1.0); }
+      #endif
+      #include <project_vertex>`); };
+  m.customProgramCacheKey=()=>'grm2'+(dry?1:0); gfFrontLit(m,'grm2'+(dry?1:0)); return m; }; }
+/* folhas com os dois lados acesos como a frente: o Lambert de dois lados acendia o verso como se olhasse para o chão
+   (só a luz ambiente de baixo) e metade das folhas e dos tufos ficava preta */
+function gfFrontLit(m,key){ if(m.userData.gfFL) return; m.userData.gfFL=1; const ob=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh,r){ if(ob) ob.call(this,sh,r); sh.fragmentShader=sh.fragmentShader.replace(/\?\s*vIndirectFront\s*:\s*vIndirectBack/g,'? vIndirectFront : vIndirectFront').replace(/\?\s*vLightFront\s*:\s*vLightBack/g,'? vLightFront : vLightFront'); };
+  const ck=m.customProgramCacheKey; m.customProgramCacheKey=function(){ return (ck?ck.call(this):'')+'|fl'+(key||''); }; m.needsUpdate=true; }
+if(typeof vegMats==='function'){ const f0=vegMats; vegMats=function(){ const M=f0.apply(this,arguments); try{ for(const k of ['grass','dry','leaf']) if(M[k]) gfFrontLit(M[k],'veg'+k); }catch(e){} return M; }; }
+
+/* ---------------- aplicar cada opção ---------------- */
+function gfView(){ const far=GF_VIEW[CFG.gView]||160; SVGF.far.gen=far; if(typeof SV!=='undefined') SV.R=CFG.gView<=0?1:2; }
+function gfGrass(){ const [dn,far]=GF_GRASS[CFG.gGrass]||GF_GRASS[3]; SVGF.dens=dn; SVGF.far.grass=far; if(SVGF.uFar) SVGF.uFar.value=far;
+  const want=CFG.gGrass>0; if(CFG.grass!==want){ CFG.grass=want; try{ grmApply(); }catch(e){} }
+  try{ for(const m of GRM.meshes) if(m.userData.gfN!=null) m.count=Math.round(m.userData.gfN*dn); }catch(e){} }
+function gfDetail(){ SVGF.far.detail=GF_DET[CFG.gDetail]||65;
+  const cs=CFG.gShadow>=4; try{ MAPG.surv.traverse(o=>{ if(o.userData.gfCS) o.castShadow=cs; }); }catch(e){} }
+function gfLights(){ try{ if(LBUD.on){ LBUD.map=null; lbudScan(true); } }catch(e){} }
+{ const f0=lbudCaps; lbudCaps=function(){ if(CFG.potato) return f0.apply(this,arguments); return GF_LCAP[CFG.gLights]||GF_LCAP[3]; }; }
+/* sombra do sol */
+function gfShadowParams(){ const L=typeof SVL!=='undefined'&&SVL.sun; if(!L||!L.castShadow) return; const q=GF_SH[CFG.gShadow]; if(!q) return;
+  const key=q.sz+'|'+q.soft+'|'+q.ext; SVGF.shN=q.n; if(SVGF.shK===key) return; SVGF.shK=key;
+  if(L.shadow.mapSize.x!==q.sz){ L.shadow.mapSize.set(q.sz,q.sz); if(L.shadow.map){ L.shadow.map.dispose(); L.shadow.map=null; } }
+  const c=L.shadow.camera; c.left=-q.ext; c.right=q.ext; c.top=q.ext; c.bottom=-q.ext; c.updateProjectionMatrix();
+  const ty=q.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap; if(renderer.shadowMap.type!==ty){ renderer.shadowMap.type=ty; try{ v9MatsDirty(); }catch(e){} } }
+if(typeof svDnShadow==='function'){ const f0=svDnShadow; svDnShadow=function(on){ on=!!on&&CFG.gShadow>0; const was=SVDN.shadow; const r=f0.call(this,on); if(on&&!was) SVGF.shK=''; if(on) gfShadowParams(); return r; }; }
+function gfShadow(){ SVGF.shK=''; if(typeof SVDN!=='undefined'&&CUR==='surv'){ const want=CFG.gShadow>0&&!CFG.potato; if(SVDN.shadow!==want) svDnShadow(want); else gfShadowParams(); } }
+v9On('always',()=>{ const thr=CUR==='surv'&&SVGF.shN>1&&renderer.shadowMap.enabled;
+  if(!thr){ if(!renderer.shadowMap.autoUpdate) renderer.shadowMap.autoUpdate=true; return; }
+  renderer.shadowMap.autoUpdate=false; SVGF.fr=(SVGF.fr+1)%SVGF.shN; if(SVGF.fr===0) renderer.shadowMap.needsUpdate=true; });
+
+/* ---------------- cores realistas (dentro do shader, sem passo extra) ---------------- */
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping( vec3 color ) {
+  float e=abs(toneMappingExposure); vec3 c=color*e;
+  if(toneMappingExposure<0.0){ const mat3 IM=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777)); const mat3 OM=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));
+    c=OM*RRTAndODTFit(IM*(c/0.6)); }
+  c=max(c,vec3(0.0)); float l=dot(c,vec3(0.2126,0.7152,0.0722)); c=mix(vec3(l),c,0.74);
+  c*=vec3(1.0,0.99,0.965); c=mix(c,c*c*(3.0-2.0*min(c,vec3(1.0))),0.10);
+  return saturate(c); }`);
+function gfGradeOn(){ return CUR==='surv'&&!!CFG.gGrade; }
+function gfGrade(){ if(!gfGradeOn()){ if(renderer.toneMapping===THREE.CustomToneMapping){ try{ v9ApplyGfx(true); }catch(e){} } return; }
+  const ex=CFG.realLight?-1.2:1; const ch=renderer.toneMapping!==THREE.CustomToneMapping; renderer.toneMapping=THREE.CustomToneMapping; renderer.toneMappingExposure=ex; if(ch) try{ v9MatsDirty(); }catch(e){} }
+if(typeof v9ApplyGfx==='function'){ const f0=v9ApplyGfx; v9ApplyGfx=function(force){ const r=f0.apply(this,arguments); if(gfGradeOn()){ const ex=CFG.realLight?-1.2:1; if(renderer.toneMapping!==THREE.CustomToneMapping){ renderer.toneMapping=THREE.CustomToneMapping; try{ v9MatsDirty(); }catch(e){} } renderer.toneMappingExposure=ex; } if(force) try{ gfDetail(); }catch(e){} return r; }; }
+/* céu, neblina e luz ambiente menos azuis (a tabela do 91 é lida a cada quadro) */
+if(typeof SVDNK!=='undefined'){ const c=new THREE.Color(), dz=(h,k)=>{ c.setHex(h); const l=c.r*0.2126+c.g*0.7152+c.b*0.0722; c.r+=(l-c.r)*k; c.g+=(l-c.g)*k; c.b+=(l-c.b)*k; return c.getHex(); };
+  for(const row of SVDNK) for(const j of [1,2,3,4,8]) row[j]=dz(row[j],j===1?0.38:0.3); }
+
+/* neblina no limite da distância de visão (o fim dos pedaços some na névoa) */
+if(typeof svDnApply==='function'){ const f0=svDnApply; svDnApply=function(){ const r=f0.apply(this,arguments); try{ if(scene.fog&&scene.fog.isFogExp2){ const mn=1.9/(SVGF.far.gen||160); if(scene.fog.density<mn) scene.fog.density=mn; } }catch(e){} return r; }; }
+/* ---------------- limite de FPS ---------------- */
+if(typeof frame==='function'){ const f0=frame; let last=0; frame=function(now){ const cap=CFG.gFps|0; if(cap>0&&last&&now-last<1000/cap-1.5){ requestAnimationFrame(frame); return; } last=now; return f0.apply(this,arguments); }; }
+
+/* ---------------- troca de mapa e opções ---------------- */
+function gfApplyAll(){ gfView(); gfGrass(); gfDetail(); gfShadow(); gfGrade(); }
+{ const f0=setMap; setMap=function(k){ const r=f0.apply(this,arguments); try{ gfView(); gfGrade(); }catch(e){} return r; }; }
+{ const f0=applyCfg; applyCfg=function(path){ const r=f0.apply(this,arguments); try{
+    if(!path){ gfApplyAll(); gfLights(); }
+    else if(path==='gView') gfView(); else if(path==='gGrass') gfGrass(); else if(path==='gDetail') gfDetail();
+    else if(path==='gShadow'){ gfShadow(); gfDetail(); } else if(path==='gLights') gfLights(); else if(path==='gGrade'||path==='realLight'||path==='potato') gfGrade();
+    else if(path==='grass'){ CFG.gGrass=CFG.grass?(CFG.gGrass||2):0; gfGrass(); }
+    if(path&&path!=='gPreset'&&path!=='gPresetV') CFG.gPreset=gfMatch(); }catch(e){ console.warn('[Bunker] gráficos',e); } return r; }; }
+function gfMatch(){ for(const id of GFPO){ const v=GFP[id].v; let ok=true; for(const k in v) if(CFG[k]!==v[k]){ ok=false; break; } if(ok) return id; } return ''; }
+function gfPreset(id,quiet){ const P0=GFP[id]; if(!P0) return; const aa0=CFG.gAA, pot0=CFG.potato; Object.assign(CFG,P0.v); CFG.gPreset=id; CFG.grass=CFG.gGrass>0;
+  applyCfg(); try{ if(pot0!==CFG.potato) applyPotatoQuiet(); }catch(e){} saveCfg(); try{ syncSettings(); }catch(e){}
+  if(!quiet){ try{ toast('Gráficos: '+P0.n+(aa0!==CFG.gAA?' · o antisserrilhado muda quando reabrir o jogo':'')); }catch(e){} } }
+function applyPotatoQuiet(){ try{ if(LBUD.on){ LBUD.map=null; lbudScan(true); } }catch(e){} PERF.dyn=1; renderer.setPixelRatio(prTarget()); resize(); }
+/* recomendação pelo nome da placa de vídeo */
+function gfGpu(){ if(SVGF.gpu) return SVGF.gpu; let s=''; try{ const gl=renderer.getContext(), x=gl.getExtension('WEBGL_debug_renderer_info'); s=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER); }catch(e){} SVGF.gpu=String(s||''); return SVGF.gpu; }
+function gfRecommend(){ const g=gfGpu(); const mem=navigator.deviceMemory||8, cpu=navigator.hardwareConcurrency||4;
+  if(/swiftshader|llvmpipe|software|basic render/i.test(g)) return 'muitobaixo';
+  if(isTouch||mem<=4||cpu<=2) return 'muitobaixo';
+  if(/intel|uhd|iris|hd graphics|mali|adreno|powervr|vega [0-9]\b|radeon\(tm\) graphics|radeon graphics/i.test(g)) return 'baixo';
+  if(/rtx|rx ?[67][0-9]{3}|radeon pro|apple m[2-9]|arc a7/i.test(g)) return 'alto';
+  if(/gtx 16|gtx 10[6-8]|rx ?5[6-9]0|apple m1/i.test(g)) return 'medio';
+  return 'medio'; }
+/* primeira vez nesta versão: ajusta para o PC (o jogo estava pesado com tudo no máximo) */
+v9On('always',()=>{ if(CFG.gPresetV>=1||!renderer) return; CFG.gPresetV=1; const id=gfRecommend(); gfPreset(id,true);
+  setTimeout(()=>{ try{ toast('Gráficos ajustados para este PC: '+GFP[id].n+' (mude em Configurações › Vídeo)'); }catch(e){} },2500); });
+
+/* ---------------- tela Configurações › Vídeo ---------------- */
+v9Css(`#settings .gf-sec{margin:16px 0 6px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#a99c8f}
+#settings .gf-pre{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 4px}
+#settings .gf-pre button{all:unset;cursor:pointer;box-sizing:border-box;padding:10px 6px;text-align:center;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);font-size:13px;color:#e9e2d2}
+#settings .gf-pre button small{display:block;font-size:10px;color:#8f8676;margin-top:3px;line-height:1.25}
+#settings .gf-pre button:hover{border-color:rgba(255,255,255,.35)}#settings .gf-pre button.on{border-color:#c9a24a;background:rgba(120,90,30,.35)}
+#settings .gf-pre button.rec::after{content:'recomendado';display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#c9a24a;margin-top:3px}
+#settings .gf-note{font-size:11px;color:#8f8676;margin:2px 0 8px}
+#settings .gf-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+#settings .gf-row>span{font-size:13px;color:#e9e2d2}#settings .gf-row>span small{display:block;font-size:10.5px;color:#8f8676;margin-top:2px}
+#settings .gf-seg{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+#settings .gf-seg button{all:unset;cursor:pointer;padding:5px 9px;font-size:12px;color:#cfc6b4;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.2)}
+#settings .gf-seg button:hover{border-color:rgba(255,255,255,.3)}#settings .gf-seg button.on{color:#14110e;background:#c9a24a;border-color:#c9a24a}
+@media (max-width:620px){#settings .gf-pre{grid-template-columns:repeat(3,1fr)}#settings .gf-row{flex-direction:column;align-items:flex-start}}`);
+const GF_UI=[
+  ['sec','Tela'],['mv','fov'],['mv','quality'],['mv','bright'],
+  ['seg','gFps','Limite de FPS','Segurar em 60 deixa o notebook mais frio e o quadro mais estável',[[0,'Livre'],[30,'30'],[60,'60'],[120,'120']]],
+  ['mv','autoRes'],['seg','gAA','Antisserrilhado','Bordas lisas. Pesa em telas grandes · muda ao reabrir o jogo',[[false,'Desligado'],[true,'Ligado']]],
+  ['sec','Qualidade do mundo'],
+  ['seg','gView','Distância de visão','Quanto longe a cidade é desenhada (com neblina no limite) · pesa muito',[[0,'Curta'],[1,'Média'],[2,'Longa'],[3,'Máxima']]],
+  ['seg','gShadow','Sombras do sol','Tamanho e suavidade das sombras · pesa muito',[[0,'Desligadas'],[1,'Baixa'],[2,'Média'],[3,'Alta'],[4,'Ultra']]],
+  ['seg','gGrass','Grama','Folhas de grama balançando no vento · pesa médio',[[0,'Desligada'],[1,'Pouca'],[2,'Média'],[3,'Densa']]],
+  ['seg','gDetail','Detalhes de objetos','Até onde aparecem móveis, entulho e objetos pequenos',[[0,'Baixo'],[1,'Médio'],[2,'Alto'],[3,'Ultra']]],
+  ['seg','gLights','Luzes dinâmicas','Postes, lamparinas, faróis e tiros acesos ao mesmo tempo · pesa médio',[[0,'2'],[1,'4'],[2,'7'],[3,'10']]],
+  ['mv','hdTex'],['mv','realLight'],['mv','flShadow'],
+  ['sec','Efeitos'],
+  ['seg','gGrade','Cores realistas','Cores neutras de filme na Sobrevivência · não pesa',[[false,'Desligado'],[true,'Ligado']]],
+  ['mv','bloom'],['mv','mblur'],['mv','mblurAmt'],['mv','sharp'],['mv','grain'],['mv','chroma'],
+  ['sec','Câmera e tela'],['mv','bob'],['mv','shakeAmt'],['mv','hitm'],['mv','fps'],['mv','potato'],['fs']];
+function gfBuildUI(){ const pane=document.querySelector('#settings .setp[data-st="video"]'); if(!pane||pane.dataset.gf) return; pane.dataset.gf='1';
+  const old={}; for(const el of pane.querySelectorAll('[data-k]')){ const box=el.tagName==='INPUT'?el.closest('label'):el; old[el.dataset.k]=box; }
+  const fs=pane.querySelector('#fs'), fsRow=fs?fs.closest('.row'):null; const frag=document.createDocumentFragment();
+  const sec=t=>{ const p=v9El('p','gf-sec'); p.textContent=t; frag.appendChild(p); };
+  sec('Predefinição'); const pre=v9El('div','gf-pre'); pre.id='gf-pre'; const rec=gfRecommend();
+  for(const id of GFPO){ const b=v9El('button',id===rec?'rec':''); b.type='button'; b.dataset.gp=id; b.innerHTML=GFP[id].n+'<small>'+GFP[id].d+'</small>'; b.addEventListener('click',()=>{ try{ Snd.ui('tab'); }catch(e){} gfPreset(id); }); pre.appendChild(b); }
+  frag.appendChild(pre); const note=v9El('p','gf-note'); note.id='gf-note'; frag.appendChild(note);
+  for(const it of GF_UI){ if(it[0]==='sec') sec(it[1]);
+    else if(it[0]==='mv'){ const el=old[it[1]]; if(el) frag.appendChild(el); }
+    else if(it[0]==='fs'){ if(fsRow) frag.appendChild(fsRow); }
+    else if(it[0]==='seg'){ const [,k,t,h,opts]=it; const row=v9El('div','gf-row'); row.innerHTML='<span>'+t+'<small>'+h+'</small></span>'; const sg=v9El('div','gf-seg');
+      for(const [v,l] of opts){ const b=v9El('button',''); b.type='button'; b.textContent=l; b.dataset.gk=k; b.dataset.gv=JSON.stringify(v); b.addEventListener('click',()=>{ try{ Snd.ui('tab'); }catch(e){} cfgSet(k,v); if(k==='gAA') try{ toast('O antisserrilhado muda quando reabrir o jogo'); }catch(e){} }); sg.appendChild(b); }
+      row.appendChild(sg); frag.appendChild(row); } }
+  /* o que sobrou (opções de outros módulos, ex.: grama densa antiga) sai da tela: a grama agora é a linha "Grama" */
+  for(const k in old){ const el=old[k]; if(el&&!frag.contains(el)&&el.parentNode===pane) el.remove(); }
+  pane.textContent=''; pane.appendChild(frag); gfSyncUI(); }
+function gfSyncUI(){ const pane=document.querySelector('#settings .setp[data-st="video"]'); if(!pane) return;
+  for(const b of pane.querySelectorAll('[data-gk]')){ let v; try{ v=JSON.parse(b.dataset.gv); }catch(e){ v=null; } b.classList.toggle('on',CFG[b.dataset.gk]===v); }
+  const cur=gfMatch(); for(const b of pane.querySelectorAll('[data-gp]')) b.classList.toggle('on',b.dataset.gp===cur);
+  const n=document.getElementById('gf-note'); if(n){ const g=gfGpu(); n.textContent=(cur?'Usando '+GFP[cur].n+'.':'Personalizado.')+' Recomendado para este PC: '+GFP[gfRecommend()].n+(g?' · '+g.replace(/^ANGLE \(|\)$/g,'').slice(0,70):''); } }
+{ const f0=syncSettings; syncSettings=function(){ const r=f0.apply(this,arguments); try{ gfBuildUI(); gfSyncUI(); }catch(e){ console.warn('[Bunker] tela de vídeo',e); } return r; }; }
+try{ gfBuildUI(); }catch(e){}
+try{ gfApplyAll(); }catch(e){}
+CMDS.graficos={d:'graficos [muitobaixo|baixo|medio|alto|ultra] · mostra ou troca a predefinição gráfica',f:a=>{ if(a[0]&&GFP[a[0]]){ gfPreset(a[0]); return; }
+  try{ cprint('Predefinição: '+(gfMatch()||'personalizado')+' · recomendado: '+gfRecommend()+' · placa: '+gfGpu()+' · '+GFK.map(k=>k+'='+CFG[k]).join(' ')); }catch(e){} }};
 
 /* ---- AX_surv_carro_fisica.js ---- */
 /* ================= v9 · SOBREVIVÊNCIA · FÍSICA REALISTA DOS CARROS =================

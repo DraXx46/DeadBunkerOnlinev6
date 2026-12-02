@@ -49,9 +49,9 @@ function svMel(){ return CUR==='surv'&&SVB.melee?SVMEL[SVB.melee.id]:null; }
 
 /* ---------------- ferimentos ---------------- */
 { const hp0=hurtPlayer; hurtPlayer=function(amt,z){ const before=P.hp; const r=hp0.apply(this,arguments);
-    if(CUR==='surv'&&z&&z.pos&&P.hp<before&&P.hp>0&&!P.down){ const x=Math.random(); const kind=x<0.08?'mor':x<0.3?'arr':null;   // 8% mordida, 22% arranhão
+    if(CUR==='surv'&&z&&z.pos&&P.hp<before&&P.hp>0&&!P.down){ const x=Math.random(); const kind=x<0.12?'mor':x<0.38?'arr':null;   /* 12% mordida, 26% arranhão */
       if(kind){ SVW.wounds.push(kind); const W=SVWK[kind]; banner(kind==='mor'?'Você foi mordido':'Arranhão',kind==='mor'?'Sangrando muito · use uma bandagem':'Sangrando · use uma bandagem','red');
-        if(kind==='mor'&&!SVW.infected&&Math.random()<0.3){ SVW.infected=true; SVW.inf=Math.max(SVW.inf,1); }
+        if(!SVW.infected&&Math.random()<(kind==='mor'?0.8:0.05)){ if(kind==='mor') setTimeout(()=>{ try{ if(SVW.infected) toast('A mordida está queimando… sem antibiótico, a infecção mata.',{bad:true}); }catch(e){} },2500); SVW.infected=true; SVW.inf=Math.max(SVW.inf,1); }
         svWoundHud(); } }
     return r; }; }
 function svCloseWound(n){ if(!SVW.wounds.length) return; SVW.wounds.sort((a,b)=>(b==='mor')-(a==='mor')); SVW.wounds.splice(0,n); svWoundHud(); }

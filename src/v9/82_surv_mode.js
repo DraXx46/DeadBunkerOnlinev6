@@ -6,7 +6,7 @@
      (tiro, Investida, correr); aí caçam com a IA normal. Perdem o interesse depois de um tempo sem ver ninguém.
    · Mapa (tecla M): a cidade só aparece onde o jogador já passou; marca onde ele está e os locais já vistos
    · nome do lugar onde o jogador está (quando entra num prédio com nome) */
-const SVP={pop:[],tick:0,aw:0,ACT:56,DEACT:84,MAX:34,N:700,killed:0,t0:0,label:'',dead:false};
+const SVP={pop:[],tick:0,aw:0,ACT:56,DEACT:84,MAX:16,N:150,killed:0,t0:0,label:'',dead:false};
 // ---------------- começar (chamado pelo svStart do 81) ----------------
 function svBegin(){ SV.dead=false; SVP.killed=0; SVP.t0=G.t; G.zhp=zombieHp(3);
   try{ svCharOn(); }catch(e){} svPopInit(); svRevealInit(); svReveal(true);
@@ -38,9 +38,9 @@ function svPopInit(){ const W=SV.CW, H=SV.CH, R=svRng(((SV.run||SV.seed)*7+13)>>
   while(SVP.pop.length<SVP.N&&tries<SVP.N*30){ tries++; const u=Math.floor(R()*W), v=Math.floor(R()*H), k=v*W+u; if(SV.SK[k]) continue;
     const g=SV.GK[k]; if(Math.hypot(u-su,v-sv)<24) continue;   // ~48 m livres em volta de onde nasce
     const d=Math.max(Math.abs(u-W/2),Math.abs(v-H/2))/(W/2); let p=g===SVG.forest?0.08:0.25+0.75*(1-d); if(g===SVG.floor) p*=0.7;
-    if(R()<p) add(u,v); }
+    if(R()<p){ add(u,v); /* estilo DayZ: poucos, em grupinhos de 1 a 4 */ const k2=R()<0.45?0:R()<0.6?1:R()<0.7?2:3; for(let j=0;j<k2;j++){ const uu=u+Math.round((R()-0.5)*6), vv=v+Math.round((R()-0.5)*6); if(uu>=0&&vv>=0&&uu<W&&vv<H&&!SV.SK[vv*W+uu]) add(uu,vv); } } }
   // a base do exército é cheia
-  const a=SV.bld.find(b=>b.type==='comando'); if(a) for(let i=0;i<45;i++){ const u=a.x0-30+Math.floor(R()*70), v=a.z0-40+Math.floor(R()*50); if(u>=0&&v>=0&&u<W&&v<H&&!SV.SK[v*W+u]) add(u,v); } }
+  const a=SV.bld.find(b=>b.type==='comando'); if(a) for(let i=0;i<20;i++){ const u=a.x0-30+Math.floor(R()*70), v=a.z0-40+Math.floor(R()*50); if(u>=0&&v>=0&&u<W&&v<H&&!SV.SK[v*W+u]) add(u,v); } }
 function svAlive(){ let n=0; for(const z of zombies) if(!z.dead&&z.state!=='dying') n++; return n; }
 function svSpawnFrom(p){ const z=makeZombie({x:p.x,z:p.z}); if(!z) return null; z.state='inside'; z.t=0; z.g.position.y=0; z.svIdle=true; z.svLost=0; z.svAwT=Math.random()*0.3;
   if(p.tx!=null){ z.svW={x:p.tx,z:p.tz}; z.svWT=12; z.svPause=false; } return z; }

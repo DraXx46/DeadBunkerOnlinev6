@@ -20,17 +20,17 @@ const _zV=new THREE.Vector3(), _zD=new THREE.Vector3(), _zM=new THREE.Matrix4().
 
 /* ---------------- perfil da campanha ---------------- */
 const SVZP={
-  errantes:{n:'Errantes',hear:1,see:1,inv:0.55,bash:1,call:0.15,callR:22,doors:0.5,win:0.5,heat:1,hordes:3,hN:[12,22],night:1.15,
+  errantes:{n:'Errantes',hear:1,see:1,inv:0.55,bash:1,call:0.15,callR:22,doors:0.5,win:0.5,heat:1,hordes:2,hN:[6,11],night:1.15,
     note:'"…eles andam sem rumo pela cidade. De vez em quando passa um bando inteiro pela rua. Fiquem longe das avenidas…"'},
-  ouvido:{n:'Ouvido fino',hear:1.5,see:0.8,inv:0.75,bash:1,call:0.2,callR:24,doors:0.7,win:0.4,heat:1,hordes:2,hN:[10,18],night:1.1,
+  ouvido:{n:'Ouvido fino',hear:1.5,see:0.8,inv:0.75,bash:1,call:0.2,callR:24,doors:0.7,win:0.4,heat:1,hordes:1,hN:[5,9],night:1.1,
     note:'"…enxergam mal, mas escutam tudo. Um tiro e a quadra inteira vem ver. Se tiver uma besta, use a besta…"'},
-  sonambulos:{n:'Sonâmbulos',hear:0.7,see:0.75,inv:0.4,bash:0.7,call:0.05,callR:16,doors:0.3,win:0.25,heat:1.7,hordes:5,hN:[18,32],night:1,
+  sonambulos:{n:'Sonâmbulos',hear:0.7,see:0.75,inv:0.4,bash:0.7,call:0.05,callR:16,doors:0.3,win:0.25,heat:1.7,hordes:4,hN:[9,16],night:1,
     note:'"…lentos e distraídos, quase dormindo em pé. Mas andam em bandos enormes e se amontoam em qualquer lugar…"'},
-  enxame:{n:'Enxame',hear:1.1,see:1.1,inv:0.7,bash:1,call:0.65,callR:32,doors:0.5,win:0.5,heat:1.2,hordes:3,hN:[12,24],night:1.15,
+  enxame:{n:'Enxame',hear:1.1,see:1.1,inv:0.7,bash:1,call:0.65,callR:32,doors:0.5,win:0.5,heat:1.2,hordes:2,hN:[6,12],night:1.15,
     note:'"…quando um te vê, ele grita. E aí vêm todos. Nunca deixem um deles gritar…"'},
-  arrombadores:{n:'Arrombadores',hear:1,see:1,inv:0.6,bash:2,call:0.15,callR:22,doors:0.9,win:0.95,heat:1,hordes:3,hN:[12,22],night:1.15,
+  arrombadores:{n:'Arrombadores',hear:1,see:1,inv:0.6,bash:2,call:0.15,callR:22,doors:0.9,win:0.95,heat:1,hordes:2,hN:[6,11],night:1.15,
     note:'"…porta trancada não segura eles. Barricada também não. Entram até pela janela. Não confiem em parede nenhuma…"'},
-  noturnos:{n:'Noturnos',hear:0.9,see:0.9,inv:0.5,bash:1.2,call:0.25,callR:24,doors:0.5,win:0.6,heat:1,hordes:3,hN:[12,22],night:1.7,noct:1,
+  noturnos:{n:'Noturnos',hear:0.9,see:0.9,inv:0.5,bash:1.2,call:0.25,callR:24,doors:0.5,win:0.6,heat:1,hordes:2,hN:[6,11],night:1.7,noct:1,
     note:'"…de dia ficam parados, meio mortos. Quando escurece, acordam e caçam. Achem um lugar seguro antes da noite…"'}
 };
 function svZProfPick(force){ const R=svRng((((SV.run||SV.seed)|0)*977+31)>>>0), keys=Object.keys(SVZP); const key=force&&SVZP[force]?force:keys[Math.floor(R()*keys.length)];
@@ -280,8 +280,11 @@ function svZRoute(u0,v0,u1,v1){ const W=SV.CW, H=SV.CH; if(!SVZM.bfs) SVZM.bfs=n
   if(!ok) return null; const pts=[]; let i=e, n=0; while(i!==s){ if(n++%5===0) pts.push([((i%W)+SV.OX+0.5)*S,(((i/W)|0)+0.5)*S]); i=prev[i]; } return pts.reverse(); }
 function svZRoadNear(x,z){ const u0=Math.floor(x/S)-SV.OX, v0=Math.floor(z/S); for(let r=0;r<12;r++) for(let a=-r;a<=r;a++) for(const [u,v] of [[u0+a,v0-r],[u0+a,v0+r],[u0-r,v0+a],[u0+r,v0+a]]) if(svZRoadOk(u,v)) return [u,v]; return null; }
 function svZHordeInit(R){ SVZM.hordes=[]; const P0=SVZM.prof; if(!P0) return; const W=SV.CW, H=SV.CH; let id=1;
-  for(let n=0;n<P0.hordes;n++){ let u=0, v=0, ok=false; for(let t=0;t<400&&!ok;t++){ u=Math.floor(R()*W); v=Math.floor(R()*H); ok=svZRoadOk(u,v)&&Math.hypot(u-SV.spawn.u,v-SV.spawn.v)>70; } if(!ok) continue;
-    const N=P0.hN[0]+Math.floor(R()*(P0.hN[1]-P0.hN[0]+1)), x=(u+SV.OX+0.5)*S, z=(v+0.5)*S, Hd={id:id++,x,z,path:[],pi:0,wait:R()*40,spd:0.55+R()*0.3,n:N,warn:false,gT:0,inv:null,cnt:N}; SVZM.hordes.push(Hd);
+  /* estilo DayZ: poucas hordas pequenas e, as vezes (40%), uma horda grande a mais; nao mexe no perfil */
+  const nH=P0.hordes+(R()<0.4?1:0), big=nH>P0.hordes;
+  for(let n=0;n<nH;n++){ let u=0, v=0, ok=false; for(let t=0;t<400&&!ok;t++){ u=Math.floor(R()*W); v=Math.floor(R()*H); ok=svZRoadOk(u,v)&&Math.hypot(u-SV.spawn.u,v-SV.spawn.v)>70; } if(!ok) continue;
+    const hN=(big&&n===nH-1)?[26,40]:P0.hN;
+    const N=hN[0]+Math.floor(R()*(hN[1]-hN[0]+1)), x=(u+SV.OX+0.5)*S, z=(v+0.5)*S, Hd={id:id++,x,z,path:[],pi:0,wait:R()*40,spd:0.55+R()*0.3,n:N,warn:false,gT:0,inv:null,cnt:N}; SVZM.hordes.push(Hd);
     const rr=Math.sqrt(N)*1.5; for(let i=0;i<N;i++){ const a=R()*6.283, r=Math.sqrt(R())*rr; SVP.pop.push({x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,tx:null,tz:null,h:Hd.id,ho:[Math.cos(a)*r,Math.sin(a)*r]}); } } }
 function svZHordeTick(dt){ for(const H of SVZM.hordes.slice()){
     if(H.wait>0){ H.wait-=dt; }

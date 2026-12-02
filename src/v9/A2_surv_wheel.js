@@ -1,5 +1,5 @@
 /* ================= v9 · SOBREVIVÊNCIA · RODA DE ATALHOS (Q) =================
-   · segurar Q abre a roda (estilo GTA 5, sem câmera lenta: o mundo continua andando). O mouse escolhe a fatia, soltar o Q usa.
+   · segurar Q abre a roda (estilo GTA 5, sem câmera lenta: o mundo continua andando). O mouse escolhe a fatia e o clique (M1) usa; soltar o Q sem clicar só fecha.
      Tocar e soltar o Q rápido, sem escolher nada, continua trocando de arma como antes. 1–8 com a roda aberta escolhem direto
    · 8 fatias: arma 1, arma 2, arma branca e itens (bandagem, kit, água, comida, granada…). Fatia de item usa o primeiro que
      tiver na mochila (come, bebe, cura, empunha a arma branca, joga a granada); sem nenhum, fica apagada
@@ -35,7 +35,7 @@ function svQDraw(){ const el=SVQ.el; if(!el) return; const S8=svQLoad(); let svg
   svg+='<circle cx="220" cy="220" r="88" fill="rgba(10,11,13,.9)" stroke="rgba(201,162,74,.35)"/></svg>'; let h=svg;
   for(let i=0;i<8;i++){ const a=i/8*Math.PI*2-Math.PI/2, x=220+Math.cos(a)*148, y=220+Math.sin(a)*148, I=svQInfo(S8[i]);
     h+=`<div class="sq${I.ok?'':' off'}" style="left:${x}px;top:${y}px"><i>${i+1}</i><div class="ic">${I.it?svIcon(I.it):''}</div>${I.q?`<b>${I.q}</b>`:''}</div>`; }
-  const I=SVQ.sel>=0?svQInfo(S8[SVQ.sel]):null; h+=`<div class="wc"><div class="wn">${I?I.name:'Escolha com o mouse'}</div><div class="wk">${I?(I.ok?'SOLTE O Q PARA USAR':'NÃO TEM NA MOCHILA'):'SOLTE O Q PARA FECHAR'}</div></div>`;
+  const I=SVQ.sel>=0?svQInfo(S8[SVQ.sel]):null; h+=`<div class="wc"><div class="wn">${I?I.name:'Escolha com o mouse'}</div><div class="wk">${I?(I.ok?'CLIQUE PARA USAR':'NÃO TEM NA MOCHILA'):'MOUSE ESCOLHE · CLIQUE USA'}</div></div>`;
   el.innerHTML=h; }
 function svQOpen(){ if(SVQ.open) return; SVQ.open=true; SVQ.sel=-1; SVQ.vx=SVQ.vy=0; let el=SVQ.el; if(!el){ el=SVQ.el=v9El('div',''); el.id='svwheel'; document.body.appendChild(el); }
   el.style.setProperty('--k',Math.min(1,innerHeight*0.86/440,innerWidth*0.9/440).toFixed(3)); el.style.display=''; svQDraw(); requestAnimationFrame(()=>el.classList.add('on')); try{ Snd.ui('tick'); }catch(e){} }
@@ -43,11 +43,12 @@ function svQClose(use){ if(!SVQ.open) return; SVQ.open=false; const sel=SVQ.sel;
   if(use&&sel>=0) svQUse(sel); }
 function svQCan(){ return CUR==='surv'&&G.state==='playing'&&!P.down&&!(typeof SVI!=='undefined'&&SVI.open)&&!CON.open&&!(typeof CHAT!=='undefined'&&CHAT.open)&&!(typeof SVV!=='undefined'&&SVV.on); }
 addEventListener('keydown',e=>{ if(e.code!=='KeyQ'||CUR!=='surv') return; if(!svQCan()) return; e.preventDefault(); e.stopImmediatePropagation(); if(e.repeat) return; SVQ.t0=performance.now(); svQOpen(); },true);
-addEventListener('keyup',e=>{ if(e.code!=='KeyQ'||!SVQ.open) return; e.preventDefault(); e.stopImmediatePropagation(); const quick=performance.now()-SVQ.t0<220&&SVQ.sel<0; svQClose(true); if(quick&&Wp.inv.length>1) IN.edges.add('swap'); },true);
+addEventListener('keyup',e=>{ if(e.code!=='KeyQ'||!SVQ.open) return; e.preventDefault(); e.stopImmediatePropagation(); const quick=performance.now()-SVQ.t0<220&&SVQ.sel<0; svQClose(false);   /* soltar o Q só fecha: usar é com o clique (M1) em cima da fatia */ if(quick&&Wp.inv.length>1) IN.edges.add('swap'); },true);
 addEventListener('keydown',e=>{ if(!SVQ.open) return; const m=/^Digit([1-8])$/.exec(e.code); if(m){ e.preventDefault(); e.stopImmediatePropagation(); SVQ.sel=+m[1]-1; svQDraw(); } else if(e.code==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); SVQ.sel=-1; svQClose(false); } },true);
 addEventListener('mousemove',e=>{ if(!SVQ.open) return; SVQ.vx+=e.movementX||0; SVQ.vy+=e.movementY||0; const L=Math.hypot(SVQ.vx,SVQ.vy); if(L>90){ SVQ.vx*=90/L; SVQ.vy*=90/L; }
   if(L>28){ let a=Math.atan2(SVQ.vy,SVQ.vx)+Math.PI/2; if(a<0) a+=Math.PI*2; const s=Math.round(a/(Math.PI*2)*8)%8; if(s!==SVQ.sel){ SVQ.sel=s; svQDraw(); try{ Snd.ui('tick'); }catch(_){} } } },true);
-addEventListener('mousedown',e=>{ if(SVQ.open){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+addEventListener('mousedown',e=>{ if(!SVQ.open) return; e.preventDefault(); e.stopImmediatePropagation(); if(e.button!==0) return; if(SVQ.sel<0){ try{ Snd.ui('deny'); }catch(_){} return; }
+  const k=svQLoad()[SVQ.sel], I=svQInfo(k); if(!k||!I.ok){ svQUse(SVQ.sel); return; } SVQ.used=performance.now(); svQClose(true); },true);
 addEventListener('blur',()=>{ if(SVQ.open) svQClose(false); });
 addEventListener('wheel',e=>{ if(SVQ.open) e.stopImmediatePropagation(); },{capture:true,passive:true});
 /* com a roda aberta a câmera não gira e não atira (o mundo continua) */

@@ -475,8 +475,9 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       for(const a of [-1,1]) for(const c of [-1,1]){ const wx2=a*(Lx/2-0.12), wz2=c*(Lz/2-0.75); tires.push([cx+(along?wz2:wx2),0.34,cz+(along?wx2:wz2),1,1,1,ry]); } }
     else if(s===SVS.pump){ pumps.push([x,0.7,z,0.6,1.4,0.9,0]); metal.push([x,1.5,z,0.66,0.2,0.96,0]); } }
   // portas: verga em cima da abertura e soleira
-  for(const b of SV.bld){ if(!b.door) continue; const [du,dv]=b.door; if(du<u0||du>=u0+n||dv<v0||dv>=v0+n) continue; const tk=SVTX[b.type]||'p', colW=tk==='b'?svLight(b.col,0.55):b.col;
-    const alongX=b.side<2; let a0=alongX?du:dv, a1=a0; const free=q=>alongX?(SV.SK[K(q,dv)]===SVS.none&&q>b.x0&&q<b.x1):(SV.SK[K(du,q)]===SVS.none&&q>b.z0&&q<b.z1);
+  for(const b of SV.bld){ if(!b.door||b.noRoof) continue; const [du,dv]=b.door; if(du<u0||du>=u0+n||dv<v0||dv>=v0+n) continue; const tk=SVTX[b.type]||'p', colW=tk==='b'?svLight(b.col,0.55):b.col;   /* AU: casa desabada não tem verga */
+    const gone=k=>typeof SVWD!=='undefined'&&SVWD.gone.has(k);   /* parede derrubada não é vão de porta (a verga ficava comprida, flutuando) */
+    const alongX=b.side<2; let a0=alongX?du:dv, a1=a0; const free=q=>alongX?(SV.SK[K(q,dv)]===SVS.none&&!gone(K(q,dv))&&q>b.x0&&q<b.x1):(SV.SK[K(du,q)]===SVS.none&&!gone(K(du,q))&&q>b.z0&&q<b.z1);
     while(free(a0-1)) a0--; while(free(a1+1)) a1++; const dw=a1-a0+1, mid=(a0+a1)/2, x=alongX?wx(mid):wx(du), z=alongX?wz(dv):wz(mid);   // largura da abertura medida na própria parede
     const T=SV.WT, sx=alongX?S*dw:T, sz=alongX?T:S*dw; walls[tk].push([x,2.3+(WH-2.3)/2,z,sx,WH-2.3,sz,0,colW]);
     trim.push([x,2.28,z,alongX?sx:T+0.06,0.08,alongX?T+0.06:sz,0]); dark.push([x,0.02,z,alongX?sx:T+0.1,0.04,alongX?T+0.1:sz,0]); }

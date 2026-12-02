@@ -4,7 +4,7 @@
    · o papel é uma folha 3D que balança com o vento (mais forte na rua) e com o passo; mapa no estilo dos mapas de celular:
      ruas brancas com contorno, quadras, parques, rio, prédios, ícones dos pontos principais da cidade, legenda, rosa dos
      ventos, escala, dobras e manchas do papel velho. O rabiscado é a lápis num jornal
-   · só aparece o que o jogador já viu (SVMAP.rev do 82); o resto fica coberto com "?" para investigar
+   · só aparece o que o jogador já viu (SVMAP.rev do 82); os lugares importantes ainda não vistos aparecem como "?"
    · seta 3D vermelha em cima do papel mostra onde o jogador está e para onde olha
    · com o mapa aberto o mouse mexe uma caneta no papel: clique põe um pin (até 6), clique no pin ou botão direito tira,
      roda dá zoom. Os pins aparecem na tela (com a distância) e no minimapa do canto (que só aparece com um mapa na mochila)
@@ -14,7 +14,7 @@ const SVMP={on:false,k:0,t:0,id:null,g:null,pg:null,geo:null,pos0:null,tex:null,
   fly:-1,gustAt:-1,base:null,fog:null,seed:null,view:null,lastKey:'',drawT:0,mini:null,miniT:0,hud:[],bg:{},wind:0,bob:0};
 const SVMPPX=4, SVMPW=1024, SVMPH=768, SVMPR={x:34,y:92,w:956,h:590}, SVMPPW=0.46, SVMPPH=0.345;
 Object.assign(SVIT,{
-  mapa:{n:'Mapa turístico',cat:'util',kg:0.05,st:1,d:'Mapa de turismo da cidade com os pontos principais. M segura na mão. Só mostra o que você já viu; o resto é "?". Cuidado com o vento.'},
+  mapa:{n:'Mapa turístico',cat:'util',kg:0.05,st:1,d:'Mapa de turismo da cidade com os pontos principais. M segura na mão. Só mostra o que você já viu; lugares importantes que você ainda não achou aparecem como "?". Cuidado com o vento.'},
   mapa_c:{n:'Mapa rabiscado',cat:'util',kg:0.05,st:1,d:'Desenhado a lápis num papel velho, de memória. M segura na mão. Mostra o mesmo que o mapa turístico, mas sem a legenda bonita.'} });
 try{ SVRC.push({id:'mapa_c',cat:'Ferramentas',out:['mapa_c',1],need:[[['lixo','jornal'],2]],t:4,n:'Mapa rabiscado',d:'Um mapa a lápis feito de memória num papel amassado ou jornal. Serve no lugar do mapa turístico.'}); }catch(e){}
 { const add=(t,e)=>{ if(SVLT[t]) SVLT[t].L.push(e); }; add('balcao',['mapa',0.5]); add('mesa',['mapa',0.25]); add('porta_malas',['mapa',0.45]); add('arquivo',['mapa',0.2]); }
@@ -81,11 +81,16 @@ function svMpDraw(){ if(!SVMP.cx) return; const c=SVMP.cx, W=SVMPW, H=SVMPH, R=S
   if(!tour){ c.filter='grayscale(1) contrast(1.35) brightness(1.05)'; c.globalAlpha=0.55; c.globalCompositeOperation='multiply'; }
   c.imageSmoothingEnabled=true; c.drawImage(SVMP.base,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); c.filter='none'; c.globalAlpha=1; c.globalCompositeOperation='source-over';
   if(tour) c.drawImage(SVMP.fog,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); else { c.globalAlpha=0.92; c.drawImage(SVMP.fog,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); c.globalAlpha=1; }
-  /* "?" no que ainda não viu */
-  const T=24, W0=SV.CW, H0=SV.CH; c.font=`bold ${Math.round(16+V.k*SVMPPX*T*0.18)}px Georgia,serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=tour?'rgba(110,85,50,.55)':'rgba(40,40,40,.5)';
-  const t0u=Math.floor(V.sx/SVMPPX/T), t1u=Math.ceil((V.sx+V.vw)/SVMPPX/T), t0v=Math.floor(V.sy/SVMPPX/T), t1v=Math.ceil((V.sy+V.vh)/SVMPPX/T);
-  for(let tv=t0v;tv<=t1v;tv++) for(let tu=t0u;tu<=t1u;tu++){ let seen=false; for(const [a,b] of [[0.5,0.5],[0.15,0.15],[0.85,0.15],[0.15,0.85],[0.85,0.85]]){ const u=Math.floor((tu+a)*T), v=Math.floor((tv+b)*T); if(u>=0&&v>=0&&u<W0&&v<H0&&SVMAP.rev&&SVMAP.rev[v*W0+u]){ seen=true; break; } }
-    if(seen) continue; const wx=((tu+0.5)*T+SV.OX)*S, wz=(tv+0.5)*T*S, [x,y]=svMpW2C(wx,wz); c.save(); c.translate(x,y); c.rotate(((tu*7+tv*13)%10-5)*0.04); c.fillText('?',0,0); c.restore(); }
+  /* "?" só nos lugares que têm algo (prédios com placa: bombeiros, igreja, delegacia...) que ainda não viu; o resto fica só na névoa */
+  { const fs=Math.round(15+V.k*4); c.textAlign='center'; c.textBaseline='middle'; const done=[];
+    for(const b of SV.bld){ const Tt=SVT[b.type]; if(!Tt||!Tt.n) continue; const cu=Math.floor((b.x0+b.x1)/2), cv=Math.floor((b.z0+b.z1)/2);
+      if(SVMAP.rev&&SVMAP.rev[cv*SV.CW+cu]) continue; if(done.some(q=>Math.abs(q[0]-cu)<7&&Math.abs(q[1]-cv)<7)) continue; done.push([cu,cv]);
+      const [x,y]=svMpW2C((cu+0.5+SV.OX)*S,(cv+0.5)*S); if(x<R.x-30||y<R.y-30||x>R.x+R.w+30||y>R.y+R.h+30) continue; const rot=((cu*7+cv*13)%10-5)*0.04;
+      c.save(); c.translate(x,y); c.rotate(rot);
+      if(tour){ c.fillStyle='rgba(60,40,20,.18)'; c.beginPath(); c.arc(1.5,2,fs*0.78,0,7); c.fill(); c.fillStyle='rgba(255,246,222,.82)'; c.beginPath(); c.arc(0,0,fs*0.78,0,7); c.fill();
+        c.setLineDash([3,3]); c.strokeStyle='rgba(120,80,40,.75)'; c.lineWidth=1.6; c.stroke(); c.setLineDash([]); c.fillStyle='rgba(110,70,35,.85)'; }
+      else { c.strokeStyle='rgba(40,40,40,.6)'; c.lineWidth=1.6; c.beginPath(); c.arc(0,0,fs*0.72,0,7); c.stroke(); c.fillStyle='rgba(40,40,40,.7)'; }
+      c.font=`bold ${fs}px Georgia,serif`; c.fillText('?',0,1); c.restore(); } }
   /* pontos principais (só os já vistos) */
   c.textBaseline='alphabetic';
   for(const b of SV.bld){ const Tt=SVT[b.type]; if(!Tt||!Tt.n) continue; const cu=Math.floor((b.x0+b.x1)/2), cv=Math.floor((b.z0+b.z1)/2); if(!SVMAP.rev||!SVMAP.rev[cv*SV.CW+cu]) continue;

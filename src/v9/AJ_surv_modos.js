@@ -98,7 +98,7 @@ v9Css(`#sv-md{position:fixed;inset:0;z-index:55;display:flex;align-items:center;
 @media (max-width:720px){#sv-md .sv-mdm,#sv-md .sv-mds{grid-template-columns:1fr}#sv-md .sv-seg{grid-template-columns:repeat(2,1fr)}#sv-md .sv-mdc{min-height:180px}}`);
 function svMdEl(){ let el=document.getElementById('sv-md'); if(!el){ el=v9El('div',''); el.id='sv-md'; el.hidden=true; document.body.appendChild(el); el.addEventListener('click',svMdClick); } return el; }
 function svMdBg(k){ if(k==='surv') return 'url(img/load/cine_cidade.jpg)'; try{ const i=typeof MPI!=='undefined'&&MPI[k]; if(i&&i.img) return `url(${i.img})`; }catch(e){} return 'linear-gradient(160deg,#3a2a18,#0c0a08)'; }
-function svMdOpen(view){ const el=svMdEl(); SVMW.view=view||'modes'; SVMW.sel=null; SVMW.delAsk=null; if(inParty()) SVMW.tab='online'; svMdDraw(); el.hidden=false; }
+function svMdOpen(view){ const el=svMdEl(); SVMW.view=view||'modes'; SVMW.sel=null; SVMW.delAsk=null; if(inParty()) SVMW.tab='online'; svMdDraw(); el.hidden=false; svMdFxStart(); }
 function svMdClose(){ const el=document.getElementById('sv-md'); if(el) el.hidden=true; }
 function svMdAgo(t){ try{ return svSaveAgo(t); }catch(e){ return ''; } }
 function svMdSlot(online,i){ const d=svMwGet(online,i), sel=SVMW.sel&&SVMW.sel.i===i, del=SVMW.delAsk===i;
@@ -108,15 +108,15 @@ function svMdSlot(online,i){ const d=svMwGet(online,i), sel=SVMW.sel&&SVMW.sel.i
     <small>${df.n} · ${d.killed|0} zumbis abatidos · ${nIt} itens na mochila<br>Cidade nº ${(d.seed||0)%100000} · salvo ${svMdAgo(d.t)}</small>
     <div class="sv-act"><button class="sv-btn pri" data-a="go" data-i="${i}" type="button">${online?'Abrir sala':'Continuar'}</button><button class="sv-btn del" data-a="del" data-i="${i}" type="button">${del?'Apagar mesmo?':'Apagar'}</button></div></div>`; }
 function svMdDraw(){ const el=svMdEl(), on=SVMW.tab==='online';
-  if(SVMW.view==='modes'){ el.innerHTML=`<div class="sv-mdw"><div class="sv-mdh"><div><p>Jogar</p><h2>Escolha o modo</h2></div><button class="sv-mdx" data-a="close" type="button">Voltar</button></div>
+  if(SVMW.view==='modes'){ svMdBox().innerHTML=`<div class="sv-mdw"><div class="sv-mdh"><div><p>Jogar</p><h2>Escolha o modo</h2></div><button class="sv-mdx" data-a="close" type="button">Voltar</button></div>
     <div class="sv-mdm"><button class="sv-mdc" data-a="surv" type="button" style="--bg:${svMdBg('surv')}"><i>Mundo aberto · morte permanente</i><b>SOBREVIVÊNCIA</b><span>Uma cidade inteira tomada. Fome, sede, mordidas que infectam, loot escondido nas casas, construção de base e carros. 3 mundos solo e 3 online.</span></button>
     <button class="sv-mdc" data-a="cerco" type="button" style="--bg:${svMdBg('bunker')}"><i>Rodadas · cartas · chefes</i><b>CERCO</b><span>O modo de rodadas: segure as janelas, compre armas na parede, escolha uma carta a cada rodada e enfrente os chefes. Cinco mapas e todos os personagens.</span></button></div></div>`; return; }
   const cfg=SVMW.sel?`<div class="sv-cfg"><h5>Novo mundo ${SVMW.sel.i}${on?' · online':''}</h5>
-      <div class="sv-seg">${SVDFK.map(k=>`<button type="button" data-a="diff" data-v="${k}" class="${SVMW.cfg.diff===k?'on':''}">${SVDF[k].n}<small>${SVDF[k].d}</small></button>`).join('')}</div>
+      <div class="sv-seg">${SVDFK.map((k,j)=>`<button type="button" data-a="diff" data-v="${k}" class="${SVMW.cfg.diff===k?'on':''}"><span class="sv-sk">${'<i></i>'.repeat(j+1)}</span>${SVDF[k].n}<small>${SVDF[k].d}</small></button>`).join('')}</div>
       ${on?`<div class="sv-seg two"><button type="button" data-a="pub" data-v="1" class="${SVMW.cfg.pub?'on':''}">Sala aberta<small>Aparece na lista de salas públicas</small></button><button type="button" data-a="pub" data-v="0" class="${SVMW.cfg.pub?'':'on'}">Sala privada<small>Só entra quem tiver o código</small></button></div>`:''}
       <div class="sv-act" style="display:flex;gap:8px"><button class="sv-btn pri" data-a="start" type="button">${on?'Criar e abrir a sala':'Começar'}</button><button class="sv-btn" data-a="cancel" type="button">Cancelar</button></div>
       <p class="sv-note">Você joga com o Sargento Moreira. A dificuldade fica gravada no mundo.</p></div>`:'';
-  el.innerHTML=`<div class="sv-mdw"><div class="sv-mdh"><div><p>Sobrevivência</p><h2>Seus mundos</h2></div><button class="sv-mdx" data-a="back" type="button">Voltar</button></div>
+  svMdBox().innerHTML=`<div class="sv-mdw"><div class="sv-mdh"><div><p>Sobrevivência</p><h2>Seus mundos</h2></div><button class="sv-mdx" data-a="back" type="button">Voltar</button></div>
     <div class="sv-mdt"><button type="button" data-a="tab" data-v="solo" class="${on?'':'on'}">Solo</button><button type="button" data-a="tab" data-v="online" class="${on?'on':''}">Online</button></div>
     <div class="sv-mds">${[1,2,3].map(i=>svMdSlot(on,i)).join('')}</div>${cfg}</div>`; }
 function svMdClick(e){ const b=e.target.closest('button[data-a]'); if(!b) return; const a=b.dataset.a, i=+b.dataset.i||0, on=SVMW.tab==='online'; try{ Snd.ui(a==='close'||a==='back'||a==='cancel'?'back':'click'); }catch(_){}
@@ -154,3 +154,74 @@ addEventListener('keydown',e=>{ const el=document.getElementById('sv-md'); if(!e
 v9On('always',()=>{ const el=document.getElementById('sv-md'); if(el&&!el.hidden&&G.state==='playing') el.hidden=true;
   const sub=document.getElementById('playsub'); if(sub&&/^Solo( ou sala online)? · escolha o mapa/.test(sub.textContent)) sub.textContent='Sobrevivência ou Cerco · solo ou online'; });
 CMDS.sv_mundos={d:'sv_mundos · abre a tela dos mundos da Sobrevivência (e mostra o espaço atual)',f:()=>{ cprint(`espaço: ${SVSV.key} · ${svDf().n}`); svMdOpen('worlds'); }};
+
+/* ---------------- tela dos modos e mundos: viva, reagindo ao mouse ----------------
+   fundo em tela cheia com a foto do modo sob o mouse (troca suave, parallax ao contrário do mouse), brasas e poeira subindo
+   num canvas, luz que segue o mouse, cartões que inclinam em 3D com brilho na direção do cursor e entram em cascata,
+   título que se revela letra a letra, som curto ao passar por cima */
+v9Css(`#sv-md{overflow:hidden;perspective:1600px}
+#sv-md .sv-mdbg{position:absolute;inset:-6%;pointer-events:none;z-index:0;transition:transform .2s ease-out}
+#sv-md .sv-mdbg i{position:absolute;inset:0;background:var(--bg) center/cover;opacity:0;transition:opacity .8s ease;filter:saturate(.75) brightness(.55);animation:svMdKen 22s ease-in-out infinite alternate}
+#sv-md .sv-mdbg i.on{opacity:1}@keyframes svMdKen{from{transform:scale(1.02)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+#sv-md::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(10,8,6,.15),rgba(4,4,5,.86) 72%),linear-gradient(180deg,rgba(4,4,5,.7),transparent 30%,transparent 60%,rgba(4,4,5,.92))}
+#sv-md::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(600px circle at var(--mx,50%) var(--my,40%),rgba(255,214,150,.09),transparent 60%);mix-blend-mode:screen}
+#sv-md .sv-mdfx{position:absolute;inset:0;z-index:2;pointer-events:none}
+#sv-md .sv-mdbox{position:relative;z-index:3;width:100%;display:flex;justify-content:center;transform-style:preserve-3d;transition:transform .25s ease-out}
+#sv-md .sv-mdw{transform-style:preserve-3d}
+#sv-md .sv-mdh h2 span{display:inline-block;opacity:0;transform:translateY(14px);animation:svMdCh .5s cubic-bezier(.2,1.2,.4,1) forwards}
+@keyframes svMdCh{to{opacity:1;transform:none}}
+#sv-md .sv-mdh p{animation:svMdUp .5s ease-out backwards}@keyframes svMdUp{from{opacity:0;transform:translateY(8px);letter-spacing:.8em}}
+#sv-md .sv-mdc,#sv-md .sv-slot{transform-style:preserve-3d;will-change:transform;transition:transform .18s ease-out,border-color .2s,box-shadow .25s;animation:svMdIn .55s cubic-bezier(.2,1,.3,1) backwards}
+#sv-md .sv-mdc:nth-child(2),#sv-md .sv-slot:nth-child(2){animation-delay:.08s}#sv-md .sv-slot:nth-child(3){animation-delay:.16s}
+@keyframes svMdIn{from{opacity:0;transform:translateY(30px) rotateX(8deg)}}
+#sv-md .sv-mdc{min-height:340px;overflow:hidden;background:none;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+#sv-md .sv-mdc::before{content:"";position:absolute;inset:-8%;z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,.1) 70%),var(--bg) center/cover;transform:translate(var(--px,0),var(--py,0)) scale(1.04);transition:transform .2s ease-out,filter .3s;filter:saturate(.8) brightness(.85)}
+#sv-md .sv-mdc:hover::before{filter:saturate(1.05) brightness(1);transform:translate(var(--px,0),var(--py,0)) scale(1.1)}
+#sv-md .sv-mdc::after,#sv-md .sv-slot::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px circle at var(--gx,50%) var(--gy,0%),rgba(255,236,200,.16),transparent 55%);opacity:0;transition:opacity .25s}
+#sv-md .sv-mdc:hover::after,#sv-md .sv-slot:hover::after{opacity:1}
+#sv-md .sv-mdc:hover{border-color:#e0b85a;box-shadow:0 26px 60px rgba(0,0,0,.6),0 0 0 1px rgba(224,184,90,.35),0 0 40px rgba(224,184,90,.18)}
+#sv-md .sv-mdc b,#sv-md .sv-mdc span,#sv-md .sv-mdc i{transform:translateZ(40px)}#sv-md .sv-mdc b{font-size:40px;text-shadow:0 4px 18px rgba(0,0,0,.8);transition:letter-spacing .3s}#sv-md .sv-mdc:hover b{letter-spacing:.12em}
+#sv-md .sv-mdc .sv-go{position:absolute;right:20px;top:18px;transform:translateZ(50px);font-size:11px;letter-spacing:.3em;color:#e0b85a;opacity:0;transition:opacity .25s,transform .25s}#sv-md .sv-mdc:hover .sv-go{opacity:1;transform:translateZ(50px) translateX(-4px)}
+#sv-md .sv-slot{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(20,18,15,.78),rgba(8,8,8,.78));backdrop-filter:blur(3px)}
+#sv-md .sv-slot:hover{border-color:rgba(224,184,90,.6);box-shadow:0 16px 36px rgba(0,0,0,.5)}
+#sv-md .sv-slot .sv-big{font-size:24px;transform:translateZ(30px)}
+#sv-md .sv-mdt{position:relative}#sv-md .sv-mdt button{transition:background .2s,color .2s,border-color .2s}
+#sv-md .sv-cfg{animation:svMdIn .4s cubic-bezier(.2,1,.3,1);backdrop-filter:blur(3px)}
+#sv-md .sv-seg button{transition:transform .15s,border-color .15s,background .15s}#sv-md .sv-seg button:hover{transform:translateY(-2px);border-color:rgba(224,184,90,.5)}
+#sv-md .sv-sk{display:flex;gap:2px;margin-bottom:5px}#sv-md .sv-sk i{width:9px;height:9px;border-radius:50% 50% 35% 35%;background:#8a7a5a;box-shadow:inset 0 -2px 0 rgba(0,0,0,.4)}#sv-md .sv-seg button.on .sv-sk i{background:#e0b85a}
+#sv-md .sv-seg button[data-v="pesadelo"].on{border-color:#e0453a;background:rgba(120,30,20,.45)}#sv-md .sv-seg button[data-v="pesadelo"].on .sv-sk i{background:#ff5a46}
+#sv-md .sv-btn.pri{position:relative;overflow:hidden}#sv-md .sv-btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);background-size:250% 100%;animation:svMdSheen 2.6s ease-in-out infinite}
+@keyframes svMdSheen{from{background-position:130% 0}60%,to{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){#sv-md *{animation:none!important;transition:none!important}}`);
+const SVMDX={mx:0,my:0,tx:0,ty:0,raf:0,pts:[],cv:null,cx:null,bg:'',bgi:0,lastHov:null,t:0};
+function svMdBox(){ const el=svMdEl(); let b=el.querySelector('.sv-mdbox');
+  if(!b){ el.innerHTML='<div class="sv-mdbg"><i></i><i></i></div><canvas class="sv-mdfx"></canvas><div class="sv-mdbox"></div>'; b=el.querySelector('.sv-mdbox'); SVMDX.cv=el.querySelector('.sv-mdfx'); SVMDX.cx=SVMDX.cv.getContext('2d'); SVMDX.bg=''; svMdSetBg(svMdBg('surv')); }
+  return b; }
+function svMdSetBg(url){ if(!url||url===SVMDX.bg) return; SVMDX.bg=url; const el=svMdEl(), L=el.querySelectorAll('.sv-mdbg i'); if(L.length<2) return; const a=L[SVMDX.bgi%2], b=L[(SVMDX.bgi+1)%2]; b.style.setProperty('--bg',url); b.classList.add('on'); a.classList.remove('on'); SVMDX.bgi++; }
+/* título letra a letra a cada tela nova */
+{ const d0=svMdDraw; svMdDraw=function(){ const r=d0.apply(this,arguments); try{ const el=svMdEl(), h=el.querySelector('.sv-mdh h2'); const key=SVMW.view+'|'+(SVMW.sel?1:0);
+      if(h&&SVMDX.tk!==SVMW.view){ SVMDX.tk=SVMW.view; h.innerHTML=[...h.textContent].map((c,i)=>`<span style="animation-delay:${(i*0.03).toFixed(2)}s">${c===' '?'&nbsp;':c}</span>`).join(''); }
+      else if(h&&SVMDX.tk===SVMW.view&&key!==SVMDX.k2){ h.innerHTML=h.textContent; }
+      SVMDX.k2=key; for(const c of el.querySelectorAll('.sv-mdc')) if(!c.querySelector('.sv-go')){ const g=document.createElement('em'); g.className='sv-go'; g.style.fontStyle='normal'; g.textContent='ENTRAR →'; c.appendChild(g); }
+      if(SVMW.view!=='modes') svMdSetBg(svMdBg('surv')); }catch(e){} return r; }; }
+function svMdFxStart(){ if(SVMDX.raf) return; SVMDX.t=performance.now(); SVMDX.raf=requestAnimationFrame(svMdFxLoop); }
+function svMdFxLoop(t){ SVMDX.raf=0; const el=document.getElementById('sv-md'); if(!el||el.hidden){ SVMDX.pts.length=0; return; } SVMDX.raf=requestAnimationFrame(svMdFxLoop);
+  const dt=Math.min(0.05,(t-SVMDX.t)/1000||0.016); SVMDX.t=t; const k=Math.min(1,dt*6); SVMDX.mx+=(SVMDX.tx-SVMDX.mx)*k; SVMDX.my+=(SVMDX.ty-SVMDX.my)*k;
+  const bg=el.querySelector('.sv-mdbg'), box=el.querySelector('.sv-mdbox'); if(bg) bg.style.transform=`translate(${(-SVMDX.mx*30).toFixed(1)}px,${(-SVMDX.my*22).toFixed(1)}px)`;
+  if(box) box.style.transform=`rotateY(${(SVMDX.mx*3).toFixed(2)}deg) rotateX(${(-SVMDX.my*2.4).toFixed(2)}deg)`;
+  el.style.setProperty('--mx',((SVMDX.mx+0.5)*100).toFixed(1)+'%'); el.style.setProperty('--my',((SVMDX.my+0.5)*100).toFixed(1)+'%');
+  const cv=SVMDX.cv, c=SVMDX.cx; if(!cv||!c) return; const W=el.clientWidth, H=el.clientHeight; if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; }
+  const P2=SVMDX.pts; while(P2.length<70){ const ember=Math.random()<0.35; P2.push({x:Math.random()*W,y:H+Math.random()*H*0.5,v:ember?40+Math.random()*60:8+Math.random()*18,r:ember?1+Math.random()*1.8:0.6+Math.random()*1.4,e:ember,ph:Math.random()*6.28,a:0.2+Math.random()*0.6}); }
+  c.clearRect(0,0,W,H);
+  for(let i=P2.length-1;i>=0;i--){ const p=P2[i]; p.y-=p.v*dt; p.ph+=dt*(p.e?3:1); p.x+=Math.sin(p.ph)*(p.e?18:8)*dt-SVMDX.mx*(p.e?30:12)*dt; if(p.y<-20){ P2.splice(i,1); continue; }
+    const fade=Math.min(1,(H-p.y)/(H*0.25))*Math.min(1,p.y/(H*0.4)); c.globalAlpha=p.a*Math.max(0,fade);
+    if(p.e){ c.fillStyle='#ffb060'; c.shadowColor='#ff7a30'; c.shadowBlur=8; } else { c.fillStyle='#e8dcc0'; c.shadowBlur=0; }
+    c.beginPath(); c.arc(p.x,p.y,p.r,0,7); c.fill(); }
+  c.globalAlpha=1; c.shadowBlur=0; }
+addEventListener('mousemove',e=>{ const el=document.getElementById('sv-md'); if(!el||el.hidden) return; SVMDX.tx=e.clientX/innerWidth-0.5; SVMDX.ty=e.clientY/innerHeight-0.5;
+  const card=e.target.closest&&e.target.closest('#sv-md .sv-mdc,#sv-md .sv-slot'); for(const c of el.querySelectorAll('.sv-mdc,.sv-slot')) if(c!==card&&c._tilt){ c._tilt=0; c.style.transform=''; }
+  if(card){ const r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height, big=card.classList.contains('sv-mdc');
+    card._tilt=1; card.style.transform=`translateY(-4px) rotateY(${((x-0.5)*(big?12:8)).toFixed(2)}deg) rotateX(${(-(y-0.5)*(big?10:7)).toFixed(2)}deg)`;
+    card.style.setProperty('--gx',(x*100).toFixed(1)+'%'); card.style.setProperty('--gy',(y*100).toFixed(1)+'%'); card.style.setProperty('--px',(-(x-0.5)*18).toFixed(1)+'px'); card.style.setProperty('--py',(-(y-0.5)*14).toFixed(1)+'px');
+    if(SVMDX.lastHov!==card){ SVMDX.lastHov=card; try{ Snd.ui('tick'); }catch(_){} if(big){ const a=card.dataset.a; svMdSetBg(svMdBg(a==='cerco'?'bunker':'surv')); } } }
+  else SVMDX.lastHov=null; },true);

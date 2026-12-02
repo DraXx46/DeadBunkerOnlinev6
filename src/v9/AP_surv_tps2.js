@@ -525,7 +525,7 @@ v9On('fire',()=>{ if(!(typeof tpsLive==='function'&&tpsLive())||!SVTP.on) return
 
 /* ---------------- troca de ombro (X) ---------------- */
 function svTpShoulder(){ SVTP.shT=SVTP.shT>0?-1:1; try{ localStorage.setItem('bdm_sv_ombro',String(SVTP.shT)); }catch(e){} try{ Snd.ui('tick'); }catch(e){} }
-addEventListener('keydown',e=>{ if(e.code!=='KeyX'||e.repeat||CUR!=='surv'||G.state!=='playing'||!SVTP.on) return; if(!(typeof tpsLive==='function'&&tpsLive())) return;
+addEventListener('keydown',e=>{ if(e.code!==(typeof svKbSh==='function'?svKbSh():'KeyX')||e.repeat||CUR!=='surv'||G.state!=='playing'||!SVTP.on) return; if(!(typeof tpsLive==='function'&&tpsLive())) return;
   if((typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof SVI!=='undefined'&&SVI.open)) return; e.preventDefault(); e.stopImmediatePropagation(); svTpShoulder(); },true);
 try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyX'); if(i>=0) KB_ACT[i][1]='Ultimate · trocar de ombro (3ª pessoa)'; kbRender(); }catch(e){}
 

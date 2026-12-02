@@ -233,9 +233,9 @@ const SKW=1500, SKH=1130, SKCX=[230,750,1270], SKRY=[930,800,670,540,410,265];
 function svSkPos(s){ const bi=s.b==='c'?0:s.b==='m'?1:2, [x,row]=SKSLOT[s.slot], tilt=bi===0?-0.24:bi===2?0.24:0, y=SKRY[row];
   return [SKCX[bi]+(x-250)*(bi===1?1:0.96)+(930-y)*tilt, y]; }
 v9Css(`#svsk{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,rgba(18,20,24,.95),rgba(3,4,5,.985));font-family:"Special Elite",monospace;color:#e8dcc0;perspective:1400px}
-#svsk .sk-w{position:relative;width:min(1240px,97vw);height:min(720px,89vh);margin-top:30px;display:flex;background:linear-gradient(180deg,#1a1916,#121110);border:1px solid #5a4e38;box-shadow:0 24px 70px rgba(0,0,0,.75);transform-style:preserve-3d;transition:transform .25s ease-out;animation:skIn .35s cubic-bezier(.2,1.1,.3,1)}
+#svsk .sk-w{position:absolute;inset:0;display:block;background:linear-gradient(180deg,#1a1916,#121110);transform-style:preserve-3d;animation:skIn .35s cubic-bezier(.2,1.1,.3,1)}
 @keyframes skIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1}}
-#svsk .sk-side{width:268px;flex:none;border-right:1px solid #3a3226;padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:linear-gradient(180deg,rgba(255,255,255,.02),transparent)}
+#svsk .sk-side{position:absolute;left:0;top:0;bottom:0;z-index:3;width:290px;box-sizing:border-box;border-right:1px solid rgba(90,78,56,.6);padding:70px 20px 18px;background:linear-gradient(90deg,rgba(14,13,11,.94),rgba(14,13,11,.82));backdrop-filter:blur(4px);display:flex;flex-direction:column;gap:12px;overflow-y:auto}
 #svsk .sk-h{font:700 22px "Stardos Stencil",Impact,sans-serif;letter-spacing:.16em;color:#f2e6c8}
 #svsk .sk-lv{display:flex;align-items:center;gap:12px}#svsk .sk-ring{width:62px;height:62px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 22px "Stardos Stencil",Impact,sans-serif;color:#f2e6c8;background:radial-gradient(#141210 60%,transparent 61%),conic-gradient(#e0b450 var(--p),#2e281e 0);box-shadow:0 0 18px rgba(224,180,80,.18)}
 #svsk .sk-lv small{display:block;font-size:10px;letter-spacing:.16em;color:#9a8a6a}#svsk .sk-lv b{font-weight:normal;font-size:13px;color:#e8dcc0}
@@ -244,15 +244,15 @@ v9Css(`#svsk{position:fixed;inset:0;z-index:90;display:flex;align-items:center;j
 @keyframes skBump{40%{transform:scale(1.35)}}
 #svsk .sk-br{display:flex;flex-direction:column;gap:3px;font-size:11px;letter-spacing:.1em}#svsk .sk-br div{display:flex;justify-content:space-between}#svsk .sk-br i{display:block;height:3px;background:#2a241c}#svsk .sk-br i em{display:block;height:100%;transition:width .4s}
 #svsk .sk-k{font-size:10px;letter-spacing:.16em;color:#9a8a6a;margin-top:4px}#svsk .sk-how{font-size:11.5px;line-height:1.55;color:#b8ab92}#svsk .sk-how b{color:#e0c27a;font-weight:normal}
-#svsk .sk-view{position:relative;flex:1;overflow:hidden;cursor:grab;background:#0e0e0d}#svsk .sk-view.sk-pan{cursor:grabbing}
+#svsk .sk-view{position:absolute;inset:0;overflow:hidden;cursor:grab;background:radial-gradient(ellipse at 50% 85%,#1a1814,#0b0b0a 70%)}#svsk .sk-view.sk-pan{cursor:grabbing}
 #svsk .sk-bg{position:absolute;inset:-40px;background:radial-gradient(circle at 50% 70%,rgba(224,180,80,.06),transparent 55%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 48px);transition:transform .2s ease-out;pointer-events:none}
 #svsk .sk-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}#svsk .sk-dust i{position:absolute;width:2px;height:2px;border-radius:50%;background:rgba(255,230,180,.35);animation:skDust linear infinite}
 @keyframes skDust{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(-320px);opacity:0}}
 #svsk svg.sk-svg{position:absolute;left:0;top:0;overflow:visible;transform-origin:0 0}
-#svsk .sk-ln{fill:none;stroke:#2e2a24;stroke-width:4;stroke-linecap:round}#svsk .sk-ln.sk-av{stroke:#5a5040;stroke-dasharray:7 8}#svsk .sk-ln.sk-on{stroke:var(--bc);stroke-width:5;filter:drop-shadow(0 0 5px var(--bc))}
+#svsk .sk-ln{fill:none;stroke:#3a352c;stroke-width:4;stroke-linecap:round}#svsk .sk-ln.sk-av{stroke:#5a5040;stroke-dasharray:7 8}#svsk .sk-ln.sk-on{stroke:var(--bc);stroke-width:5;filter:drop-shadow(0 0 5px var(--bc))}
 #svsk .sk-ln.sk-fl{stroke-dasharray:400;stroke-dashoffset:400;animation:skLine .6s ease-out forwards}@keyframes skLine{to{stroke-dashoffset:0}}
 #svsk .sk-n{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .15s}#svsk .sk-n:hover{transform:scale(1.08)}
-#svsk .sk-n .sk-o{fill:#16150f;stroke:#3a3428;stroke-width:3}#svsk .sk-n .sk-i{fill:none;stroke:#5a5446;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#svsk .sk-n .sk-o{fill:#17160f;stroke:#4e4838;stroke-width:3}#svsk .sk-n .sk-i{fill:none;stroke:#80776a;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #svsk .sk-n .sk-pip{fill:#2a261e}#svsk .sk-n .sk-pip.on{fill:var(--bc)}
 #svsk .sk-n.sk-can .sk-o{stroke:var(--bc);stroke-dasharray:6 5;animation:skDash 3s linear infinite}#svsk .sk-n.sk-can .sk-i{stroke:#d8ccb2}@keyframes skDash{to{stroke-dashoffset:-44}}
 #svsk .sk-n.sk-ok .sk-o{fill:color-mix(in srgb,var(--bc) 22%,#141210);stroke:var(--bc)}#svsk .sk-n.sk-ok .sk-i{stroke:#fff6dc}#svsk .sk-n.sk-ok{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--bc) 70%,transparent))}
@@ -275,7 +275,11 @@ function svSkOpen(){ if(CUR!=='surv'||G.state!=='playing') return; try{ if(typeo
   el.addEventListener('mousedown',e=>{ if(e.target===el) svSkClose(); }); el.addEventListener('contextmenu',e=>e.preventDefault()); IN.fire=false; IN.ads=false; svSkBuild(); try{ svIS('info'); }catch(e){} svSkChime(0); }
 function svSkClose(quiet){ if(!SVSK.open) return; const ev=window.event; if(ev&&ev.type==='keydown'&&(ev.code==='Escape'||ev.key==='Escape')&&typeof SVLK!=='undefined'){ SVLK.escT=performance.now(); SVLK.held=true; }
   SVSK.open=false; SVSK.drag=null; if(SVSK.el) SVSK.el.remove(); SVSK.el=null; svSkApply(); if(!quiet){ try{ svIS('fechar'); }catch(e){} if(G.state==='playing'&&!isTouch) try{ requestLock(); }catch(e){} } }
-function svSkFit(){ const v=SVSK.el&&SVSK.el.querySelector('.sk-view'); if(!v) return; const w=v.clientWidth, h=v.clientHeight, k=Math.min(w/SKW,h/SKH)*0.97; SVSK.view={k,x:(w-SKW*k)/2,y:(h-SKH*k)/2,k0:k}; svSkXf(); }
+function svSkArea(){ const v=SVSK.el&&SVSK.el.querySelector('.sk-view'); if(!v) return null; const w=v.clientWidth, h=v.clientHeight, l=w>760?290:0, r=w>1100?350:0; return {x0:l,x1:w-r,y0:64,y1:h-36,w,h}; }
+function svSkFit(b){ const A=svSkArea(); if(!A) return; const aw=A.x1-A.x0, ah=A.y1-A.y0; let bx0=0,bx1=SKW,by0=0,by1=SKH;
+  if(b){ const L=SKL.filter(q=>q.b===b).map(svSkPos); bx0=Math.min(...L.map(q=>q[0]))-120; bx1=Math.max(...L.map(q=>q[0]))+120; by0=Math.min(...L.map(q=>q[1]))-130; by1=Math.max(...L.map(q=>q[1]))+90; }
+  const k0=Math.min(aw/SKW,ah/SKH)*0.97, k=Math.min(aw/(bx1-bx0),ah/(by1-by0))*0.97; SVSK.view={k,x:A.x0+(aw-(bx1-bx0)*k)/2-bx0*k,y:A.y0+(ah-(by1-by0)*k)/2-by0*k,k0}; svSkXf(); }
+function svSkFocus(b){ const s=SVSK.el&&SVSK.el.querySelector('.sk-svg'); if(s){ s.classList.add('sk-anim'); clearTimeout(SVSK.anT); SVSK.anT=setTimeout(()=>s.classList.remove('sk-anim'),520); } svSkFit(b); SVSK.focus=b||null; try{ svIS('menu'); }catch(e){} }
 function svSkXf(){ const V=SVSK.view, s=SVSK.el&&SVSK.el.querySelector('.sk-svg'); if(!V||!s) return; s.style.transform=`translate(${V.x.toFixed(1)}px,${V.y.toFixed(1)}px) scale(${V.k.toFixed(4)})`; }
 function svSkBuild(){ const el=SVSK.el; if(!el) return; let L='', N='', T='';
   /* linhas: centro até as raízes, depois pai → filho */
@@ -291,32 +295,36 @@ function svSkBuild(){ const el=SVSK.el; if(!el) return; let L='', N='', T='';
       T+=`<text class="sk-gate" data-g="${b}${row}" style="--bc:${SKBR[b].c}" x="${gx}" y="${y0+ (row===5?6:0)}">${SKGATE[row]} pontos no galho</text>`; } }
   let dust=''; for(let i=0;i<26;i++) dust+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(60+Math.random()*50).toFixed(1)}%;animation-duration:${(7+Math.random()*9).toFixed(1)}s;animation-delay:${(-Math.random()*12).toFixed(1)}s"></i>`;
   el.innerHTML=`<div class="sk-w"><div class="sk-side"></div><div class="sk-view"><div class="sk-bg"></div><div class="sk-dust">${dust}</div><svg class="sk-svg" width="${SKW}" height="${SKH}" viewBox="0 0 ${SKW} ${SKH}">
-    <g class="sk-L">${L}</g><g>${T}</g><circle class="sk-hub" cx="750" cy="1060" r="44"/><text class="sk-hubt" x="750" y="1072">${SVSK.lv+1}</text><g class="sk-N">${N}</g><g class="sk-fx"></g></svg>
-    <div class="sk-tip"></div><div class="sk-hint">arraste: mover · roda: zoom · clique: aprender · botão direito: desfazer</div><div class="sk-zm"><button type="button" data-z="-">−</button><button type="button" data-z="0">⤢</button><button type="button" data-z="+">+</button></div></div></div>`;
+    <g class="sk-L">${L}</g><g class="sk-F">${L.replace(/class="sk-ln"/g,'class="sk-fw"')}</g><g>${T}</g><circle class="sk-hub" cx="750" cy="1060" r="44"/><text class="sk-hubt" x="750" y="1072">${SVSK.lv+1}</text><g class="sk-N">${N}</g><g class="sk-fx"></g></svg>
+    <div class="sk-tip"></div><div class="sk-hint">clique: ver · <b>segure</b>: aprender · botão direito: desfazer · arraste: mover · roda: zoom · 1 2 3: galhos · 0: tudo</div><div class="sk-zm"><button type="button" data-z="-">−</button><button type="button" data-z="0">⤢</button><button type="button" data-z="+">+</button></div></div><div class="sk-det"></div></div>`;
   const view=el.querySelector('.sk-view'), W=el.querySelector('.sk-w');
   W.addEventListener('mousedown',e=>e.stopPropagation());
   view.addEventListener('mousedown',e=>{ const z=e.target.closest('[data-z]'); if(z){ svSkZoom(z.dataset.z==='0'?0:z.dataset.z==='+'?1.25:0.8); return; }
     if(e.button===2){ const n=e.target.closest('.sk-n'); if(n) svSkUndo(n.dataset.id); return; } if(e.button!==0) return;
-    SVSK.drag={x:e.clientX,y:e.clientY,vx:SVSK.view.x,vy:SVSK.view.y,moved:false,n:e.target.closest('.sk-n')}; });
+    const nn=e.target.closest('.sk-n'); SVSK.drag={x:e.clientX,y:e.clientY,vx:SVSK.view.x,vy:SVSK.view.y,moved:false,n:nn}; if(nn) svSkHoldStart(nn.dataset.id); });
   view.addEventListener('wheel',e=>{ e.preventDefault(); e.stopPropagation(); const r=view.getBoundingClientRect(); svSkZoom(e.deltaY<0?1.12:0.89,e.clientX-r.left,e.clientY-r.top); },{passive:false});
   view.addEventListener('mouseover',e=>{ const n=e.target.closest('.sk-n'); if(n&&n.dataset.id!==SVSK.hov){ SVSK.hov=n.dataset.id; svSkTip(); try{ svIS('hover'); }catch(_){} } });
   view.addEventListener('mouseout',e=>{ const n=e.target.closest('.sk-n'); if(n&&!(e.relatedTarget&&n.contains(e.relatedTarget))){ SVSK.hov=null; svSkTip(); } });
   view.addEventListener('dblclick',()=>svSkZoom(0));
+  el.querySelector('.sk-side').addEventListener('click',e=>{ const r=e.target.closest('[data-fb]'); if(r) svSkFocus(SVSK.focus===r.dataset.fb?null:r.dataset.fb); });
+  const det=el.querySelector('.sk-det'); det.addEventListener('mousedown',e=>{ e.stopPropagation(); const b=e.target.closest('[data-hold]'); if(b&&e.button===0) svSkHoldStart(b.dataset.hold,true); const u=e.target.closest('[data-undo]'); if(u) svSkUndo(u.dataset.undo); });
+  if(!SVSK.raf) SVSK.raf=requestAnimationFrame(svSkLoop);
   svSkFit(); svSkDraw(); }
 addEventListener('mousemove',e=>{ if(!SVSK.open||!SVSK.el) return; SVSK.mx=e.clientX/innerWidth-0.5; SVSK.my=e.clientY/innerHeight-0.5; const D=SVSK.drag;
-  if(D){ const dx=e.clientX-D.x, dy=e.clientY-D.y; if(!D.moved&&Math.hypot(dx,dy)>5){ D.moved=true; SVSK.el.querySelector('.sk-view').classList.add('sk-pan'); } if(D.moved){ SVSK.view.x=D.vx+dx; SVSK.view.y=D.vy+dy; svSkClamp(); svSkXf(); } }
+  if(D){ const dx=e.clientX-D.x, dy=e.clientY-D.y; if(!D.moved&&Math.hypot(dx,dy)>5){ D.moved=true; SVSK.hold=null; SVSK.el.querySelector('.sk-view').classList.add('sk-pan'); } if(D.moved){ SVSK.view.x=D.vx+dx; SVSK.view.y=D.vy+dy; svSkClamp(); svSkXf(); } }
   const W=SVSK.el.querySelector('.sk-w'), bg=SVSK.el.querySelector('.sk-bg'); if(W) W.style.transform=`rotateY(${(SVSK.mx*2.2).toFixed(2)}deg) rotateX(${(-SVSK.my*1.6).toFixed(2)}deg)`; if(bg) bg.style.transform=`translate(${(-SVSK.mx*26).toFixed(1)}px,${(-SVSK.my*20).toFixed(1)}px)`;
   if(SVSK.hov) svSkTipPos(e); },true);
-addEventListener('mouseup',e=>{ const D=SVSK.drag; if(!D) return; SVSK.drag=null; if(SVSK.el){ const v=SVSK.el.querySelector('.sk-view'); if(v) v.classList.remove('sk-pan'); } if(!D.moved&&D.n&&e.button===0) svSkLearn(D.n.dataset.id); },true);
+addEventListener('mouseup',e=>{ const H=SVSK.hold; SVSK.hold=null; const D=SVSK.drag; if(!D) return; SVSK.drag=null; if(SVSK.el){ const v=SVSK.el.querySelector('.sk-view'); if(v) v.classList.remove('sk-pan'); } if(!D.moved&&D.n&&e.button===0&&!(H&&H.n)){ SVSK.sel=D.n.dataset.id; try{ svIS('hover'); }catch(_){} svSkDraw(); } },true);
 function svSkClamp(){ const V=SVSK.view, v=SVSK.el&&SVSK.el.querySelector('.sk-view'); if(!V||!v) return; const w=v.clientWidth, h=v.clientHeight, m=120;
   V.x=Math.min(w-m,Math.max(m-SKW*V.k,V.x)); V.y=Math.min(h-m,Math.max(m-SKH*V.k,V.y)); }
-function svSkZoom(f,cx,cy){ const V=SVSK.view, v=SVSK.el&&SVSK.el.querySelector('.sk-view'); if(!V||!v) return; if(!f){ svSkFit(); return; } if(cx==null){ cx=v.clientWidth/2; cy=v.clientHeight/2; }
+function svSkZoom(f,cx,cy){ const V=SVSK.view, v=SVSK.el&&SVSK.el.querySelector('.sk-view'); if(!V||!v) return; if(!f){ svSkFocus(null); return; } if(cx==null){ cx=v.clientWidth/2; cy=v.clientHeight/2; }
   const k=Math.max(V.k0*0.85,Math.min(V.k0*2.6,V.k*f)), q=k/V.k; V.x=cx-(cx-V.x)*q; V.y=cy-(cy-V.y)*q; V.k=k; svSkClamp(); svSkXf(); }
 function svSkDraw(){ const el=SVSK.el; if(!el) return; const side=el.querySelector('.sk-side'); if(!side) return; const need=svSkNeed(SVSK.lv), p=Math.round(SVSK.xp/need*100);
-  const br=['c','m','s'].map(b=>{ const n=svSkSpent(b), mx=SKL.filter(s=>s.b===b).reduce((a,s)=>a+s.max,0); return `<div><span style="color:${SKBR[b].c}">${SKBR[b].n}</span><span>${n}/${mx}</span></div><i><em style="width:${n/mx*100}%;background:${SKBR[b].c}"></em></i>`; }).join('');
+  const br=['c','m','s'].map(b=>{ const n=svSkSpent(b), mx=SKL.filter(s=>s.b===b).reduce((a,s)=>a+s.max,0); return `<div class="sk-fb${SVSK.focus===b?' on':''}" data-fb="${b}" style="--bc:${SKBR[b].c}"><div><span style="color:${SKBR[b].c}"><u>${'cms'.indexOf(b)+1}</u>${SKBR[b].n}</span><span>${n}/${mx}</span></div><i><em style="width:${n/mx*100}%;background:${SKBR[b].c}"></em></i></div>`; }).join('');
+  const act=SKL.filter(q=>(SVSK.sk[q.id]|0)>0).map(q=>`<div class="sk-ef" style="--bc:${SKBR[q.b].c}"><span>${q.n}</span><b>${q.fx(SVSK.sk[q.id]|0)}</b></div>`).join('')||'<div class="sk-ef"><span>Nenhuma habilidade aprendida ainda.</span></div>';
   const h=`<div class="sk-h">HABILIDADES</div><div class="sk-lv"><div class="sk-ring" style="--p:${p}%">${SVSK.lv+1}</div><div><small>NÍVEL</small><b>${SVSK.xp} / ${need} XP</b><small style="margin-top:3px">próximo ponto em ${need-SVSK.xp} XP</small></div></div>
     <div class="sk-pts${SVSK.pts?'':' sk-z'}"><span>PONTOS<br>DISPONÍVEIS</span><b>${SVSK.pts}</b></div><div class="sk-br">${br}</div>
-    <div class="sk-k">COMO GANHAR PONTOS</div><div class="sk-how"><b>Nível:</b> cada nível dá 1 ponto. Experiência por abates (mais no corpo a corpo e furtivo), revistar móveis, fabricar, desmontar, derrubar árvores, <b>descobrir lugares</b> (os "?" do mapa) e <b>sobreviver cada dia</b>.<br><b>Missões:</b> 1 ponto cada; a última de cada rádio dá 2.<br><b>Manual de sobrevivência:</b> ler dá 1 ponto.</div>`;
+    <div class="sk-k">EFEITOS ATIVOS</div><div class="sk-efs">${act}</div><div class="sk-k">COMO GANHAR PONTOS</div><div class="sk-how"><b>Nível:</b> cada nível dá 1 ponto. Experiência por abates (mais no corpo a corpo e furtivo), revistar móveis, fabricar, desmontar, derrubar árvores, <b>descobrir lugares</b> (os "?" do mapa) e <b>sobreviver cada dia</b>.<br><b>Missões:</b> 1 ponto cada; a última de cada rádio dá 2.<br><b>Manual de sobrevivência:</b> ler dá 1 ponto.</div>`;
   if(side._h!==h){ const bump=side._pts!=null&&side._pts!==SVSK.pts; side._h=h; side.innerHTML=h; side._pts=SVSK.pts; if(bump){ const b=side.querySelector('.sk-pts'); if(b) b.classList.add('sk-bump'); } }
   for(const g of el.querySelectorAll('.sk-n')){ const s=SKBY[g.dataset.id], r=SVSK.sk[s.id]|0; g.classList.toggle('sk-ok',r>0); g.classList.toggle('sk-max',r>=s.max); g.classList.toggle('sk-can',r<s.max&&svSkAvail(s));
     for(const pp of g.querySelectorAll('.sk-pip')) pp.classList.toggle('on',+pp.dataset.i<r); }
@@ -324,7 +332,7 @@ function svSkDraw(){ const el=SVSK.el; if(!el) return; const side=el.querySelect
     if(on&&!l.classList.contains('sk-on')&&l._was!=null){ l.classList.add('sk-fl'); setTimeout(()=>l.classList.remove('sk-fl'),700); } l._was=1; l.classList.toggle('sk-on',on); l.classList.toggle('sk-av',av); }
   for(const t of el.querySelectorAll('.sk-gate')){ const b=t.dataset.g[0], row=+t.dataset.g[1]; t.classList.toggle('ok',svSkSpent(b)>=SKGATE[row]); }
   const hb=el.querySelector('.sk-hubt'); if(hb) hb.textContent=SVSK.lv+1; svSkTip(); }
-function svSkTip(){ const el=SVSK.el; if(!el) return; const tp=el.querySelector('.sk-tip'); if(!tp) return; const s=SVSK.hov&&SKBY[SVSK.hov]; if(!s){ tp.classList.remove('on'); return; }
+function svSkTip(){ const el=SVSK.el; if(!el) return; try{ svSkDet(); }catch(e){ console.warn('[Bunker] habilidades: painel',e); } const tp=el.querySelector('.sk-tip'); if(!tp) return; if(el.querySelector('.sk-det')&&el.querySelector('.sk-det').offsetWidth){ tp.classList.remove('on'); return; } const s=SVSK.hov&&SKBY[SVSK.hov]; if(!s){ tp.classList.remove('on'); return; }
   const r=SVSK.sk[s.id]|0, why=svSkWhy(s), B=SKBR[s.b]; tp.style.setProperty('--bc',B.c);
   let rows=''; if(r>0) rows+=`<div class="sk-tr"><span>Agora (${r}/${s.max})</span><b>${s.fx(r)}</b></div>`; if(r<s.max) rows+=`<div class="sk-tr nx"><span>${r?'Próximo':'Nível 1'} (${r+1}/${s.max})</span><b>${s.fx(r+1)}</b></div>`;
   const act=why==='max'?'<div class="sk-ta">✓ COMPLETA</div>':!why?'<div class="sk-ta">CLIQUE PARA APRENDER · 1 PONTO</div>':`<div class="sk-ta no">${why}</div>`;
@@ -347,6 +355,70 @@ function svSkFx(s){ const el=SVSK.el; if(!el) return; const g=el.querySelector(`
   if(fx){ const ns='http://www.w3.org/2000/svg'; const add=(tag,a)=>{ const e=document.createElementNS(ns,tag); for(const k in a) e.setAttribute(k,a[k]); fx.appendChild(e); setTimeout(()=>e.remove(),800); return e; };
     for(const d of [0,120]) setTimeout(()=>add('circle',{class:'sk-burst',cx:x,cy:y,r:36,style:`--bc:${c}`}),d);
     for(let i=0;i<14;i++){ const a=Math.random()*Math.PI*2, v=50+Math.random()*60; add('circle',{class:'sk-spark',cx:x,cy:y,r:2+Math.random()*2.5,style:`--bc:${c};--dx:${(Math.cos(a)*v).toFixed(1)}px;--dy:${(Math.sin(a)*v).toFixed(1)}px`}); } } }
+/* ---------------- tela cheia: painel de detalhes, segurar para aprender, caminho destacado, galhos em foco ---------------- */
+const SK_HOLD=520;
+v9Css(`#svsk .sk-hint b{color:#e0c27a;font-weight:normal}#svsk .sk-hint{left:306px;bottom:12px}#svsk .sk-zm{right:366px;bottom:12px}
+@media (max-width:1100px){#svsk .sk-det{display:none}#svsk .sk-zm{right:12px}}@media (max-width:760px){#svsk .sk-side{display:none}#svsk .sk-hint{left:12px}}
+#svsk svg.sk-svg.sk-anim{transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+#svsk .sk-fw{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:2 30;opacity:0;pointer-events:none;animation:skFlow 1.6s linear infinite}#svsk .sk-fw.on{opacity:.55}
+@keyframes skFlow{to{stroke-dashoffset:-64}}
+#svsk svg.sk-hl.sk-hov .sk-n:not(.sk-hp){opacity:.62}#svsk svg.sk-hl.sk-hov .sk-ln:not(.sk-lp){opacity:.5}#svsk .sk-br .sk-fb{display:block}#svsk .sk-br .sk-fb>div{display:flex;justify-content:space-between;margin-bottom:3px}#svsk .sk-ln.sk-lp{stroke:color-mix(in srgb,var(--bc) 70%,#fff);stroke-width:6;opacity:1;filter:drop-shadow(0 0 6px var(--bc))}
+#svsk .sk-n.sk-sel .sk-o{stroke:#fff;stroke-width:4}#svsk .sk-ring2{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;pointer-events:none;filter:drop-shadow(0 0 6px #fff)}
+#svsk .sk-fb{cursor:pointer;padding:5px 7px;margin:0 -7px;border:1px solid transparent;transition:background .15s,border-color .15s}#svsk .sk-fb:hover{background:rgba(255,255,255,.04)}#svsk .sk-fb.on{border-color:var(--bc);background:color-mix(in srgb,var(--bc) 10%,transparent)}
+#svsk .sk-fb u{text-decoration:none;display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;margin-right:6px;border:1px solid currentColor;font-size:10px}
+#svsk .sk-efs{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow-y:auto}#svsk .sk-ef{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:3px 0 3px 7px;border-left:2px solid var(--bc,#3a3226);color:#a89a80}#svsk .sk-ef b{font-weight:normal;color:#e8dcc0;text-align:right}
+#svsk .sk-det{position:absolute;right:0;top:0;bottom:0;z-index:3;width:350px;box-sizing:border-box;padding:70px 22px 18px;border-left:1px solid rgba(90,78,56,.6);background:linear-gradient(270deg,rgba(14,13,11,.95),rgba(14,13,11,.84));backdrop-filter:blur(4px);overflow-y:auto;--bc:#e0b450}
+#svsk .sd-e{margin-top:40%;text-align:center;font-size:12px;color:#7a6e5a;line-height:1.6}#svsk .sd-e svg{width:46px;height:46px;stroke:#4a4234;fill:none;stroke-width:1.4;display:block;margin:0 auto 10px}
+#svsk .sd-k{font-size:10px;letter-spacing:.2em;color:var(--bc)}#svsk .sd-hd{display:flex;gap:14px;align-items:center;margin:8px 0 10px;animation:svxPan .25s ease-out}
+#svsk .sd-ic{width:74px;height:74px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid var(--bc);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bc) 22%,#14120f),#0e0d0b 70%);box-shadow:0 0 22px color-mix(in srgb,var(--bc) 35%,transparent)}
+#svsk .sd-ic.cap{border-radius:14px;transform:rotate(45deg)}#svsk .sd-ic.cap svg{transform:rotate(-45deg)}#svsk .sd-ic svg{width:40px;height:40px;fill:none;stroke:#fff6dc;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#svsk .sd-ic.no{border-color:#4a4234;box-shadow:none;background:#11100e}#svsk .sd-ic.no svg{stroke:#6a604c}
+#svsk .sd-hd h3{margin:0;font:700 24px/1.05 "Stardos Stencil",Impact,sans-serif;letter-spacing:.03em;color:#f2e6c8}#svsk .sd-pp{display:flex;gap:4px;margin-top:7px}#svsk .sd-pp i{width:18px;height:6px;background:#2a261e}#svsk .sd-pp i.on{background:var(--bc);box-shadow:0 0 6px var(--bc)}
+#svsk .sd-d{font-size:13px;line-height:1.5;color:#c8bba6;margin:0 0 12px}
+#svsk .sd-h{font-size:10px;letter-spacing:.2em;color:#8a7e6a;margin:12px 0 5px}
+#svsk .sd-lv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 8px;border-left:2px solid #2e281e;color:#7a6e5a;margin-bottom:2px}#svsk .sd-lv b{font-weight:normal;text-align:right}
+#svsk .sd-lv.on{border-color:var(--bc);color:#c8bba6;background:color-mix(in srgb,var(--bc) 8%,transparent)}#svsk .sd-lv.on b{color:#f2e6c8}#svsk .sd-lv.nx{border-color:color-mix(in srgb,var(--bc) 50%,#2e281e);color:#a89a80}#svsk .sd-lv.nx b{color:var(--bc)}
+#svsk .sd-rq{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:3px 0;color:#c86a4a}#svsk .sd-rq.ok{color:#8ab070}#svsk .sd-rq i{font-style:normal;width:14px;flex:none}
+#svsk .sd-go{position:relative;display:block;width:100%;margin-top:16px;padding:13px 10px;box-sizing:border-box;border:1px solid var(--bc);background:rgba(0,0,0,.35);color:#f2e6c8;font:700 14px "Stardos Stencil",Impact,sans-serif;letter-spacing:.14em;text-align:center;cursor:pointer;overflow:hidden;user-select:none}
+#svsk .sd-go em{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--bc) 55%,transparent)}#svsk .sd-go span{position:relative}#svsk .sd-go:hover{background:color-mix(in srgb,var(--bc) 12%,rgba(0,0,0,.35))}
+#svsk .sd-go.no{border-color:#4a3a30;color:#8a6a5a;cursor:not-allowed}#svsk .sd-go.max{border-color:var(--bc);color:var(--bc);cursor:default}
+#svsk .sd-un{display:block;width:100%;margin-top:6px;padding:7px;box-sizing:border-box;border:1px solid #3a3226;background:none;color:#a89a80;font:12px "Special Elite",monospace;cursor:pointer}#svsk .sd-un:hover{color:#f2e6c8;border-color:#5a4e38}
+#svsk .sd-kb{margin-top:10px;font-size:10.5px;color:#6a604c;letter-spacing:.06em;text-align:center}`);
+function svSkHoldStart(id,btn){ const s=SKBY[id]; if(!s) return; SVSK.sel=id; SVSK.hold={id,t0:performance.now(),n:0,btn:!!btn}; svSkDraw(); }
+function svSkAnc(id){ const out=new Set([id]); const go=q=>{ if(q.slot===0) return; for(const p of svSkPar(q)){ if(p&&!out.has(p.id)){ out.add(p.id); go(p); } } }; const s=SKBY[id]; if(s) go(s); return out; }
+function svSkLoop(){ SVSK.raf=0; if(!SVSK.open||!SVSK.el) return; SVSK.raf=requestAnimationFrame(svSkLoop); const H=SVSK.hold, el=SVSK.el, fx=el.querySelector('.sk-fx');
+  let ring=el.querySelector('.sk-ring2'); const btn=el.querySelector('.sd-go em');
+  if(H){ const s=SKBY[H.id], k=Math.min(1,(performance.now()-H.t0)/SK_HOLD), why=svSkWhy(s);
+    if(why){ if(k>=1&&!H.n){ H.n=-1; svSkLearn(H.id); } if(ring) ring.remove(); if(btn) btn.style.width='0'; return; }
+    const [x,y]=svSkPos(s), R=(s.slot===11?40:33)+9, C=2*Math.PI*R;
+    if(!ring&&fx){ ring=document.createElementNS('http://www.w3.org/2000/svg','circle'); ring.setAttribute('class','sk-ring2'); fx.appendChild(ring); }
+    if(ring){ ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',R); ring.style.stroke=SKBR[s.b].c; ring.setAttribute('stroke-dasharray',`${(C*k).toFixed(1)} ${C.toFixed(1)}`); ring.setAttribute('transform',`rotate(-90 ${x} ${y})`); }
+    if(btn) btn.style.width=(k*100).toFixed(1)+'%';
+    if(k>=1){ svSkLearn(H.id); SVSK.hold=null; } }   /* um nível por vez: solta e segura de novo */
+  else { if(ring) ring.remove(); if(btn) btn.style.width='0'; } }
+function svSkDet(){ const el=SVSK.el, det=el&&el.querySelector('.sk-det'); if(!det) return; const id=SVSK.hov||SVSK.sel, s=id&&SKBY[id], svg=el.querySelector('.sk-svg');
+  if(svg){ svg.classList.toggle('sk-hl',!!s); svg.classList.toggle('sk-hov',!!SVSK.hov); const A=s?svSkAnc(s.id):null;
+    for(const g of el.querySelectorAll('.sk-n')){ g.classList.toggle('sk-hp',!!A&&A.has(g.dataset.id)); g.classList.toggle('sk-sel',g.dataset.id===SVSK.sel); }
+    for(const l of el.querySelectorAll('.sk-ln')){ const [a,b]=l.dataset.l.split(':'); l.classList.toggle('sk-lp',!!A&&A.has(b)&&(a==='hub'||A.has(a))); }
+    for(const f of el.querySelectorAll('.sk-fw')){ const [a,b]=f.dataset.l.split(':'); f.classList.toggle('on',a==='hub'?(SVSK.sk[b]|0)>0:(SVSK.sk[a]|0)>0&&(SVSK.sk[b]|0)>0); } }
+  if(!s){ const h='<div class="sd-e"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5 M12 16h.01"/></svg>Passe o mouse ou clique numa habilidade para ver os detalhes.<br><br>Segure o clique (ou o botão aqui) para aprender.</div>'; if(det._h!==h){ det._h=h; det.innerHTML=h; } return; }
+  const r=SVSK.sk[s.id]|0, why=svSkWhy(s), B=SKBR[s.b], row=SKSLOT[s.slot][1], gate=SKGATE[row]||0, sp=svSkSpent(s.b), par=s.slot===0?[]:svSkPar(s).filter(Boolean), pOk=!par.length||par.some(p=>(SVSK.sk[p.id]|0)>0);
+  let lv=''; for(let i=1;i<=s.max;i++) lv+=`<div class="sd-lv${i<=r?' on':i===r+1?' nx':''}"><span>Nível ${i}</span><b>${s.fx(i)}</b></div>`;
+  let rq=''; if(par.length) rq+=`<div class="sd-rq${pOk?' ok':''}"><i>${pOk?'✓':'✗'}</i><span>${par.length>1?'Uma destas: ':'Antes: '}${par.map(p=>p.n).join(' ou ')}</span></div>`; else rq+=`<div class="sd-rq ok"><i>✓</i><span>Raiz do galho</span></div>`;
+  if(gate) rq+=`<div class="sd-rq${sp>=gate?' ok':''}"><i>${sp>=gate?'✓':'✗'}</i><span>${gate} pontos gastos em ${B.n.toLowerCase()} (tem ${sp})</span></div>`;
+  if(r<s.max) rq+=`<div class="sd-rq${SVSK.pts>0?' ok':''}"><i>${SVSK.pts>0?'✓':'✗'}</i><span>1 ponto de habilidade (tem ${SVSK.pts})</span></div>`;
+  const go=why==='max'?`<div class="sd-go max"><span>✓ COMPLETA</span></div>`:!why?`<div class="sd-go" data-hold="${s.id}"><em></em><span>SEGURE PARA APRENDER</span></div>`:`<div class="sd-go no"><span>${why.toUpperCase()}</span></div>`;
+  const un=(SVSK.sess[s.id]|0)>0?`<button type="button" class="sd-un" data-undo="${s.id}">Desfazer (botão direito)</button>`:'';
+  const h=`<div class="sd-k">${B.n}${s.slot===11?' · HABILIDADE FINAL':''} · FILEIRA ${row+1}</div><div class="sd-hd"><div class="sd-ic${s.slot===11?' cap':''}${r?'':' no'}"><svg viewBox="0 0 24 24"><path d="${SKI[s.ic]}"/></svg></div><div><h3>${s.n}</h3><div class="sd-pp">${Array.from({length:s.max},(_,i)=>`<i class="${i<r?'on':''}"></i>`).join('')}</div></div></div>
+    <p class="sd-d">${s.d}</p><div class="sd-h">NÍVEIS</div>${lv}<div class="sd-h">REQUISITOS</div>${rq}${go}${un}<div class="sd-kb">Espaço ou E segurado também aprende a selecionada</div>`;
+  det.style.setProperty('--bc',B.c); if(det._h!==h){ det._h=h; det.innerHTML=h; } }
+/* teclado: 1 2 3 galhos, 0 tudo, Espaço/E segurado aprende a selecionada, setas/WASD movem */
+addEventListener('keydown',e=>{ if(!SVSK.open||CUR!=='surv') return; const c=e.code;
+  if(/^Digit[0-3]$/.test(c)||/^Numpad[0-3]$/.test(c)){ e.preventDefault(); e.stopImmediatePropagation(); if(e.repeat) return; const n=+c.slice(-1); svSkFocus(n?'cms'[n-1]:null); return; }
+  if((c==='Space'||c==='KeyE')&&SVSK.sel){ e.preventDefault(); e.stopImmediatePropagation(); if(!e.repeat&&!SVSK.hold) svSkHoldStart(SVSK.sel,true); return; }
+  const mv={ArrowLeft:[1,0],KeyA:[1,0],ArrowRight:[-1,0],KeyD:[-1,0],ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1]}[c];
+  if(mv&&SVSK.view){ e.preventDefault(); e.stopImmediatePropagation(); SVSK.view.x+=mv[0]*60; SVSK.view.y+=mv[1]*60; svSkClamp(); svSkXf(); } },true);
+addEventListener('keyup',e=>{ if(SVSK.open&&(e.code==='Space'||e.code==='KeyE')&&SVSK.hold&&SVSK.hold.btn) SVSK.hold=null; },true);
 /* abas: HABILIDADES vira a 4ª */
 svTabsSync=function(){ const sk=SVSK.open, on=CUR==='surv'&&G.state==='playing'&&((typeof SVI!=='undefined'&&SVI.open)||SVCR.open||SVMS.open||sk); let el=document.getElementById('sv-tabs');
   document.body.classList.toggle('sv-tabon',!!on); if(!on){ if(el) el.remove(); return; } const cur=sk?'h':SVMS.open?'m':SVCR.open?'c':'i', ready=svMsReady().length>0;
@@ -356,7 +428,7 @@ svTabsSync=function(){ const sk=SVSK.open, on=CUR==='surv'&&G.state==='playing'&
   if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; } };
 v9Css(`#sv-tabs .sv-tb .sv-dot.sk-dotn{width:auto;height:auto;min-width:15px;padding:0 3px;border-radius:8px;font-size:10px;line-height:15px;text-align:center;color:#1a140c;vertical-align:1px}`);
 { const g0=svTabGo; svTabGo=function(t){ if(t==='h'){ if(!SVSK.open) svSkOpen(); return; } if(SVSK.open) svSkClose(true); return g0.apply(this,arguments); }; }
-for(const nm of ['svInvOpen','svCraftOpen','svMsOpen']){ const f0=window[nm]; if(typeof f0!=='function') continue; window[nm]=function(){ if(SVSK.open&&CUR==='surv') svSkClose(true); return f0.apply(this,arguments); }; }
+{ const w=f0=>function(){ if(SVSK.open&&CUR==='surv') svSkClose(true); return f0.apply(this,arguments); }; svInvOpen=w(svInvOpen); svCraftOpen=w(svCraftOpen); svMsOpen=w(svMsOpen); }   /* embrulha pelo nome: as funções não ficam em window */
 addEventListener('keydown',e=>{ if(CUR!=='surv') return; const typing=(typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open); if(typing) return;
   if(SVSK.open){ if(e.code==='Escape'||e.code==='KeyU'){ e.preventDefault(); e.stopImmediatePropagation(); if(!e.repeat&&performance.now()-SVSK.t0>200) svSkClose(); return; }
     if(e.code==='Tab'||e.code==='KeyI'){ e.preventDefault(); e.stopImmediatePropagation(); if(!e.repeat){ svSkClose(true); svInvOpen(null); } return; }

@@ -22,7 +22,7 @@ v9On('always',dt=>{ if(!NET.mode){ if(SVCO.net){ SVCO.want=false; SVCO.lob=false
   const rl=document.getElementById('roomLobby'); if((G.state==='lobby'||(rl&&!rl.hidden))&&(SVCO.want||SVCO.lob)){ const el=document.getElementById('lobbySettings'); const t='Sobrevivência cooperativa · mesma cidade e mesma campanha para todos · morreu, a campanha acaba';
     if(el&&el.textContent!==t) el.textContent=t; } });
 /* o anfitrião que escolheu a Sobrevivência entra nela quando a partida começa (a escolha de personagem do lobby segue igual) */
-{ const sg=startGame; startGame=function(){ if(NET.mode==='host'&&SVCO.want&&CUR!=='surv'){ SV.nextRun=null; setMap('surv'); } return sg.apply(this,arguments); }; }
+{ const sg=startGame; startGame=function(){ if(NET.mode==='host'&&SVCO.want&&CUR!=='surv'){ SV.nextRun=(typeof SVSV!=='undefined'&&SVSV.pend&&SVSV.pend.run!=null)?SVSV.pend.run:null; setMap('surv'); } return sg.apply(this,arguments); }; }
 
 /* ---------------- estado do anfitrião ---------------- */
 V9HS.get.sv=()=>{ if(NET.mode!=='host') return 0; if(CUR==='surv'&&SV.run!=null&&G.state!=='lobby') return [SV.run>>>0,Math.round(SVDN.h*1000),SVDN.day|0]; return SVCO.want?1:0; };
@@ -45,8 +45,8 @@ V9HS.set.sv=o=>{ if(NET.mode!=='client') return; if(o===1){ SVCO.lob=true; retur
       banner('SOBREVIVÊNCIA COOPERATIVA',NET.mode==='host'?'Você é o anfitrião: os zumbis e a hora seguem a sua partida':'Mesma cidade e mesma campanha do anfitrião','gold'); }
     SVCO.log.clear(); SVCO.outq=[]; SVCO.on=true; if(NET.mode==='client') try{ netAct(['svsync']); }catch(e){} return r; }; }
 /* o cooperativo não salva e não apaga a campanha solo */
-{ const s0=svSave; svSave=function(){ if(NET.mode) return false; return s0.apply(this,arguments); }; }
-{ const d0=svSaveDel; svSaveDel=function(){ if(NET.mode) return; return d0.apply(this,arguments); }; }
+{ const s0=svSave; svSave=function(){ if(NET.mode&&!(NET.mode==='host'&&typeof SVMW!=='undefined'&&SVMW.online)) return false; return s0.apply(this,arguments); }; }   /* AJ: o anfitrião salva o mundo online dele */
+{ const d0=svSaveDel; svSaveDel=function(){ if(NET.mode&&!(NET.mode==='host'&&typeof SVMW!=='undefined'&&SVMW.online)) return; return d0.apply(this,arguments); }; }
 /* ainda não: dirigir e dormir */
 { const ce=svCarEnter; svCarEnter=function(){ if(svCo()){ try{ Snd.ui('deny'); }catch(e){} toast('No cooperativo ainda não dá para dirigir.',{bad:true}); return; } return ce.apply(this,arguments); }; }
 if(typeof svSleep==='function'){ const sl=svSleep; svSleep=function(){ if(svCo()){ try{ Snd.ui('deny'); }catch(e){} toast('No cooperativo ainda não dá para dormir.',{bad:true}); return; } return sl.apply(this,arguments); }; }

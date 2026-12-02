@@ -101,7 +101,11 @@ function svFists(on){ if(CUR!=='surv') return; on=!!on&&Wp.inv.length>0; if(on==
       if(E.has('slot0')&&Wp.inv[0]) switchTo(0); else if(E.has('slot1')&&Wp.inv[1]) switchTo(1); else if(E.has('swap')) svFists(false);
       if(SVH.fists){ Wp.scoped=false; try{ worldFlash.intensity=Math.max(0,worldFlash.intensity-dt*40); }catch(e){} return; } }
     return w0.apply(this,arguments); }; }
-{ const v0=updateViewmodel; updateViewmodel=function(dt){ if(CUR==='surv'&&SVH.fists){ try{ dropsFrame(dt); }catch(e){} try{ if(RIG.root) RIG.root.visible=false; }catch(e){} return; } return v0.apply(this,arguments); }; }
+{ const v0=updateViewmodel; updateViewmodel=function(dt){ if(CUR==='surv'&&SVH.fists){ try{ dropsFrame(dt); }catch(e){} try{ if(RIG.root) RIG.root.visible=false; }catch(e){}
+      /* a arma de fogo parava de ser atualizada e ficava congelada na tela: some enquanto os punhos estão fora */
+      try{ if(gunModel&&gunModel.visible){ gunModel.visible=false; gunModel.userData.svFh=1; } }catch(e){} return; }
+    try{ if(gunModel&&gunModel.userData.svFh){ gunModel.visible=true; delete gunModel.userData.svFh; } }catch(e){}
+    return v0.apply(this,arguments); }; }
 { const f0=fire; fire=function(){ if(CUR==='surv'&&SVH.fists) return; return f0.apply(this,arguments); }; }
 /* pegou arma nova: vai para ela; ficou sem arma de fogo: tira o modo */
 v9On('frame',()=>{ if(CUR!=='surv'){ SVH.fists=false; return; } const n=Wp.inv.length; if(SVH.fists&&(n>SVH.nInv||!n)){ if(!n) SVH.fists=false; else svFists(false); } SVH.nInv=n; });

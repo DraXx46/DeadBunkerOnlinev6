@@ -1,6 +1,6 @@
 /* ================= v9 · SOBREVIVÊNCIA · TERCEIRA PESSOA =================
    · O (ou F5) alterna entre primeira e terceira pessoa na Sobrevivência; a escolha fica salva
-   · câmera sobre o ombro direito, perto (da cintura para cima); mirando (botão direito) ela chega mais perto. Encosta nas paredes em vez de
+   · câmera sobre o ombro direito, perto (1,55 m, da cintura para cima); mirando (0,78 m) (botão direito) ela chega mais perto. Encosta nas paredes em vez de
      atravessá-las (rayWall). O olhar e a mira continuam os mesmos: o centro da tela é para onde o tiro vai
    · o corpo é o mesmo avatar dos parceiros no online (makeAvatar + animAvatar): anda, corre, agacha, pula, mira, atira e soca
    · a arma e as mãos da primeira pessoa somem enquanto a terceira pessoa está ligada */
@@ -28,15 +28,17 @@ v9On('fire',()=>{ if(tpsLive()&&TPS.rp) TPS.rp.recoilT=0.17; });
 v9On('always',dt=>{ try{ tpsBody(Math.min(0.05,dt||0.016)); }catch(e){ console.warn('[Bunker] terceira pessoa',e); } });
 // câmera: depois que o jogo põe a câmera no olho (v9Cam roda logo antes de desenhar)
 const _tpsO=new THREE.Vector3(), _tpsD=new THREE.Vector3(), _tpsR=new THREE.Vector3();
-{ const c0=v9Cam; v9Cam=function(dt){ const r=c0.apply(this,arguments); if(!tpsLive()||(typeof V9CAM!=='undefined'&&V9CAM.fn)){ TPS.dist=0; return r; }
+{ const c0=v9Cam; v9Cam=function(dt){ const r=c0.apply(this,arguments); (TPS.eye||(TPS.eye=new THREE.Vector3())).copy(camera.position); if(!tpsLive()||(typeof V9CAM!=='undefined'&&V9CAM.fn)){ TPS.dist=0; return r; }
     /* sobre o ombro (TPS.sh: 1 direito, -1 esquerdo, suave na troca; o AP muda com X); distância mostra o corpo inteiro andando */
     const shs=TPS.sh==null?1:TPS.sh, sg=shs<0?-1:1, ad=P.ads||0;
-    const want=lerp(2.35,1.2,ad), side=lerp(0.62,0.5,ad)*Math.abs(shs), up=lerp(0.2,0.1,ad);
+    /* perto do personagem (da cintura para cima, como no Arc Raiders); correndo afasta um pouco; mirando fica colado no ombro */
+    const rn=(typeof SVTP!=='undefined'?SVTP.run||0:0)*(1-ad); TPS.rnK=lerp(TPS.rnK||0,rn,Math.min(1,dt*3));
+    const want=lerp(1.55+TPS.rnK*0.3,0.78,ad), side=lerp(0.52,0.5,ad)*Math.abs(shs), up=lerp(0.12,0.05,ad);
     const cp=Math.cos(P.pitch), fx=-Math.sin(P.yaw)*cp, fy=Math.sin(P.pitch), fz=-Math.cos(P.yaw)*cp; const rx=Math.cos(P.yaw)*sg, rz=-Math.sin(P.yaw)*sg;
     _tpsO.copy(camera.position); _tpsO.y+=up;
     // ombro (para o lado) e depois para trás, parando antes de parede
     _tpsR.set(rx,0,rz); let s=side; try{ const t=rayWall(_tpsO,_tpsR,side+0.3); if(t<side+0.25) s=Math.max(0,t-0.25); }catch(e){} _tpsO.addScaledVector(_tpsR,s);
-    _tpsD.set(-fx,-fy,-fz).normalize(); let d=want; try{ const t=rayWall(_tpsO,_tpsD,want+0.4); if(t<want+0.3) d=Math.max(0.35,t-0.3); }catch(e){}
+    _tpsD.set(-fx,-fy,-fz).normalize(); let d=want; try{ const t=rayWall(_tpsO,_tpsD,want+0.4); if(t<want+0.3) d=Math.max(0.3,t-0.3); }catch(e){}
     TPS.dist=TPS.dist?lerp(TPS.dist,d,d<TPS.dist?1:Math.min(1,dt*6)):d;
     camera.position.copy(_tpsO).addScaledVector(_tpsD,TPS.dist); if(camera.position.y<0.25) camera.position.y=0.25;
     try{ skyG.position.copy(camera.position); }catch(e){}

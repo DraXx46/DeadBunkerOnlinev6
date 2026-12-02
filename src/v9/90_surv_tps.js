@@ -4,7 +4,7 @@
      atravessá-las (rayWall). O olhar e a mira continuam os mesmos: o centro da tela é para onde o tiro vai
    · o corpo é o mesmo avatar dos parceiros no online (makeAvatar + animAvatar): anda, corre, agacha, pula, mira, atira e soca
    · a arma e as mãos da primeira pessoa somem enquanto a terceira pessoa está ligada */
-const TPS={on:false,rp:null,dist:0,w:undefined,vm:null};
+const TPS={on:false,rp:null,dist:0,w:undefined,vm:null,sh:1};
 try{ TPS.on=localStorage.getItem('bdm_sv_tps')==='1'; }catch(e){}
 function tpsLive(){ return TPS.on&&CUR==='surv'&&(G.state==='playing'||G.state==='paused')&&!P.down; }
 function tpsAvatar(){ if(TPS.rp) return TPS.rp; const rp=makeAvatar('_tps'); rp.label.visible=false; rp.has=true; rp.x=P.pos.x; rp.z=P.pos.z; rp.yaw=P.yaw;
@@ -29,8 +29,10 @@ v9On('always',dt=>{ try{ tpsBody(Math.min(0.05,dt||0.016)); }catch(e){ console.w
 // câmera: depois que o jogo põe a câmera no olho (v9Cam roda logo antes de desenhar)
 const _tpsO=new THREE.Vector3(), _tpsD=new THREE.Vector3(), _tpsR=new THREE.Vector3();
 { const c0=v9Cam; v9Cam=function(dt){ const r=c0.apply(this,arguments); if(!tpsLive()||(typeof V9CAM!=='undefined'&&V9CAM.fn)){ TPS.dist=0; return r; }
-    const want=lerp(1.75,1.05,P.ads||0), side=lerp(0.58,0.5,P.ads||0), up=0.12;   // sobre o ombro, perto: enquadra da cintura para cima
-    const cp=Math.cos(P.pitch), fx=-Math.sin(P.yaw)*cp, fy=Math.sin(P.pitch), fz=-Math.cos(P.yaw)*cp; const rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
+    /* sobre o ombro (TPS.sh: 1 direito, -1 esquerdo, suave na troca; o AP muda com X); distância mostra o corpo inteiro andando */
+    const shs=TPS.sh==null?1:TPS.sh, sg=shs<0?-1:1, ad=P.ads||0;
+    const want=lerp(2.35,1.2,ad), side=lerp(0.62,0.5,ad)*Math.abs(shs), up=lerp(0.2,0.1,ad);
+    const cp=Math.cos(P.pitch), fx=-Math.sin(P.yaw)*cp, fy=Math.sin(P.pitch), fz=-Math.cos(P.yaw)*cp; const rx=Math.cos(P.yaw)*sg, rz=-Math.sin(P.yaw)*sg;
     _tpsO.copy(camera.position); _tpsO.y+=up;
     // ombro (para o lado) e depois para trás, parando antes de parede
     _tpsR.set(rx,0,rz); let s=side; try{ const t=rayWall(_tpsO,_tpsR,side+0.3); if(t<side+0.25) s=Math.max(0,t-0.25); }catch(e){} _tpsO.addScaledVector(_tpsR,s);

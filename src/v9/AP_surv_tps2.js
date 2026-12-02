@@ -1,140 +1,152 @@
 /* ============================================================
-   AP · terceira pessoa nova (estilo Arc Raiders), só o próprio jogador na Sobrevivência
-   - livre (sem mirar nem atirar): o corpo vira para onde anda, a câmera gira solta em volta; a cabeça
-     olha para onde a câmera olha. Mirou, atirou ou golpeou: vira rápido para a mira e fica assim ~1,6 s
-   - em combate andando de lado ou na diagonal: o quadril gira para o lado do passo e o peito volta para a
-     mira (torção); para trás: anda de costas (passos invertidos), sem girar 180°
-   - passo pela distância andada (não pelo tempo): o pé não escorrega; andar e correr misturados pela velocidade
-   - corrida: inclina para a frente, joelho sobe, calcanhar dobra atrás, braços batem (sem arma) ou arma
-     atravessada no peito balançando com o passo; ombros contra o quadril; quadril sobe e desce
-   - arrancada e freada inclinam o corpo; curva inclina para dentro; pouso do pulo afunda; virar parado mexe os pés
-   - tudo passa por molas: troca de estado sem tranco
-   - as camadas do AC (usar item) e do AD (chute) continuam por cima
-   Console: sv_tps2 [0|1]
+   AP · terceira pessoa v3 (referência: Arc Raiders), só o próprio jogador na Sobrevivência
+   PERNAS
+   - pés de verdade: cada pé segue uma trajetória (apoio no chão / passo no ar) e a perna chega nele por IK de dois ossos
+     (quadril, joelho); o quadril desce para o pé de apoio nunca flutuar nem afundar. A distância que o pé anda no
+     apoio é a mesma que o corpo anda: não escorrega
+   - tornozelo e dedos (ossos do Sargento 3D): pé chato no apoio, calcanhar sobe e dobra os dedos ao sair, ponta sobe no passo
+   - repouso humano: peso numa perna (troca de tempos em tempos), quadril caído para o lado, a outra perna solta,
+     coluna curva, respiração nos ombros, olha em volta; nunca "reto de pau"
+   - andar normal = trote (fase no ar curta, braços com cotovelo dobrado); Shift = corrida de verdade (passada longa,
+     joelho alto, calcanhar no glúteo, corpo inclinado, braços batendo)
+   - qualquer direção: passos de lado e de costas pela direção do movimento; o quadril vira para o passo e o peito volta
+   - virar parado dá passinhos; arrancada/freada/curva inclinam; pouso do pulo afunda conforme a queda
+   CORPO
+   - coluna em 3 ossos (Spine, Spine1, Spine2) e pescoço dividem a inclinação: curva, não dobra num ponto só
+   - clavícula: ombros sobem com a respiração e na corrida, ombro de apoio vai à frente mirando
+   ARMAS (cada classe tem posturas próprias; mão direita no cabo e esquerda no guarda-mão por IK)
+   - pistola, revólver, submetralhadora, fuzil/besta/raio, escopeta, pesada (metralhadora e Barrett), armas brancas
+     de uma mão (faca, facão, pé de cabra, cano), de duas mãos (taco, machado) e desarmado
+   - livre: arma baixa e atravessada (low ready); combate: arma no ombro apontando; mira: ombro, bochecha na coronha
+   - corrida tática: fuzil/sub/escopeta com o cano para cima no peito; pistola para cima perto do rosto e o outro braço
+     batendo; pesada atravessada embaixo, passada mais pesada; desarmado braços a 90°; arma de duas mãos atravessada
+   - X troca o ombro (câmera e pegada): a arma passa para o outro lado e as mãos trocam no cabo
+   - pulo por arma, deslizar, rastejar caído (cooperativo), pular cerca, golpes por estilo (taco, facão, machado, socos),
+     recarga por classe (pente, cartucho a cartucho, revólver, ferrolho, besta), ferrolho/bomba depois do tiro, recuo
+     por classe, troca de arma abaixando
+   Console: sv_tps2 [0|1] · sv_ombro
    ============================================================ */
-const SVTP={on:true,F:null,cmb:0,vx:0,vz:0,spd:0,ph:0,dir:1,tw:0,twS:0,lean:0,leanS:0,roll:0,land:0,airW:0,turnAcc:0,turnT:0,lastYaw:null,ox:null,oz:null,J:{},fake:null};
-try{ if(localStorage.getItem('bdm_sv_tps2')==='0') SVTP.on=false; }catch(e){}
+const SVTP={on:true,F:null,cmb:0,vx:0,vz:0,spd:0,ph:0,J:{},fake:null,sh:1,shT:1,hs:1,wl:1,wlT:6,lookT:3,lkY:0,lkP:0,lkYT:0,lkPT:0,
+  ox:null,oz:null,oy:0,vy:0,airT:0,land:0,landV:0,lead:1,turnAcc:0,turnT:0,lastF:null,rk:0,rkV:0,rkR:0,rkRV:0,act:0,actK:'',rl0:0,rlWas:false,
+  sw0:0,prop:null,propId:null,propHand:null,t:0,mv:0,run:0,trot:0,cr:0,stride:2};
+try{ if(localStorage.getItem('bdm_sv_tps2')==='0') SVTP.on=false; if(localStorage.getItem('bdm_sv_ombro')==='-1'){ SVTP.sh=SVTP.shT=SVTP.hs=-1; } }catch(e){}
 const svTpWrap=a=>{ a=a%(Math.PI*2); if(a>Math.PI) a-=Math.PI*2; if(a<-Math.PI) a+=Math.PI*2; return a; };
 const svTpSS=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
-/* mola por junta: valor suave sem tranco quando muda de estado */
+const svTpEase=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+/* mola por valor (sem tranco quando muda de estado) */
 function svTpJ(key,target,dt,rate){ const J=SVTP.J; const v=J[key]; const k=1-Math.exp(-dt*(rate||18)); const n=v==null?target:v+(target-v)*k; J[key]=n; return n; }
 function svTpJA(key,target,dt,rate){ const J=SVTP.J; const v=J[key]; const k=1-Math.exp(-dt*(rate||18)); const n=v==null?target:v+svTpWrap(target-v)*k; J[key]=svTpWrap(n); return J[key]; }
-/* estado de combate: mirando, atirando, golpeando, recarregando, usando item */
-function svTpCombat(dt){ const ads=(P.ads||0)>0.12||IN.ads, fire=IN.fire&&!(typeof busy==='function'&&busy());
-  if(ads||fire||(TPS.rp&&(TPS.rp.knifeT>0||TPS.rp.recoilT>0))||Wp.reloading) SVTP.cmb=1.6; else SVTP.cmb=Math.max(0,SVTP.cmb-dt);
-  return SVTP.cmb>0; }
-/* corpo: posição, para onde olha, velocidade medida */
-function svTpBody(dt){ const on=tpsLive(); if(!TPS.rp&&!on) return; const rp=tpsAvatar(); rp.g.visible=on; if(!on){ SVTP.ox=null; return; }
-  tpsGun(rp); if(rp.gunH){ const un=typeof svUnarmed==='function'&&svUnarmed(); if(!rp.w||un) rp.gunH.visible=false; else rp.gunH.visible=true; } const fk=SVTP.fake;
-  /* velocidade pelo deslocamento (o que o jogador realmente andou) */
-  let vx=0, vz=0; if(fk){ vx=fk.vx; vz=fk.vz; } else if(SVTP.ox!=null){ vx=(P.pos.x-SVTP.ox)/Math.max(dt,1e-3); vz=(P.pos.z-SVTP.oz)/Math.max(dt,1e-3); if(Math.hypot(vx,vz)>14){ vx=0; vz=0; } }
-  SVTP.ox=P.pos.x; SVTP.oz=P.pos.z; const ka=1-Math.exp(-dt*10); const pvx=SVTP.vx, pvz=SVTP.vz; SVTP.vx+=(vx-SVTP.vx)*ka; SVTP.vz+=(vz-SVTP.vz)*ka;
-  const spd=Math.hypot(SVTP.vx,SVTP.vz); SVTP.spd=spd; const acc=((SVTP.vx-pvx)*SVTP.vx+(SVTP.vz-pvz)*SVTP.vz)/Math.max(0.3,spd)/Math.max(dt,1e-3);
-  const cmb=fk?!!fk.cmb:svTpCombat(dt), camF=P.yaw;   /* yaw do jogo: frente = (-sin, -cos) */
-  const moveYaw=Math.atan2(-SVTP.vx,-SVTP.vz);
-  if(SVTP.F==null) SVTP.F=camF;
-  /* livre: vira para onde anda; combate: vira para a mira (rápido) */
-  let tgt=SVTP.F; if(cmb) tgt=camF; else if(spd>0.6) tgt=moveYaw;
-  const turnRate=cmb?16:(spd>3.6?7.5:9); const dF=svTpWrap(tgt-SVTP.F); SVTP.F=svTpWrap(SVTP.F+dF*(1-Math.exp(-dt*turnRate)));
-  /* virar parado: acumula e dá uns passinhos */
-  if(SVTP.lastYaw!=null&&spd<0.4){ SVTP.turnAcc+=Math.abs(svTpWrap(SVTP.F-SVTP.lastYaw)); if(SVTP.turnAcc>0.55&&SVTP.turnT<=0){ SVTP.turnT=0.42; SVTP.turnAcc=0; } } else SVTP.turnAcc=0; SVTP.lastYaw=SVTP.F;
-  /* direção do passo em relação ao corpo: 0 frente, ±π/2 lado, ±π trás */
-  const phi=spd>0.3?svTpWrap(moveYaw-SVTP.F):0;
-  let tw=0, dir=1; if(spd>0.3){ if(Math.abs(phi)<=1.95){ tw=clamp(phi,-1.0,1.0); } else { dir=-1; tw=clamp(svTpWrap(phi-Math.PI),-0.85,0.85); } }
-  SVTP.dir=dir; SVTP.tw=svTpJ('tw',tw,dt,9);
-  SVTP.side=spd>0.3?Math.sin(phi)*(Math.abs(phi)>1.0&&Math.abs(phi)<2.1?1:0.4):0;
-  /* inclinação: arrancada/freada e curva */
-  const run=svTpSS(3.4,5.0,spd)*(P.sprinting||spd>4.2?1:0.6);
-  SVTP.lean=svTpJ('lean',clamp(acc*0.018,-0.16,0.2)*(spd>0.5||acc<0?1:0),dt,6);
-  SVTP.roll=svTpJ('roll',clamp(-dF*turnRate*0.02*spd/5,-0.14,0.14),dt,6);
-  /* passo pela distância */
-  const cyc=lerp(2.05,2.9,run)*(1-(rp.crouchK||0)*0.35), adv=spd*dt/cyc*Math.PI*2;
-  if(spd>0.25) SVTP.ph+=adv*dir; else if(SVTP.turnT>0){ SVTP.ph+=dt*Math.PI*2/0.84; } else { const r=Math.round(SVTP.ph/Math.PI)*Math.PI; SVTP.ph+=(r-SVTP.ph)*(1-Math.exp(-dt*6)); }
-  SVTP.turnT=Math.max(0,SVTP.turnT-dt);
-  /* pulo e pouso */
-  const air=P.y>0.05?1:0; if(SVTP.airW>0.25&&!air) SVTP.land=Math.min(1,0.5+SVTP.airW*0.6); SVTP.airW=air?SVTP.airW+dt:0; SVTP.land=Math.max(0,SVTP.land-dt*3.2);
-  rp.x=P.pos.x; rp.z=P.pos.z; rp.yaw=SVTP.F; rp.pitch=P.pitch; rp.ty=P.y;
-  const crouch=P.crouch>0.5?1:0; rp.crouchK=lerp(rp.crouchK||0,crouch,1-Math.exp(-dt*10)); rp.adsK=lerp(rp.adsK||0,P.ads||0,1-Math.exp(-dt*12)); rp.airK=lerp(rp.airK||0,air,1-Math.exp(-dt*12));
-  rp.animT=(rp.animT||0)+dt; rp.walkT=SVTP.ph; rp.svCmb=cmb; rp.svRun=run;
-  const g=rp.g; g.position.set(rp.x,floorAt(rp.x,rp.z)+Math.max(0,P.y),rp.z); g.rotation.y=SVTP.F+Math.PI; g.rotation.x=0;
-  try{ animAvatar(rp,dt,clamp(spd/2.95,0,1),run>0.5,crouch); }catch(e){ console.warn('[Bunker] terceira pessoa: animação',e); } }
-/* a animação do próprio jogador (as dos parceiros continuam a do jogo) */
-function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts) return; const J=(k,t,r)=>svTpJ(k,t,dt,r);
-  const spd=SVTP.spd, walk=svTpSS(0.25,1.6,spd), run=svTpSS(3.4,5.0,spd)*(P.sprinting||spd>4.2?1:0.55), cr=rp.crouchK||0, ads=rp.adsK||0, air=rp.airK||0, pitch=clamp(rp.pitch||0,-1.2,1.2);
-  const gun=!!rp.w&&rp.w!=='knife'&&!(typeof svUnarmed==='function'&&svUnarmed()), cmb=!!rp.svCmb, ph=SVTP.ph, dir=SVTP.dir, side=SVTP.side||0, turn=SVTP.turnT>0?1:0;
-  const mv=Math.max(walk,turn*0.35)*(1-air), amp=mv*(1-cr*0.4)*(1-ads*0.35);
-  /* pernas: cada uma com sua fase (L = ph, R = ph+π) */
-  const leg=(p)=>{ const s=Math.sin(p), c=Math.cos(p)*dir;
-    const tW=-0.5*s, kW=0.12+0.62*Math.pow(Math.max(0,c),1.3)+0.1*Math.max(0,-s);
-    const tR=-0.9*s-0.12, kR=0.32+1.55*Math.max(0,c)*(0.55+0.45*Math.max(0,-s))+0.25*Math.max(0,s);
-    let t=lerp(tW,tR,run)*amp, k=lerp(0.06,lerp(kW,kR,run),amp>0?Math.min(1,amp*1.4):0)+0.04;
-    t=lerp(t,-1.05+s*amp*0.3,cr); k=lerp(k,1.9-Math.max(0,c)*0.3*amp,cr);
-    return [t,k,s,c]; };
-  let [tL,kL,sL]=leg(ph), [tR,kR]=leg(ph+Math.PI);
-  /* no ar: uma perna à frente, a outra dobrada; pouso: joelhos afundam */
-  tL=lerp(tL,-0.7,air); tR=lerp(tR,-0.2,air); kL=lerp(kL,1.1,air); kR=lerp(kR,0.75,air);
-  const land=Math.sin(Math.min(1,SVTP.land)*Math.PI)*SVTP.land; tL-=land*0.45; tR-=land*0.45; kL+=land*0.9; kR+=land*0.9;
-  /* passo de lado: abre um pouco a perna */
-  const abd=side*0.16*amp*(1-run);
-  if(rp.legL){ rp.legL.rotation.x=J('tL',tL,30); rp.legL.rotation.z=J('aL',abd*Math.max(0,sL)+0.03,14); }
-  if(rp.legR){ rp.legR.rotation.x=J('tR',tR,30); rp.legR.rotation.z=J('aR',-abd*Math.max(0,-sL)-0.03,14); }
-  if(rp.kneeL) rp.kneeL.rotation.x=J('kL',kL,30); if(rp.kneeR) rp.kneeR.rotation.x=J('kR',kR,30);
-  /* quadril: torção para o passo, sobe e desce, balança de lado, rola com o passo */
-  const s2=Math.cos(ph*2), bobW=0.022*s2-0.008, bobR=-0.055*s2+0.012, bob=lerp(bobW,bobR,run)*amp;
-  const idleB=Math.sin(rp.animT*1.7)*0.006*(1-mv);
-  const body=parts.body, tw=SVTP.tw;
-  body.rotation.y=tw; body.rotation.z=J('pr',Math.sin(ph)*0.05*amp*(1-run*0.4)+SVTP.roll,16); body.rotation.x=0;
-  body.position.x=J('px',Math.sin(ph)*0.028*amp*(1-run*0.6)+Math.sin(rp.animT*0.55)*0.012*(1-mv),14);
-  body.position.y=J('py',bob+idleB-cr*0.36-land*0.16,24); body.position.z=0;
-  /* peito: volta para a mira, ombros contra o quadril, inclina na corrida/arrancada, segue um pouco o olhar */
-  const counter=-Math.sin(ph)*lerp(0.1,0.22,run)*amp*(gun&&cmb?0.35:1);
-  let look=svTpWrap(P.yaw-SVTP.F); if(cmb) look=0; look=clamp(look,-1.15,1.15);
-  const chest=parts.chest; const lean=0.04*walk+lerp(0,0.32,run)*(1-ads)+cr*0.16+SVTP.lean+land*0.2;
-  chest.rotation.set(J('cx',lean-pitch*(cmb?0.32:0.12),14),J('cy',-tw+counter+look*0.32,14),J('cz',-Math.sin(ph)*0.035*amp+SVTP.roll*0.5,14));
-  const br=Math.sin(rp.animT*1.65)*0.009*(1-mv); chest.scale.set(1,1+br,1+br*0.5);
-  /* cabeça: estabiliza (desfaz parte do balanço do peito) e olha para a câmera */
-  parts.head.rotation.set(J('hx',-pitch*(cmb?0.55:0.4)-lean*0.75+ads*0.1,16),J('hy',-counter*0.8+look*0.62,12),J('hz',ads*0.14-SVTP.roll*0.4,12));
-  /* braços */
-  const aR=parts.armR, aL=parts.armL, fR=aR.userData.fo, fL=aL.userData.fo;
-  const recoil=rp.recoilT>0?Math.sin(clamp(rp.recoilT/0.17,0,1)*Math.PI):0, knife=rp.knifeT>0?Math.sin(clamp(rp.knifeT/0.34,0,1)*Math.PI):0;
-  if(rp.recoilT>0) rp.recoilT=Math.max(0,rp.recoilT-dt); if(rp.knifeT>0) rp.knifeT=Math.max(0,rp.knifeT-dt);
-  const stepS=Math.sin(ph);
-  if(gun){ /* com arma: mirando/combate = arma no olhar; livre correndo = atravessada no peito e balançando */
-    const low=J('low',cmb?0:Math.max(run,0.35*walk*(1-ads)),8), gp=pitch*(1-low)*(cmb?1:0.5), sway=stepS*0.05*amp;
-    const pivY=1.42-cr*0.36+bob*0.6, reach=lerp(0.46,0.36,ads)-recoil*0.05;
-    rp.gunH.position.set(J('gx',lerp(0.12,0.06,ads)-low*0.08+sway*0.4,16),J('gy',pivY+Math.sin(gp)*reach+lerp(-0.04,0.1,ads)-low*0.2+Math.abs(stepS)*0.02*amp-lean*0.14,18),J('gz',Math.cos(gp)*reach-low*0.12+lean*0.5,16));
-    rp.gunH.rotation.set(J('gr',-gp-recoil*0.25+low*0.75+sway*0.3,18),J('gyy',low*0.6,10),J('grz',low*0.6+sway,12));
-    const armP=-gp*0.7;
-    aR.rotation.set(J('rax',lerp(-1.3,-1.45,ads)+armP+recoil*0.35-knife*0.8+low*0.72+sway,18),0,J('raz',lerp(-0.12,-0.2,ads)-knife*0.35+low*0.25,14));
-    aL.rotation.set(J('lax',lerp(-1.15,-1.35,ads)+armP+low*(0.6+stepS*0.12*amp),18),0,J('laz',lerp(0.55,0.62,ads)-low*0.2,14));
-    if(fR) fR.rotation.set(J('rfx',lerp(-0.3,-0.55,ads)-recoil*0.4-knife*0.5-low*0.6,18),0,0); if(fL) fL.rotation.set(J('lfx',lerp(-0.55,-0.75,ads)-low*0.5,18),0,0); }
-  else { /* sem arma de fogo: braços batem opostos às pernas; correndo, cotovelo a 90° */
-    const swW=0.42*stepS*amp*dir, swR=0.95*stepS*amp*dir, sw=lerp(swW,swR,run), knifeA=rp.w==='knife'?1:0;
-    aL.rotation.set(J('lax',sw*1.0+0.05-cr*0.2,20),0,J('laz',-0.1-0.12*run,14)); aR.rotation.set(J('rax',-sw*1.0+0.05-knife*1.1-cr*0.2-knifeA*0.25,20),0,J('raz',0.1+0.12*run-knife*0.3,14));
-    if(fL) fL.rotation.set(J('lfx',-lerp(0.22,1.45,run)-Math.max(0,sw)*0.35,18),0,0); if(fR) fR.rotation.set(J('rfx',-lerp(0.22,1.45,run)-Math.max(0,-sw)*0.35-knife*0.6-knifeA*0.6,18),0,0);
-    if(rp.gunH) rp.gunH.position.set(0.12,1.0+bob,0.35); }
-  if(gun) try{ svTpGunIK(rp,dt,cr); }catch(e){}
-  try{ skirtFit(parts); }catch(e){} }
-/* mãos na arma: a mão direita fecha na empunhadura e a esquerda no guarda-mão (IK de dois ossos com o cotovelo para baixo e
-   para fora). Se a empunhadura fica longe do ombro, a arma vem para perto do corpo em vez de flutuar na frente */
-const SVTPV={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),d:new THREE.Vector3(),e:new THREE.Vector3(),m:new THREE.Matrix4(),n:new THREE.Matrix4(),q:new THREE.Quaternion()};
-function svTpGrip(rp){ const k=rp.w+':'+(rp.gunH.children.length); if(rp._svGK===k&&rp._svG) return rp._svG; rp._svGK=k;
+/* mola com massa (balança um pouco antes de parar) */
+function svTpM(key,target,dt,w,z){ const J=SVTP.J; let s=J[key]; if(!s){ s=J[key]={x:target,v:0}; } w=w||14; z=z==null?0.7:z; const n=Math.ceil(dt/0.008)||1, h=dt/n;
+  for(let i=0;i<n;i++){ const a=w*w*(target-s.x)-2*z*w*s.v; s.v+=a*h; s.x+=s.v*h; } return s.x; }
+const SVTPV={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),d:new THREE.Vector3(),e:new THREE.Vector3(),f:new THREE.Vector3(),m:new THREE.Matrix4(),n:new THREE.Matrix4(),o:new THREE.Matrix4(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),q3:new THREE.Quaternion(),eu:new THREE.Euler()};
+const SVTPX=new THREE.Vector3(1,0,0), SVTPY=new THREE.Vector3(0,1,0);
+
+/* ---------------- classes de arma ---------------- */
+const SVTP_MEL2={taco:1,taco_pregos:1,machado:1};
+function svTpCls(w){ if(!w) return 'none'; if(w==='fists') return 'none'; if(w.indexOf('mel:')===0) return SVTP_MEL2[w.slice(4)]?'mel2':'mel1';
+  const d=WEAPONS[w]; const s=d&&d.snd; if(s==='pistol'||s==='revolver') return 'pistol'; if(s==='smg') return 'smg'; if(s==='shotgun'||s==='doom') return 'shotgun';
+  if(s==='lmg'||s==='sniper') return 'heavy'; return 'rifle'; }
+/* recarga: como a classe recarrega */
+function svTpRlKind(w){ if(w==='python') return 'rev'; if(w==='kar98k') return 'bolt'; if(w==='trench') return 'shell'; if(w==='db') return 'break'; if(w==='xbow') return 'xbow'; if(w==='mg42') return 'belt'; return 'mag'; }
+/* postura por classe (direita: x+ = lado da arma; coordenadas do peito; a = 's' coronha, 'g' cabo; o = 'c' peito, 'a' mira) */
+const SVTP_ST={
+  rifle:{ aim:{p:[0.105,1.385,0.07],a:'s',o:'a'}, rdy:{p:[0.14,1.30,0.05],a:'s',o:'a'}, car:{p:[0.15,1.22,0.04],a:'s',o:'c',r:[-0.62,0.5,0.32]},
+          spr:{p:[0.08,1.20,0.24],a:'g',o:'c',r:[1.18,0.32,-0.45]}, sup:1, blade:0.42 },
+  smg:{ aim:{p:[0.10,1.39,0.08],a:'s',o:'a'}, rdy:{p:[0.13,1.31,0.07],a:'s',o:'a'}, car:{p:[0.14,1.20,0.07],a:'s',o:'c',r:[-0.55,0.45,0.3]},
+          spr:{p:[0.08,1.22,0.24],a:'g',o:'c',r:[1.2,0.3,-0.45]}, sup:1, blade:0.36 },
+  shotgun:{ aim:{p:[0.105,1.38,0.07],a:'s',o:'a'}, rdy:{p:[0.14,1.29,0.05],a:'s',o:'a'}, car:{p:[0.15,1.21,0.03],a:'s',o:'c',r:[-0.6,0.52,0.32]},
+          spr:{p:[0.08,1.19,0.23],a:'g',o:'c',r:[1.12,0.34,-0.45]}, sup:1, blade:0.42 },
+  heavy:{ aim:{p:[0.11,1.37,0.06],a:'s',o:'a'}, rdy:{p:[0.16,1.19,-0.02],a:'s',o:'a'}, car:{p:[0.17,1.02,0.17],a:'g',o:'c',r:[-0.28,0.3,0.12]},
+          spr:{p:[0.11,0.98,0.21],a:'g',o:'c',r:[-0.42,0.78,0.42]}, sup:1, blade:0.5 },
+  pistol:{ aim:{p:[0.035,1.405,0.43],a:'g',o:'a'}, rdy:{p:[0.06,1.30,0.36],a:'g',o:'a'}, car:{hand:1}, spr:{p:[0.21,1.43,0.17],a:'g',o:'c',r:[1.3,-0.18,0.35]},
+          sup:0, blade:0.22 }
+};
+/* ---------------- entrada: do jogo ou falsa (teste) ---------------- */
+function svTpWeapon(){ const fk=SVTP.fake; if(fk&&fk.w!=null) return fk.w; if(P.down===1){ const s=curSlot&&curSlot(); return s&&svTpCls(s.id)==='pistol'?s.id:'fists'; }
+  const un=typeof svUnarmed==='function'&&svUnarmed(); if(un||Wp.knifeOut){ const m=typeof SVB!=='undefined'&&SVB.melee; return m?'mel:'+m.id:(Wp.knifeOut?'mel:faca':'fists'); }
+  const s=curSlot&&curSlot(); return s&&s.id?s.id:'fists'; }
+function svTpIn(dt){ const fk=SVTP.fake, S={};
+  if(fk){ S.vx=fk.vx||0; S.vz=fk.vz||0; S.yaw=fk.yaw||0; S.pitch=fk.pitch||0; S.spr=!!fk.spr; S.cr=fk.cr||0; S.y=fk.y||0; S.ads=fk.ads||0; S.cmb=!!fk.cmb||(fk.ads||0)>0.1;
+    S.down=!!fk.down; S.slide=fk.slide!=null?fk.slide:-1; S.vault=fk.vault!=null?{k:fk.vault,chain:!!fk.chain,roll:1}:null; S.rel=fk.rel!=null?fk.rel:-1; S.relT=2.2; S.swap=fk.swap||0;
+    S.mel=fk.mel||null; S.vy=fk.vy||0; S.kn=fk.kn||0; S.fire=0; return S; }
+  let vx=0, vz=0; if(SVTP.ox!=null){ vx=(P.pos.x-SVTP.ox)/Math.max(dt,1e-3); vz=(P.pos.z-SVTP.oz)/Math.max(dt,1e-3); if(Math.hypot(vx,vz)>14){ vx=0; vz=0; } }
+  SVTP.ox=P.pos.x; SVTP.oz=P.pos.z; S.vx=vx; S.vz=vz; S.yaw=P.yaw; S.pitch=P.pitch; S.spr=!!P.sprinting; S.cr=P.crouch||0; S.y=Math.max(0,P.y||0);
+  S.vy=(S.y-SVTP.oy)/Math.max(dt,1e-3); SVTP.oy=S.y; S.ads=P.ads||0; S.down=P.down===1;
+  S.slide=(typeof SLD!=='undefined'&&SLD.on)?clamp(SLD.t/(SLD.dur||1.3),0,1):-1;
+  S.vault=(typeof SVV!=='undefined'&&SVV.on)?{k:clamp(SVV.t/SVV.dur,0,1),chain:SVV.dur>2,roll:SVV.roll||1}:null;
+  if(Wp.reloading){ if(!SVTP.rlWas){ SVTP.rl0=Math.max(0.3,Wp.reloadT||1.5); } S.rel=clamp(1-(Wp.reloadT||0)/SVTP.rl0,0,1); S.relT=SVTP.rl0; } else S.rel=-1; SVTP.rlWas=!!Wp.reloading;
+  S.swap=Wp.swapT>0?clamp(Wp.swapT/0.45,0,1):0;
+  const un=typeof svUnarmed==='function'&&svUnarmed();
+  S.mel=null; if(un&&SVH.cd>0&&SVH.dur){ S.mel={k:clamp(SVH.t/SVH.dur,0,1),hk:clamp(SVH.hitAt/SVH.dur,0.15,0.85),st:SVH.style||'soco',back:!!SVH.back}; }
+  S.kn=TPS.rp&&TPS.rp.knifeT>0?1-clamp(TPS.rp.knifeT/0.34,0,1):0;
+  const busyU=typeof SVAN!=='undefined'&&SVAN.code;
+  S.cmb=svTpCombat(dt)||(!!S.mel)||S.kn>0; S.use=!!busyU; return S; }
+/* estado de combate: mirando, atirando, golpeando, recarregando */
+function svTpCombat(dt){ const ads=(P.ads||0)>0.12||IN.ads, fire=IN.fire&&!(typeof busy==='function'&&busy())&&!(typeof svUnarmed==='function'&&svUnarmed());
+  if(ads||fire||Wp.reloading) SVTP.cmb=1.6; else SVTP.cmb=Math.max(0,SVTP.cmb-dt); return SVTP.cmb>0; }
+
+/* ---------------- medidas do boneco ---------------- */
+function svTpRig(rp){ const p=rp.parts; if(p._svR&&p._svR.body===p.body) return p._svR; const R={body:p.body};
+  R.up=p.head.parent||p.chest; R.hipY=p.legL.position.y; R.hipX=Math.abs(p.legL.position.x)||0.08;
+  R.L1=Math.abs(rp.kneeL?rp.kneeL.position.y:0.4)||0.4; R.L2=R.L1*1.12; R.ank=Math.max(0.06,R.hipY-R.L1-R.L2); R.foot=0.2; R.heel=0.06;
+  if(p.mx&&MXC.data[p.cid]){ const D=MXC.data[p.cid], s=D.lSide, pos=k=>D.pos(k); const up=pos(s+'UpLeg'), kn=pos(s+'Leg'), ft=pos(s+'Foot'), to=pos(s+'ToeBase');
+    R.L1=up.distanceTo(kn); R.L2=kn.distanceTo(ft); R.ank=ft.y; R.foot=Math.hypot(to.z-ft.z,to.y-ft.y); R.D=D; R.mx=1; }
+  R.Lsum=R.L1+R.L2; p._svR=R; return R; }
+
+/* ---------------- perna por IK (alvo do tornozelo no espaço do personagem) ---------------- */
+const _svTpLgT=new THREE.Vector3(), _svTpLgQ=new THREE.Quaternion();
+function svTpLeg(leg,knee,R,body,tx,ty,tz){ const t=_svTpLgT.set(tx,ty,tz).sub(body.position).applyQuaternion(_svTpLgQ.copy(body.quaternion).invert()).sub(leg.position);
+  const L1=R.L1, L2=R.L2; let D=t.length(); D=clamp(D,Math.abs(L1-L2)+0.02,(L1+L2)*0.9995);
+  const ck=clamp((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1), k=Math.PI-Math.acos(ck);
+  const ay=-(L1+L2*Math.cos(k)), az=-L2*Math.sin(k); const ab=Math.hypot(ay,az), sc=D/Math.max(1e-4,t.length());
+  const dx=t.x*sc, dy=t.y*sc, dz=t.z*sc; const sz=clamp(dx/Math.max(0.05,-ay),-0.9,0.9), tz0=Math.asin(sz);
+  const Y0=ay*Math.cos(tz0), Z0=az; const tx0=Math.atan2(dz,dy)-Math.atan2(Z0,Y0);
+  leg.rotation.set(svTpWrap(tx0),0,tz0); if(knee) knee.rotation.set(k,0,0); return {x:svTpWrap(tx0),z:tz0,k}; }
+
+/* ---------------- ossos extras do Sargento 3D: coluna, pescoço, pés, dedos do pé ---------------- */
+const _svTpBq=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()], _svTpBI=new THREE.Quaternion();
+function svTpBonesPost(rp){ const p=rp.parts; if(!p||!p.mx||!p.mxBones) return; const R=p._svR, D=R&&R.D; if(!D) return; const B=p.mxBones, I=D.idx, rq=D.rq, X=p._svX; if(!X) return;
+  const sl=(o,a)=>o.copy(_svTpBI).slerp(p.chest.quaternion,a);
+  const set=(ci,pi,Ep,Ec)=>{ if(ci==null||pi==null) return; const b=B[ci]; b.quaternion.copy(rq[pi]).invert(); if(Ep) b.quaternion.multiply(_svTpBq[4].copy(Ep).invert()); if(Ec) b.quaternion.multiply(Ec); b.quaternion.multiply(rq[ci]); };
+  /* coluna: 30% / 65% / 100% da rotação do peito */
+  const e1=sl(_svTpBq[0],0.3), e2=sl(_svTpBq[1],0.65); set(I.Spine,I.Hips,null,e1); set(I.Spine1,I.Spine,e1,e2); set(I.Spine2,I.Spine1,e2,p.chest.quaternion);
+  /* pescoço leva 40% da cabeça */
+  if(I.Neck!=null&&I.Head!=null){ const hn=_svTpBq[2].copy(_svTpBI).slerp(p.head.quaternion,0.4); set(I.Neck,I.Spine2,null,hn); set(I.Head,I.Neck,hn,p.head.quaternion); }
+  /* pés e dedos */
+  for(const [g,side] of [['L',D.lSide],['R',D.rSide]]){ const f=X['f'+g]; if(!f) continue; const fi=I[side+'Foot'], li=I[side+'Leg'], ti=I[side+'ToeBase'];
+    const Ef=_svTpBq[3].setFromEuler(SVTPV.eu.set(f.a,f.y,0,'YXZ')); set(fi,li,null,Ef);
+    if(ti!=null){ const Et=_svTpBq[2].setFromAxisAngle(SVTPX,f.t); set(ti,fi,null,Et); } } }
+function svTpHookBones(rp){ const root=rp.body; if(!root||root._svPost) return; root._svPost=1; const u0=root.updateMatrixWorld;
+  root.updateMatrixWorld=function(f){ const r=u0.apply(this,arguments); if(SVTP.on&&typeof TPS!=='undefined'&&rp===TPS.rp&&rp.parts&&rp.parts._svX){ try{ svTpBonesPost(rp); THREE.Object3D.prototype.updateMatrixWorld.call(this,true); }catch(e){} } return r; }; }
+/* clavícula: frente/sobe (rad) com o braço acompanhando */
+function svTpClav(arm,fwd,up){ const U=arm.userData; if(!U||!U.piv||!U.shR) return; const sx=Math.sign(U.shR.x-U.piv.x)||1;
+  const q=U._cq||(U._cq=new THREE.Quaternion()); q.setFromEuler(SVTPV.eu.set(0,sx*((typeof MXC!=='undefined'?MXC.clavFwd:0.06)+fwd),-sx*((typeof MXC!=='undefined'?MXC.clavDrop:0.2)-up),'YXZ'));
+  U.clav=q; arm.position.copy(U.shR).sub(U.piv).applyQuaternion(q).add(U.piv); }
+/* braço por ângulos: pitch (− = à frente), abre (+ = para fora), torce, cotovelo (+ = dobra) */
+function svTpArm(arm,pitch,out,tw,elb){ const sx=Math.sign(arm.position.x)||1; arm.rotation.set(pitch,-sx*tw,sx*out); const fo=arm.userData.fo; if(fo) fo.rotation.set(-elb,0,0); }
+function svTpFing(arm,c){ const U=arm.userData; if(!U) return; U.fc=U.fc||[0,0,0,0,0]; for(let i=0;i<5;i++) U.fc[i]=c[i]; }
+
+/* ---------------- arma: cabo, guarda-mão, coronha (no espaço do gunH) ---------------- */
+function svTpGrip(rp){ for(const c of rp.gunH.children){ if(!c.userData._svSc){ c.userData._svSc=1; c.scale.multiplyScalar(0.85); rp._svGK=null; } }
+  const k=rp.w+':'+(rp.gunH.children.length); if(rp._svGK===k&&rp._svG!==undefined) return rp._svG; rp._svGK=k;
   const h=rp.gunH; h.updateMatrixWorld(true); const inv=SVTPV.n.copy(h.matrixWorld).invert(), M=SVTPV.m, v=SVTPV.a, P=[];
-  h.traverse(o=>{ if(!o.isMesh||!o.geometry||!o.geometry.attributes.position) return; M.multiplyMatrices(inv,o.matrixWorld); const pos=o.geometry.attributes.position, st=Math.max(1,Math.floor(pos.count/1500));
+  h.traverse(o=>{ if(!o.isMesh||!o.geometry||!o.geometry.attributes.position||!o.visible) return; M.multiplyMatrices(inv,o.matrixWorld); const pos=o.geometry.attributes.position, st=Math.max(1,Math.floor(pos.count/1500));
     for(let i=0;i<pos.count;i+=st){ v.fromBufferAttribute(pos,i).applyMatrix4(M); P.push(v.x,v.y,v.z); } });
   if(P.length<9){ rp._svG=null; return null; }
   let z0=1e9,z1=-1e9,y0=1e9,y1=-1e9,xs=0; for(let i=0;i<P.length;i+=3){ z0=Math.min(z0,P[i+2]); z1=Math.max(z1,P[i+2]); y0=Math.min(y0,P[i+1]); y1=Math.max(y1,P[i+1]); xs+=P[i]; }
   const L=z1-z0, H=y1-y0, cx=xs/(P.length/3);
-  /* empunhadura: o que desce mais na metade de trás (a frente da arma é +z) */
   let gy=1e9, gz=0, gn=0; const zr=z0+L*0.5; for(let i=0;i<P.length;i+=3) if(P[i+2]<zr&&P[i+1]<gy) gy=P[i+1];
-  const yTop=gy+H*0.5; for(let i=0;i<P.length;i+=3) if(P[i+2]<zr&&P[i+1]<gy+H*0.3){ gz+=P[i+2]; gn++; } gz=gn?gz/gn:z0+L*0.25;
-  const R=[cx,Math.min(yTop,gy+H*0.55),gz];
-  let Lp; if(L<0.34) Lp=[cx-0.035,R[1]-0.01,R[2]+0.01]; else { const zf=z0+L*0.66; let fy=1e9; for(let i=0;i<P.length;i+=3) if(Math.abs(P[i+2]-zf)<L*0.06&&P[i+1]<fy) fy=P[i+1]; Lp=[cx,(fy<1e8?fy:y0)+0.012,zf]; }
-  rp._svG={R,L:Lp,len:L}; return rp._svG; }
+  for(let i=0;i<P.length;i+=3) if(P[i+2]<zr&&P[i+1]<gy+H*0.3){ gz+=P[i+2]; gn++; } gz=gn?gz/gn:z0+L*0.25;
+  const R=[cx,Math.min(gy+H*0.5,gy+H*0.55),gz];
+  let Lp; if(L<0.34) Lp=[cx-0.03,R[1]-0.015,R[2]+0.015]; else { const zf=Math.min(z0+L*0.66,R[2]+0.17+Math.max(0,L-0.9)*0.12); let fy=1e9; for(let i=0;i<P.length;i+=3) if(Math.abs(P[i+2]-zf)<L*0.06&&P[i+1]<fy) fy=P[i+1]; Lp=[cx,(fy<1e8?fy:y0)+0.012,zf]; }
+  let sy=0, sn=0; for(let i=0;i<P.length;i+=3) if(P[i+2]<z0+0.05){ sy+=P[i+1]; sn++; } const Sk=[cx,sn?sy/sn:(y0+y1)/2,z0];
+  const top=y1; rp._svG={R,L:Lp,S:Sk,len:L,top,z0,z1,y0,cx,pist:L<0.34}; return rp._svG; }
+
+/* ---------------- IK do braço (dois ossos, cotovelo na direção do polo) ---------------- */
 function svTpIK(arm,T,pole,w){ if(w<=0.001) return; const fo=arm.userData.fo, hd=arm.userData.hand; if(!fo||!hd) return; const V=SVTPV;
   const par=arm.parent; par.updateMatrixWorld(true); const t=V.b.copy(T); par.worldToLocal(t); t.sub(arm.position);
   const pl=V.c.copy(pole).transformDirection(V.n.copy(par.matrixWorld).invert());
-  /* ossos como estão no boneco (o Sargento 3D não tem o braço exatamente em -y): cotovelo dobra no x do antebraço */
   const a1=fo.position, a2=hd.position, l1=a1.length(), l2=a2.length(); const d=clamp(t.length(),Math.abs(l1-l2)+0.02,(l1+l2)*0.995);
   const E=(bd)=>V.d.copy(a2).applyAxisAngle(SVTPX,-bd).add(a1); let lo=0, hi=2.7; for(let i=0;i<22;i++){ const m=(lo+hi)/2; if(E(m).length()>d) lo=m; else hi=m; } const bend=(lo+hi)/2;
   const u=E(bend).clone().normalize(); const pe=a1.clone().sub(u.clone().multiplyScalar(a1.dot(u))); if(pe.lengthSq()<1e-8) pe.set(0,0,1); pe.normalize();
@@ -142,38 +154,415 @@ function svTpIK(arm,T,pole,w){ if(w<=0.001) return; const fo=arm.userData.fo, hd
   const A=new THREE.Matrix4().makeBasis(u,pe,u.clone().cross(pe)), B=new THREE.Matrix4().makeBasis(U,Pp,U.clone().cross(Pp));
   const q=V.q.setFromRotationMatrix(B.multiply(A.transpose()));
   if(w>=0.999){ arm.quaternion.copy(q); fo.rotation.set(-bend,0,0); } else { arm.quaternion.slerp(q,w); fo.rotation.set(lerp(fo.rotation.x,-bend,w),fo.rotation.y*(1-w),fo.rotation.z*(1-w)); } }
-const SVTPX=new THREE.Vector3(1,0,0);
-/* palma da mão de verdade: no Sargento 3D é o osso da mão (entre o pulso e o dedo do meio); no boneco simples, um pouco abaixo do pulso */
+/* palma de verdade: no Sargento 3D o osso da mão (entre o punho e o dedo do meio) */
 function svTpPalm(rp,arm,out){ const parts=rp.parts, hd=arm.userData.hand;
-  if(parts.mxBones){ let H=arm.userData._svB; if(H===undefined){ H=null; const hw=hd.getWorldPosition(new THREE.Vector3()); let bw=null,bd=1e9,bm=null,bmd=1e9; const v=new THREE.Vector3();
+  if(parts.mxBones){ let H=arm.userData._svB; if(H===undefined){ H=null; rp.g.updateMatrixWorld(true); const hw=hd.getWorldPosition(new THREE.Vector3()); let bw=null,bd=1e9,bm=null,bmd=1e9; const v=new THREE.Vector3();
       for(const b of parts.mxBones){ b.getWorldPosition(v); const dd=v.distanceTo(hw); if(/Hand$/.test(b.name)&&dd<bd){ bd=dd; bw=b; } }
       if(bw) for(const b of parts.mxBones){ if(!/HandMiddle1$/.test(b.name)) continue; let q=b.parent; while(q&&q!==bw) q=q.parent; if(q===bw){ b.getWorldPosition(v); const dd=v.distanceTo(hw); if(dd<bmd){ bmd=dd; bm=b; } } }
       if(bw) H={w:bw,m:bm}; arm.userData._svB=H; }
-    if(H){ H.w.getWorldPosition(out); if(H.m){ const m=H.m.getWorldPosition(new THREE.Vector3()); out.lerp(m,0.55); } return out; } }
+    if(H){ H.w.getWorldPosition(out); if(H.m){ const m=H.m.getWorldPosition(SVTPV.f); out.lerp(m,0.55); } return out; } }
   return hd.localToWorld(out.set(0,-0.055,0.01)); }
-/* resolve, mede onde a palma ficou e corrige o alvo (o esqueleto do Sargento não é igual aos grupos do jogo) */
-function svTpReach(rp,arm,T,pole,w){ const tt=T.clone(), pm=new THREE.Vector3();
-  for(let it=0;it<3;it++){ svTpIK(arm,tt,pole,w); rp.g.updateMatrixWorld(true); svTpPalm(rp,arm,pm); const er=T.clone().sub(pm); if(er.lengthSq()<1e-5) break; tt.addScaledVector(er,0.9); } }
-function svTpGunIK(rp,dt,cr){ const G=svTpGrip(rp); if(!G) return; const V=SVTPV, parts=rp.parts, aR=parts.armR, aL=parts.armL;
-  const w=1-clamp((rp.knifeT||0)/0.1,0,1); if(w<=0) return;
+function svTpReach(rp,arm,T,pole,w){ if(w<=0.001) return; const tt=T.clone(), pm=new THREE.Vector3();
+  for(let it=0;it<3;it++){ svTpIK(arm,tt,pole,w); rp.g.updateMatrixWorld(true); svTpPalm(rp,arm,pm); const er=T.clone().sub(pm); if(er.lengthSq()<1e-5) break; tt.addScaledVector(er,0.9*Math.min(1,w*1.4)); } }
+
+/* ---------------- corpo: direção, velocidade, estados ---------------- */
+function svTpBody(dt){ const on=tpsLive(); if(!TPS.rp&&!on) return; const rp=tpsAvatar(); rp.g.visible=on; if(!on){ SVTP.ox=null; return; }
+  if(!SVTP.fake) tpsGun(rp); svTpHookBones(rp); if(rp.knifeT>0) rp.knifeT=Math.max(0,rp.knifeT-dt); if(rp.recoilT>0) rp.recoilT=Math.max(0,rp.recoilT-dt); const R=svTpRig(rp); const S=svTpIn(dt); SVTP.t+=dt;
+  const w=svTpWeapon(), cls=svTpCls(w); S.w=w; S.cls=cls;
+  if(SVTP.fake&&SVTP.fake.w!=null&&rp.w!==w&&w.indexOf&&w.indexOf('mel:')!==0&&w!=='fists'&&WEAPONS[w]){ rp.w=w; rp.up=0; try{ setAvatarGun(rp); }catch(e){} TPS.w=w; }
+  const gunOn=cls!=='none'&&cls!=='mel1'&&cls!=='mel2';
+  if(rp.gunH) rp.gunH.visible=gunOn&&!!rp.w&&rp.w!=='knife'&&!(SVH&&SVH.fists);
+  /* ombro: alvo, câmera (rápida) e mãos (um pouco mais lenta) */
+  SVTP.sh=svTpJ('shc',SVTP.shT,dt,9); SVTP.hs=svTpJ('shh',SVTP.shT,dt,4.8); if(typeof TPS!=='undefined') TPS.sh=SVTP.sh;
+  /* velocidade suavizada e aceleração */
+  const ka=1-Math.exp(-dt*10), pvx=SVTP.vx, pvz=SVTP.vz; SVTP.vx+=(S.vx-SVTP.vx)*ka; SVTP.vz+=(S.vz-SVTP.vz)*ka;
+  const spd=Math.hypot(SVTP.vx,SVTP.vz); SVTP.spd=spd; const acc=((SVTP.vx-pvx)*SVTP.vx+(SVTP.vz-pvz)*SVTP.vz)/Math.max(0.3,spd)/Math.max(dt,1e-3);
+  const cmb=S.cmb&&!S.down, camF=S.yaw, moveYaw=Math.atan2(-SVTP.vx,-SVTP.vz);
+  if(SVTP.F==null) SVTP.F=camF;
+  let tgt=SVTP.F; if(cmb||S.vault) tgt=S.vault?(spd>0.3?moveYaw:SVTP.F):camF; else if(spd>0.6&&S.slide<0) tgt=moveYaw; else if(S.slide>=0) tgt=SVTP.F;
+  if(S.down) tgt=spd>0.2?moveYaw:SVTP.F;
+  const turnRate=cmb?15:(spd>3.6?7:9.5); const dF=svTpWrap(tgt-SVTP.F); SVTP.F=svTpWrap(SVTP.F+dF*(1-Math.exp(-dt*turnRate)));
+  if(SVTP.lastF!=null&&spd<0.35&&S.y<0.02){ SVTP.turnAcc+=Math.abs(svTpWrap(SVTP.F-SVTP.lastF)); if(SVTP.turnAcc>0.5&&SVTP.turnT<=0){ SVTP.turnT=0.5; SVTP.turnAcc=0; SVTP.turnDir=Math.sign(dF)||1; } } else SVTP.turnAcc=Math.max(0,SVTP.turnAcc-dt);
+  SVTP.lastF=SVTP.F; SVTP.turnT=Math.max(0,SVTP.turnT-dt);
+  /* velocidade no espaço do corpo: frente e lado */
+  const fx=-Math.sin(SVTP.F), fz=-Math.cos(SVTP.F), rx=Math.cos(SVTP.F), rz=-Math.sin(SVTP.F);
+  S.vf=SVTP.vx*fx+SVTP.vz*fz; S.vs=SVTP.vx*rx+SVTP.vz*rz; S.spd=spd; S.acc=acc; S.dF=dF; S.turnRate=turnRate; S.cmb=cmb;
+  /* no ar e pouso */
+  const air=S.y>0.04&&S.slide<0;
+  if(air){ if(SVTP.airT===0){ SVTP.lead=svTpLeadLeg(); SVTP.jRun=clamp(spd/4,0,1); } SVTP.airT+=dt; SVTP.vyMin=Math.min(SVTP.vyMin||0,S.vy); }
+  else { if(SVTP.airT>0.18){ SVTP.landV=clamp(0.25+Math.max(0,-(SVTP.vyMin||0))*0.11+SVTP.airT*0.25,0.2,1); SVTP.landT=0; } SVTP.airT=0; SVTP.vyMin=0; }
+  if(SVTP.landT!=null){ SVTP.landT+=dt; if(SVTP.landT>0.7) SVTP.landT=null; }
+  S.air=air; rp.x=SVTP.fake?0:P.pos.x; rp.z=SVTP.fake?0:P.pos.z; rp.yaw=SVTP.F; rp.pitch=S.pitch; rp.ty=S.y;
+  rp.crouchK=svTpJ('crk',S.cr>0.5||S.down?1:0,dt,9); rp.adsK=svTpJ('adk',S.ads,dt,14); rp.airK=svTpJ('airk',air?1:0,dt,12);
+  rp.animT=(rp.animT||0)+dt; rp.svCmb=cmb; SVTP.S=S;
+  const g=rp.g; const fy=SVTP.fake?0:floorAt(rp.x,rp.z); g.position.set(rp.x,fy+(S.down?0:S.y),rp.z); g.rotation.set(0,SVTP.F+Math.PI,0);
+  try{ animAvatar(rp,dt,clamp(spd/2.95,0,1),S.spr,S.cr>0.5?1:0); }catch(e){ console.warn('[Bunker] terceira pessoa: animação',e); } }
+function svTpLeadLeg(){ const u=((SVTP.ph/(Math.PI*2))%1+1)%1; return u<0.5?-1:1; }
+
+/* ================= animação ================= */
+function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; const S=SVTP.S, R=svTpRig(rp), body=parts.body, chest=parts.chest, head=parts.head;
+  const J=(k,t,r)=>svTpJ(k,t,dt,r); const X=parts._svX||(parts._svX={fL:{a:0,y:0,t:0},fR:{a:0,y:0,t:0}});
+  const h=SVTP.hs>=0?1:-1, hsC=SVTP.hs; /* lado da arma: 1 = direita */
+  const cls=S.cls, gunOn=cls!=='none'&&cls!=='mel1'&&cls!=='mel2', heavy=cls==='heavy'?1:0;
+  const spd=S.spd, cr=rp.crouchK||0, ads=rp.adsK||0, cmbK=J('cmbk',S.cmb?1:0,8), pitch=clamp(S.pitch||0,-1.25,1.25);
+  /* marcha: trote no andar normal, corrida com Shift */
+  const mvT=S.down?0:svTpSS(0.12,0.9,spd), runT=S.down?0:svTpSS(3.3,4.5,spd)*(S.spr||spd>4.3?1:0.5)*(1-ads);
+  const mv=J('mv',mvT,7), run=J('run',runT,5), trot=svTpSS(0.9,2.4,spd)*(1-cr*0.85);
+  SVTP.mv=mv; SVTP.run=run; SVTP.trot=trot;
+  const st=lerp(lerp(0.62,0.42,trot),0.36,run)+cr*0.12;   /* fração do ciclo com o pé no chão */
+  const cyc=lerp(lerp(1.25,1.95,trot),2.7+heavy*-0.25,run)*(1-cr*0.3);   /* metros por ciclo (duas passadas) */
+  SVTP.stride=cyc; SVTP.st=st; let adv=spd*dt/cyc;
+  /* virar parado: passinhos */
+  const turning=SVTP.turnT>0&&spd<0.35; if(turning) adv=Math.max(adv,dt/0.55);
+  /* terminar o passo ao parar (o pé no ar desce antes do repouso) */
+  const u0=((SVTP.ph/(Math.PI*2))%1+1)%1, inSwing=(uu)=>uu>st;
+  if(adv<dt*0.4&&(inSwing(u0)||inSwing((u0+0.5)%1))&&mv>0.04) adv=Math.max(adv,dt*0.9);
+  SVTP.ph+=adv*Math.PI*2;
+  const sideMv=spd>0.25?S.vs/spd:0, fwdMv=spd>0.25?S.vf/spd:1;
+  /* torção do quadril para o passo em combate (de lado/diagonal) e de costas */
+  let tw=0; if(spd>0.3&&S.cmb){ const phi=Math.atan2(S.vs,S.vf); if(Math.abs(phi)<=1.95) tw=clamp(phi*0.55,-0.75,0.75); else tw=clamp(svTpWrap(phi-Math.PI)*0.45,-0.6,0.6); }
+  tw=J('tw',tw,8);
+  /* ---------- quadril ---------- */
+  const t=SVTP.t; const idle=1-mv;
+  /* repouso: perna de apoio troca de tempos em tempos */
+  SVTP.wlT-=dt; if(SVTP.wlT<=0){ SVTP.wlT=6+Math.random()*7; if(idle>0.8&&!S.cmb) SVTP.wl=-SVTP.wl; }
+  const wl=J('wl',SVTP.wl*(S.cmb?0.35:1)*(1-cr*0.6),2.2);   /* +1 = peso na perna L do jogo (direita anatômica) */
+  const breath=Math.sin(t*1.55), sway=Math.sin(t*0.37)*0.5+Math.sin(t*0.71)*0.5;
+  const uL=((SVTP.ph/(Math.PI*2))%1+1)%1, uR=(uL+0.5)%1;
+  const air=S.air, airK=rp.airK||0;
+  /* pouso */
+  let land=0; if(SVTP.landT!=null){ const k=SVTP.landT; land=SVTP.landV*(k<0.09?k/0.09:Math.exp(-(k-0.09)*7)); }
+  const landS=J('lds',land,30);
+  /* altura do quadril */
+  const stanceBob=(u)=>u<st?Math.sin(Math.PI*u/st):0;
+  let bob=0; { const cL=stanceBob(uL), cR=stanceBob(uR); const comp=Math.max(cL,cR); const fl=(uL>=st&&uR>=st)?Math.sin(Math.PI*clamp(((uL-st)%0.5)/Math.max(0.05,0.5-st),0,1)):0;
+    bob=(-0.012*(comp)+0.008)*(1-trot)*(1-run) + (-0.03*comp+0.03*fl)*trot*(1-run) + (-0.04*comp+0.045*fl)*run; }
+  bob*=mv*(1-cr*0.5)*(S.down?0:1);
+  const crDrop=cr*(0.40+0.04*mv), idleDrop=0.004*idle+0.0025*breath*idle;
+  const slS=S.slide>=0?svTpSS(0,0.15,S.slide)*(1-svTpSS(0.8,1,S.slide)):0; SVTP.slS=slS;
+  const hipH=lerp(R.hipY-crDrop-idleDrop+bob-landS*0.22-run*0.012-trot*0.01,R.ank+0.3,slS);
+  /* inclinação do quadril, rolagem e balanço */
+  const legOff=(u)=>u<st?1-2*(u/st):-1+2*svTpEase((u-st)/(1-st));
+  const legSw=(legOff(uL)-legOff(uR))*0.5;   /* + = perna L à frente */
+  const wL=stanceBob(uL), wR=stanceBob(uR); SVTP.legSw=legSw;
+  const hipYawGait=legSw*lerp(0.08,0.14,run)*mv*(1-ads*0.6);
+  const hipRoll=-wl*0.06*idle+(-(wL-wR)*0.045*mv*(1-run*0.5));
+  const hipX=-wl*0.035*idle*(1-cr*0.5)+((wR-wL)*0.02*mv*(1-run*0.6))+sway*0.006*idle;
+  const leanAcc=J('lacc',clamp(S.acc*0.02,-0.12,0.16)*(spd>0.4||S.acc<0?1:0),6);
+  const hipPitch=(0.03*trot+0.1*run+cr*0.12+leanAcc*0.5)*(1-slS)-0.32*slS;
+  const roll=J('roll',clamp(-S.dF*S.turnRate*0.018*spd/4.5,-0.18,0.18),6);
+  const bladeB=J('bldb',S.cmb&&gunOn?-h*(SVTP_ST[cls]?SVTP_ST[cls].blade:0.2)*0.7*(1-mv*0.6):0,8);
+  const bodyYaw=tw+hipYawGait+bladeB-h*0.6*slS;
+  body.rotation.set(hipPitch,bodyYaw,hipRoll+roll*0.6,'YXZ');
+  /* pivô do quadril (o grupo gira em volta do chão): corrige para girar no quadril */
+  { const Hp=SVTPV.e.set(0,R.hipY,0), q=body.quaternion; const rot=SVTPV.f.copy(Hp).applyQuaternion(q); body.position.set(hipX+Hp.x-rot.x,hipH-R.hipY+Hp.y-rot.y,Hp.z-rot.z); }
+  /* ---------- pés ---------- */
+  const legs=[[parts.legL,rp.kneeL,'L',uL,-1],[parts.legR,rp.kneeR,'R',uR,1]];
+  const dirX=-sideMv, dirZ=fwdMv;   /* lado: + do jogador (direita) = x− do boneco */
+  const tq=SVTPV.q2.setFromAxisAngle(SVTPY,tw+bladeB*0.8);
+  const fsum=[0,0];
+  for(let i=0;i<2;i++){ const [leg,knee,g,u,sx]=legs[i]; if(!leg) continue; const f=X['f'+g];
+    const baseX=sx*(R.hipX+0.015)+(sx===1?-1:1)*0; let x=baseX, y=0, z=0, ga=0, toe=0, yawOut=sx*0.12;
+    /* repouso (contrapposto): perna de apoio reta embaixo do quadril, a outra solta à frente e para fora */
+    const sup=(g==='L'?wl:-wl);   /* + = esta é a de apoio */
+    const ix=sx*(R.hipX+0.03+Math.max(0,-sup)*0.035)+hipX*0.6*Math.max(0,sup), iz=Math.max(0,-sup)*0.08+(g==='L'?0.02:-0.035)*(1-Math.abs(sup)), iy=0;
+    /* andando: trajetória do pé */
+    const Z=cyc*st*0.5, liftH=lerp(lerp(0.07,0.17,trot),0.3,run)*(1-cr*0.5);
+    let wx, wz, wy, wg, wt;
+    if(u<st){ const k=u/st; const off=lerp(Z,-Z,k); wx=dirX*off; wz=dirZ*off; wy=0;
+      const ho=svTpSS(0.55,1,k); wg=lerp(lerp(0.0,0.75,ho),0,0)+lerp(lerp(-0.18,0,svTpSS(0,0.18,k)),0,trot)*(1-run)+(run>0.5?0.18*(1-svTpSS(0,0.3,k)):0); wt=-ho*0.9;
+      wy=Math.max(0,Math.sin(wg))*R.foot*0.95; }
+    else { const k=(u-st)/(1-st); const e=svTpEase(k); const off=lerp(-Z,Z*1.04,e); wx=dirX*off; wz=dirZ*off;
+      const lk=Math.pow(Math.sin(Math.PI*Math.min(1,k*1.08)),0.85)*(k<0.5?1:1); wy=liftH*lk+(run*0.08*Math.sin(Math.PI*clamp(k*1.6,0,1)));
+      wg=lerp(0.75,-0.22,svTpSS(0,0.45,k))+lerp(0,-0.05*(1-run)+0.12*run,svTpSS(0.7,1,k)); wt=-0.9*(1-svTpSS(0,0.25,k)); }
+    /* rasteira lateral: pernas não se cruzam */
+    if(Math.abs(dirX)>0.3){ const lead=Math.sign(dirX)===Math.sign(sx*-1)?1:0; wx+=sx*0.03*Math.abs(dirX); }
+    const m=mv*(S.down?0:1);
+    /* a base (largura e repouso) gira com o quadril; a trajetória segue o movimento de verdade */
+    const bi=SVTPV.a.set(ix,0,iz).applyQuaternion(tq), bx0=bi.x, bz0=bi.z; const bw=SVTPV.b.set(baseX*0.95,0,0).applyQuaternion(tq);
+    x=lerp(bx0,bw.x+wx,m); z=lerp(bz0,bw.z+wz,m); y=lerp(iy,wy,m); ga=lerp(0,wg,m); toe=lerp(0,wt,m); yawOut=lerp(sx*0.14+(sup<0?sx*0.12:0),sx*0.05,m);
+    /* no ar: pernas encolhidas (a da frente sobe), na queda esticam para o chão */
+    if(airK>0.01){ const lead=SVTP.lead===sx?1:0, fall=svTpSS(0,-4,S.vy)*svTpSS(0.6,0.05,S.y), jr=SVTP.jRun||0;
+      const ax=sx*(R.hipX+0.03), ay=lerp(lerp(0.28,0.42,lead)*lerp(1,0.8,jr),0.08,fall), az=lerp(lerp(lead?0.2:-0.15,lead?0.32:-0.32,jr),lead?0.12:-0.05,fall);
+      const at=SVTP.airT<0.1?clamp(SVTP.airT/0.1,0,1):1; const ayy=lerp(0.02,ay,at), azz=lerp(z,az,at);
+      x=lerp(x,ax,airK); y=lerp(y,ayy-(S.y||0)*0,airK); z=lerp(z,azz,airK); ga=lerp(ga,lerp(0.55,0.2,fall),airK); toe=lerp(toe,0,airK); }
+    /* deslizar: perna da frente esticada, a de trás dobrada embaixo */
+    if(S.slide>=0){ const k=S.slide, s=svTpSS(0,0.15,k)*(1-svTpSS(0.8,1,k)), fr=sx===h*-1?0:1;
+      x=lerp(x,sx*(R.hipX+0.05),s); y=lerp(y,fr?0.12:0.02,s); z=lerp(z,fr?0.7:-0.12,s); ga=lerp(ga,fr?-0.35:0.9,s); }
+    /* pular cerca */
+    if(S.vault){ const k=S.vault.k, up=Math.sin(Math.PI*clamp((k-0.15)/0.6,0,1)), side=S.vault.roll;
+      y=lerp(y,0.5+0.25*(sx*side>0?1:0),up); z=lerp(z,0.1,up); x=lerp(x,x+side*0.25,up); ga=lerp(ga,0.4,up); }
+    /* agachado: pés um pouco abertos */
+    if(cr>0.01){ x+=sx*0.04*cr; if(g==='L') z+=0.08*cr*(1-m); }
+    const ty=R.ank+y+(S.down?0:0);
+    let res;
+    if(S.down){ res=null; }
+    else res=svTpLeg(leg,knee,R,body,x,ty,z);
+    if(res){ fsum[i]=res; const tot=hipPitch+res.x+res.k; f.a=clamp(ga-tot,-1.2,1.4); f.y=-yawOut*(R.mx?1:0); f.t=clamp(toe,-1.1,0.4); }
+    else { f.a=0.5; f.y=0; f.t=0; } }
+  /* caído: deitado de bruços, rasteja com os braços e empurra com as pernas */
+  if(S.down) svTpDown(rp,parts,R,dt,spd);
+  /* ---------- tronco ---------- */
+  const isGunCmb=gunOn&&S.cmb;
+  const counter=-(mv>0.05?legSw*lerp(lerp(0.07,0.13,trot),0.26,run)*mv:0)*(gunOn?(S.cmb?0.25:0.55):1);
+  let look=svTpWrap(S.yaw-SVTP.F); if(S.cmb) look=0; look=clamp(look,-1.25,1.25);
+  /* olha em volta parado */
+  SVTP.lookT-=dt; if(SVTP.lookT<=0){ SVTP.lookT=2.2+Math.random()*4.5; const big=Math.random()<0.3; SVTP.lkYT=idle>0.8&&!S.cmb?(Math.random()-0.5)*(big?1.1:0.45):0; SVTP.lkPT=idle>0.8&&!S.cmb?(Math.random()-0.6)*0.25:0; }
+  const lkY=J('lky',SVTP.lkYT*(Math.abs(look)<0.3?1:0.3),2.6), lkP=J('lkp',SVTP.lkPT,2.6);
+  const slouch=0.06*idle*(1-cmbK)+0.03;
+  const lean=(S.down?-0.35:0)+slouch+lerp(0.04,0.11,trot)*mv*(1-run)+0.22*run*(1-ads)+cr*0.2+leanAcc+landS*0.3-hipPitch*0.85+slS*0.12+heavy*0.04*mv;
+  const blade=S.cmb&&SVTP_ST[cls]?SVTP_ST[cls].blade:0;
+  const chestYaw=-tw*0.85-hipYawGait+counter+look*0.3+lkY*0.25+bladeB*0.35;
+  const chestPitch=lean-pitch*(S.cmb?0.4:0.12)+breath*0.012*idle;
+  const chestRoll=-hipRoll*0.75+(mv>0.1?-Math.sin(SVTP.ph+Math.PI/2)*0.03*mv:0)+roll*0.3+wl*0.025*idle;
+  chest.rotation.set(J('cx',chestPitch,16),J('cy',chestYaw,14),J('cz',chestRoll,12),'YXZ');
+  const br=breath*0.008*(1-mv*0.5); chest.scale.set(1,1+br*0.6,1+br);
+  /* cabeça: estabiliza e olha (câmera ou mira) */
+  const hx=-pitch*(S.cmb?0.5:0.55)-chestPitch*0.8+lkP+(ads*0.1)+(S.down?-0.9:0);
+  const hy=-(bodyYaw+chestYaw)*0.92+look*0.72+lkY*0.6;
+  const hz=-chestRoll*0.6-roll*0.2+(gunOn&&cls!=='pistol'?h*0.17*ads:0);
+  head.rotation.set(J('hx',hx,14),J('hy',hy,12),J('hz',hz,12),'YXZ');
+  /* clavículas: respiração, corrida, mira (ombro de apoio à frente) */
+  const shr=breath*0.02*idle+run*0.04+(gunOn?0.02:0);
+  const aP=h>0?parts.armL:parts.armR, aS=h>0?parts.armR:parts.armL;
+  try{ svTpClav(aP,0.0+ads*0.02,shr+ads*0.04); svTpClav(aS,(gunOn?0.1*cmbK+0.08*ads:0),shr); }catch(e){}
+  /* ---------- braços e arma ---------- */
   rp.g.updateMatrixWorld(true);
+  svTpArms(rp,dt,S,R,{h,hsC,cls,gunOn,mv,run,trot,cr,ads,cmbK,pitch,legSw,idle,breath,t,airK,landS,aP,aS});
+  try{ skirtFit(parts); }catch(e){} }
+
+/* ---------------- braços, arma, golpes, recarga ---------------- */
+function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r), {h,cls,gunOn,mv,run,trot,cr,ads,cmbK,pitch,legSw,idle,breath,t,airK,landS,aP,aS}=A;
+  const ST=SVTP_ST[cls];
+  /* balanço natural dos braços (opostos às pernas), cotovelo dobra com a velocidade */
+  const swAmp=lerp(lerp(0.18,0.5,trot),0.95,run)*mv*(1-cr*0.5), elbB=lerp(lerp(0.25,1.25,trot),1.6,run)*mv+0.18*(1-mv)+cr*0.3;
+  const swP=-legSw*swAmp, swS=legSw*swAmp;   /* aP é o braço do lado h; legSw + = perna L à frente → braço R à frente */
+  const sgnP=(aP===parts.armL)?1:-1;   /* braço L do jogo balança com -legSw */
+  const free=(arm,sgn,elbX,outX)=>{ const s=sgn>0?legSw*swAmp:-legSw*swAmp; const e=elbB+Math.max(0,-s)*0.35*run+(elbX||0);
+    svTpArm(arm,J(arm.uuid+'p',s+0.06-cr*0.15+(airK*-0.6),18),J(arm.uuid+'o',0.08+0.1*run+airK*0.5+(outX||0),14),0,J(arm.uuid+'e',e+airK*0.3,18)); };
+  svTpFing(parts.armL,[0.35,0.3+0.4*run,0.35+0.45*run,0.4+0.45*run,0.45+0.45*run]); svTpFing(parts.armR,[0.35,0.3+0.4*run,0.35+0.45*run,0.4+0.45*run,0.45+0.45*run]);
+  /* desarmado / arma branca: os dois braços livres, depois a guarda e os golpes */
+  free(aP,aP===parts.armL?1:-1); free(aS,aS===parts.armL?1:-1);
+  if(S.down){ svTpDownArms(rp,parts,dt,S,A); return; }
+  if(!gunOn){ svTpMelee(rp,dt,S,R,A); return; }
+  /* ---------- arma de fogo ---------- */
+  const G=svTpGrip(rp); if(!G) return;
+  const up=svTpRig(rp).up; up.updateMatrixWorld(true); rp.g.updateMatrixWorld(true);
+  const gInv=SVTPV.o.copy(rp.g.matrixWorld).invert(), upM=SVTPV.m.multiplyMatrices(gInv,up.matrixWorld);
+  const upQ=SVTPV.q3.setFromRotationMatrix(SVTPV.n.extractRotation(upM));
+  const mir=h;   /* lado */
+  const poseOf=(ps)=>{ if(!ps) return null; if(ps.hand) return svTpHandPose(rp,aP,G,mir); const p=new THREE.Vector3(-mir*ps.p[0],ps.p[1],ps.p[2]).applyMatrix4(upM);
+    const q=new THREE.Quaternion();
+    if(ps.o==='a'){ const conv=mir*0.012; q.setFromEuler(SVTPV.eu.set(-pitch,conv,0,'YXZ')); }
+    else { q.setFromEuler(SVTPV.eu.set(-(ps.r[0]),mir*ps.r[1],mir*ps.r[2],'YXZ')); q.premultiply(upQ); }
+    const an=ps.a==='s'?G.S:G.R; const loc=new THREE.Vector3(an[0],an[1],an[2]).applyQuaternion(q); p.sub(loc); return {p,q}; };
+  const blendP=(a,b,w)=>{ if(!b||w<=0.001) return a; if(!a||w>=0.999) return {p:b.p.clone(),q:b.q.clone()}; return {p:a.p.clone().lerp(b.p,w),q:a.q.clone().slerp(b.q,w)}; };
+  const sprW=J('sprw',run*(1-cmbK)*(S.air?0.4:1)*(1-(SVTP.slS||0)),6), rdyW=Math.max(cmbK,(SVTP.slS||0)*0.7), aimW=ads;
+  let pose=poseOf(ST.car); pose=blendP(pose,poseOf(ST.spr),sprW); pose=blendP(pose,poseOf(ST.rdy),rdyW*(1-aimW)+0*0); pose=blendP(pose,poseOf(ST.aim),aimW);
+  /* balanço da arma com o passo (no peito), respiração, pouso, troca, pulo */
+  const step=Math.sin(SVTP.ph*2), stepS=Math.sin(SVTP.ph);
+  const gb=(lerp(0.012,0.03,trot)*(1-cmbK*0.7)+run*0.03)*mv;
+  const off=new THREE.Vector3(-mir*stepS*gb*0.6,-Math.abs(step)*gb+breath*0.004*idle-landS*0.06-airK*0.03*(1-cmbK),0);
+  const sw=S.swap; if(sw>0){ const k=Math.sin(Math.PI*sw); off.y-=0.22*k; off.x+=mir*0.08*k; }
+  pose.p.add(off);
+  /* recuo (mola) */
+  SVTP.rk=svTpM('rk',0,dt,22,0.55); SVTP.rkR=svTpM('rkr',0,dt,18,0.5);
+  const rk=SVTP.J.rk?SVTP.J.rk.x:0, rkr=SVTP.J.rkr?SVTP.J.rkr.x:0;
+  const fwdG=new THREE.Vector3(0,0,1).applyQuaternion(pose.q); pose.p.addScaledVector(fwdG,-rk*0.06);
+  const qk=new THREE.Quaternion().setFromEuler(SVTPV.eu.set(-rkr*0.12,0,mir*rkr*0.03,'YXZ')); pose.q.multiply(qk);
+  /* recarga: inclina a arma */
+  const rl=S.rel, rlk=rl>=0?svTpRlKind(rp.w):''; let rlTilt=0; if(rl>=0) rlTilt=Math.sin(Math.PI*clamp(rl,0,1))*(cls==='pistol'?0.6:1);
+  if(rlTilt>0){ pose.q.multiply(new THREE.Quaternion().setFromEuler(SVTPV.eu.set(-0.25*rlTilt*(rlk==='rev'?0.3:1),mir*-0.2*rlTilt,mir*(rlk==='rev'?0.9:0.55)*rlTilt,'YXZ'))); pose.p.y-=0.04*rlTilt; pose.p.x+=mir*0.03*rlTilt; }
+  /* alcance: arma longe do ombro vem para perto */
+  rp.gunH.position.copy(pose.p); rp.gunH.quaternion.copy(pose.q); rp.gunH.updateMatrixWorld(true);
   const gr=new THREE.Vector3(G.R[0],G.R[1],G.R[2]); rp.gunH.localToWorld(gr);
-  /* ombro direito no mundo e alcance: puxa a arma para perto do corpo se precisar */
-  const sh=new THREE.Vector3(); aR.getWorldPosition(sh); const fo=aR.userData.fo, hd=aR.userData.hand, reach=(fo.position.length()+hd.position.length())*0.92;
-  const dv=gr.clone().sub(sh), dl=dv.length(); if(dl>reach){ const ws=rp.g.getWorldScale(new THREE.Vector3()).x||1, pull=(dl-reach)/ws; const loc=dv.transformDirection(SVTPV.n.copy(rp.g.matrixWorld).invert()).multiplyScalar(pull); rp.gunH.position.sub(loc); rp.gunH.updateMatrixWorld(true); gr.set(G.R[0],G.R[1],G.R[2]); rp.gunH.localToWorld(gr); }
-  /* cotovelos: para baixo e para fora */
-  const side=new THREE.Vector3(1,0,0).transformDirection(rp.g.matrixWorld), back=new THREE.Vector3(0,0,-1).transformDirection(rp.g.matrixWorld);
-  const sx=Math.sign(aR.position.x)||1;
-  const poleR=new THREE.Vector3(0,-1,0).addScaledVector(side,0.75*sx).addScaledVector(back,0.25), poleL=new THREE.Vector3(0,-1,0).addScaledVector(side,-0.55*sx).addScaledVector(back,0.2);
-  if(aR.userData.hand) aR.userData.hand.rotation.set(0.1,0,0); if(aL.userData.hand) aL.userData.hand.rotation.set(0.25,0,0);
-  svTpReach(rp,aR,gr,poleR,w);
-  const gl=new THREE.Vector3(G.L[0],G.L[1],G.L[2]); rp.gunH.localToWorld(gl); svTpReach(rp,aL,gl,poleL,w*(Wp.reloading?0.35:1)); }
+  const sh=new THREE.Vector3(); aP.getWorldPosition(sh); const reach=(aP.userData.fo.position.length()+aP.userData.hand.position.length())*0.95;
+  const dv=gr.clone().sub(sh), dl=dv.length(); if(dl>reach){ const pull=(dl-reach); const loc=dv.normalize().multiplyScalar(pull).transformDirection(SVTPV.n.copy(rp.g.matrixWorld).invert()).multiplyScalar(pull); rp.gunH.position.sub(loc); rp.gunH.updateMatrixWorld(true); }
+  if(ST.sup){ const lw=new THREE.Vector3(G.L[0],G.L[1],G.L[2]); rp.gunH.localToWorld(lw); const ss=new THREE.Vector3(); aS.getWorldPosition(ss);
+    const rS=(aS.userData.fo.position.length()+aS.userData.hand.position.length())*0.98+0.05, ex=lw.distanceTo(ss)-rS;
+    if(ex>0){ const ax=new THREE.Vector3(0,0,1).applyQuaternion(rp.gunH.quaternion); rp.gunH.position.addScaledVector(ax,-Math.min(ex,0.2)); rp.gunH.updateMatrixWorld(true); } }
+  /* mãos: primária no cabo, apoio no guarda-mão; troca de ombro desliza as mãos ao longo da arma */
+  const sideV=new THREE.Vector3(1,0,0).transformDirection(rp.g.matrixWorld), back=new THREE.Vector3(0,0,-1).transformDirection(rp.g.matrixWorld), down=new THREE.Vector3(0,-1,0);
+  const sxP=Math.sign(aP.position.x)||1, sxS=-sxP;
+  const poleP=down.clone().addScaledVector(sideV,0.85*sxP).addScaledVector(back,0.3), poleS=down.clone().addScaledVector(sideV,0.45*sxS).addScaledVector(back,0.1);
+  const tr=1-Math.abs(A.hsC); /* 0 parado, 1 no meio da troca */
+  const gp=new THREE.Vector3(G.R[0],G.R[1],G.R[2]), lp=new THREE.Vector3(G.L[0],G.L[1],G.L[2]);
+  const tP=gp.clone(), tS=lp.clone(); if(tr>0.02){ tP.lerp(lp,tr*0.5); tS.lerp(gp,tr*0.5); tP.y+=0.05*tr; tS.y-=0.03*tr; }
+  /* apoio: na pistola livre e na corrida tática com pistola a mão de apoio solta */
+  let supW=ST.sup?1:0; if(cls==='pistol') supW=Math.max(aimW,cmbK*(1-sprW*0.6))*(1-sprW*0.85);
+  if(cls!=='pistol') supW*=1-0.0*sprW;
+  /* ações da mão de apoio: recarga, bomba, ferrolho */
+  let sT=null, pT=null; const kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1);
+  if(rl>=0){ const res=svTpReloadHands(rlk,rl,G,cls,mir,S.relT); if(res.s) sT=res.s; if(res.p) pT=res.p; supW=Math.max(supW,res.sw==null?1:res.sw); }
+  if(SVTP.act>0){ SVTP.act=Math.max(0,SVTP.act-dt); const k=1-SVTP.act/0.55;
+    if(SVTP.actK==='pump'){ const e=Math.sin(Math.PI*kOf(0.1,0.9,k)); sT=lp.clone().add(new THREE.Vector3(0,0,-0.11*e)); }
+    else if(SVTP.actK==='bolt'){ const e=Math.sin(Math.PI*kOf(0.05,0.95,k)); pT=gp.clone().lerp(new THREE.Vector3(G.cx+mir*-0.05,G.R[1]+0.07,G.R[2]+0.08-0.07*kOf(0.3,0.6,k)),e); } }
+  const PW=new THREE.Vector3(), SW=new THREE.Vector3();
+  if(aP.userData.hand) aP.userData.hand.rotation.set(0.1,0,0); if(aS.userData.hand) aS.userData.hand.rotation.set(0.25,0,0);
+  rp.gunH.localToWorld(PW.copy(pT||tP)); svTpReach(rp,aP,PW,poleP,1);
+  rp.gunH.localToWorld(SW.copy(sT||tS)); if(sT&&sT._w) SW.copy(sT._w);
+  const slS=SVTP.slS||0; if(slS>0.01&&cls==='pistol'){ const gp2=new THREE.Vector3(-Math.sign(aS.position.x)*-0.38,0.1,-0.1); rp.body.localToWorld(gp2); SW.lerp(gp2,slS); supW=Math.max(supW,slS); }
+  svTpReach(rp,aS,SW,poleS,J('supw',supW,10));
+  /* dedos: indicador no gatilho só em combate */
+  const trig=cmbK>0.5?0.35:0.08;
+  svTpFing(aP,[0.75,trig,1,1,1]); svTpFing(aS,supW>0.5?[0.55,0.75,0.85,0.9,0.95]:[0.35,0.4,0.5,0.55,0.6]);
+  if(cls==='pistol'&&supW>0.5) svTpFing(aS,[0.6,0.9,0.95,1,1]); }
+/* pistola na mão (braço por ângulos): a arma sai da mão */
+function svTpHandPose(rp,arm,G,mir){ const S=SVTP.S, mv=SVTP.mv, run=SVTP.run; const J=(k,t,r)=>svTpJ(k,t,1/60,r);
+  const legSw=SVTP.legSw||0, sgn=(arm===rp.parts.armL)?1:-1, s=(sgn>0?legSw:-legSw)*lerp(0.12,0.3,SVTP.trot)*mv;
+  svTpArm(arm,-0.22+s*0.6,0.12,0,0.45+0.25*SVTP.trot*mv);
+  rp.g.updateMatrixWorld(true); const hd=arm.userData.hand; const m=new THREE.Matrix4().multiplyMatrices(SVTPV.o,hd.matrixWorld);
+  const pp=new THREE.Vector3(), q=new THREE.Quaternion(), sc=new THREE.Vector3(); m.decompose(pp,q,sc);
+  const palm=new THREE.Vector3(0,-0.075,0.01).applyQuaternion(q).add(pp);
+  q.multiply(new THREE.Quaternion().setFromEuler(SVTPV.eu.set(0.75,0,0,'YXZ')));
+  const loc=new THREE.Vector3(G.R[0],G.R[1],G.R[2]).applyQuaternion(q); return {p:palm.sub(loc),q}; }
+/* recarga por tipo: alvo da mão de apoio (e às vezes da primária), no espaço da arma */
+function svTpReloadHands(kind,k,G,cls,mir,T){ const V=(x,y,z)=>new THREE.Vector3(x,y,z), R=G.R, L=G.L, kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1), ez=svTpEase;
+  const well=V(G.cx,G.y0-0.02,R[2]+(G.pist?0:0.1)), belt=V(G.cx+mir*0.18,G.y0-0.3,R[2]-0.12), port=V(G.cx,G.y0+0.03,R[2]+0.14), top=V(G.cx-mir*0.03,G.top+0.02,R[2]+0.04);
+  const pathS=(pts,x)=>{ const n=pts.length-1, f=clamp(x,0,0.9999)*n, i=Math.floor(f); return pts[i].clone().lerp(pts[i+1],ez(f-i)); };
+  if(kind==='mag'||kind==='belt'){ const hg=V(L[0],L[1],L[2]);
+    const pts=G.pist?[hg,well,well.clone().add(V(0,-0.12,-0.02)),belt,belt,well.clone().add(V(0,-0.05,0)),well,top,top.clone().add(V(0,0,-0.07)),hg]
+      :[hg,well,well.clone().add(V(mir*0.05,-0.14,0)),belt,belt,well.clone().add(V(0,-0.06,0)),well,V(G.cx-mir*0.06,R[1]+0.05,R[2]+0.1),V(G.cx-mir*0.06,R[1]+0.05,R[2]+0.02),hg];
+    return {s:pathS(pts,k)}; }
+  if(kind==='rev'){ const hg=V(L[0],L[1],L[2]); const cyl=V(G.cx-mir*0.04,R[1]+0.03,R[2]+0.06);
+    return {s:pathS([hg,cyl,cyl,belt,belt,cyl,cyl,cyl.clone().add(V(mir*0.03,0,0)),hg],k)}; }
+  if(kind==='shell'||kind==='xbow'){ const hg=V(L[0],L[1],L[2]); const n=kind==='xbow'?1:Math.max(2,Math.min(6,Math.round(T/0.45))); const tgt=kind==='xbow'?V(G.cx,G.top+0.02,R[2]+0.2):port;
+    if(kind==='xbow'){ const quiv=V(G.cx+mir*0.12,G.top+0.25,R[2]-0.35); return {s:pathS([hg,quiv,quiv,tgt,tgt.clone().add(V(0,0,-0.15)),hg],k)}; }
+    const kk=kOf(0.05,0.9,k), c=kk*n, i=Math.floor(c), f=c-i; const e=Math.sin(Math.PI*f); const p=belt.clone().lerp(tgt,f<0.55?ez(f/0.55):1-ez((f-0.55)/0.45)*0.9);
+    if(k<0.05) return {s:hg.clone().lerp(belt,ez(k/0.05))}; if(k>0.9){ const e2=ez(kOf(0.9,1,k)); const pump=hg.clone().add(V(0,0,-0.11*Math.sin(Math.PI*e2))); return {s:pump}; } return {s:p}; }
+  if(kind==='break'){ const hg=V(L[0],L[1],L[2]); return {s:pathS([hg,hg.clone().add(V(0,-0.05,0)),belt,belt,port,port,hg],k)}; }
+  if(kind==='bolt'){ const hg=V(L[0],L[1],L[2]), bolt=V(G.cx-mir*0.05,R[1]+0.07,R[2]+0.08), boltB=bolt.clone().add(V(0,0.02,-0.08)), gp=V(R[0],R[1],R[2]);
+    const p=k<0.18?gp.clone().lerp(bolt,ez(k/0.18)):k<0.3?bolt.clone().lerp(boltB,ez((k-0.18)/0.12)):k<0.75?boltB:k<0.88?boltB.clone().lerp(bolt,ez((k-0.75)/0.13)):bolt.clone().lerp(gp,ez((k-0.88)/0.12));
+    const s=k>0.3&&k<0.75?pathS([V(L[0],L[1],L[2]),belt,top,top,V(L[0],L[1],L[2])],(k-0.3)/0.45):null; return {p,s:s||V(L[0],L[1],L[2])}; }
+  return {}; }
+
+/* ---------------- arma branca e desarmado ---------------- */
+function svTpPropFor(rp,id){ if(SVTP.propId===id&&SVTP.prop) return SVTP.prop; if(SVTP.prop&&SVTP.prop.parent) SVTP.prop.parent.remove(SVTP.prop); SVTP.prop=null; SVTP.propId=id; if(!id) return null;
+  let m=null; try{ if(typeof svM3Model==='function') m=svM3Model(id); }catch(e){} if(!m){ try{ m=buildKnifeModel(BASE_ITEM,false); m.rotation.set(0,0,0); }catch(e){} }
+  if(!m) return null; const g=new THREE.Group(); g.add(m); g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); SVTP.prop=g; return g; }
+/* arma branca presa na mão (uma mão): cabo atravessando o punho; rx inclina a ponta (0 = para a frente) */
+function svTpPropHand(rp,pr,arm,rx,rz){ if(pr.parent!==rp.g) rp.g.add(pr); rp.g.updateMatrixWorld(true); const hd=arm.userData.hand, M=SVTPV.m;
+  M.copy(rp.g.matrixWorld).invert().multiply(hd.matrixWorld); const loc=SVTPV.n.compose(SVTPV.e.set(0,-0.075,0.02),SVTPV.q.setFromEuler(SVTPV.eu.set(Math.PI/2+rx,0,rz||0)),SVTPV.f.set(1,1,1));
+  M.multiply(loc); M.decompose(pr.position,pr.quaternion,pr.scale); pr.updateMatrixWorld(true); }
+/* arma de duas mãos por postura: g cabo (no peito), d direção do cabo, e para onde o fio aponta */
+function svTpPropPose(rp,pr,upM,upQ,mir,g,d,e){ if(pr.parent!==rp.g) rp.g.add(pr);
+  pr.position.set(-mir*g[0],g[1],g[2]).applyMatrix4(upM);
+  const Y=SVTPV.a.set(-mir*d[0],d[1],d[2]).normalize().applyQuaternion(upQ), E=SVTPV.b.set(-mir*e[0],e[1],e[2]).applyQuaternion(upQ);
+  const X=E.addScaledVector(Y,-E.dot(Y)); if(X.lengthSq()<1e-6) X.set(1,0,0); X.normalize(); const Z=SVTPV.c.crossVectors(X,Y);
+  pr.quaternion.setFromRotationMatrix(SVTPV.o.makeBasis(X,Y,Z)); pr.scale.set(1,1,1); pr.updateMatrixWorld(true); }
+const SVTP_M2={ rest:{g:[0.11,1.17,0.2],d:[0.22,0.6,-0.77],e:[1,0.2,0]}, run:{g:[0.15,1.0,0.25],d:[-0.62,0.74,0.12],e:[0,0,1]}, guard:{g:[0.12,1.3,0.12],d:[0.25,0.72,-0.6],e:[0,0.5,0.8]},
+  /* tacada: do lado da arma para o outro (back = ao contrário) */
+  gW:{g:[0.3,1.28,-0.05],d:[0.35,0.55,-0.75],e:[-0.3,0,1]}, gH:{g:[0.02,1.12,0.38],d:[-0.25,0.08,1],e:[-1,0,0.1]}, gF:{g:[-0.25,1.22,0.12],d:[-0.8,0.35,-0.45],e:[0,0,-1]},
+  /* machado: por cima da cabeça */
+  mW:{g:[0.06,1.62,0.02],d:[0.05,0.3,-0.95],e:[0,1,0]}, mH:{g:[0.03,1.08,0.45],d:[0,-0.45,0.9],e:[0,-0.9,-0.45]}, mF:{g:[0.02,0.88,0.33],d:[0,-0.9,0.3],e:[0,-0.3,-0.95]} };
+function svTpLerpPose(a,b,t){ const L=(x,y)=>[lerp(x[0],y[0],t),lerp(x[1],y[1],t),lerp(x[2],y[2],t)]; return {g:L(a.g,b.g),d:L(a.d,b.d),e:L(a.e,b.e)}; }
+function svTpMirX(p){ return {g:[-p.g[0],p.g[1],p.g[2]],d:[-p.d[0],p.d[1],p.d[2]],e:[-p.e[0],p.e[1],p.e[2]]}; }
+function svTpMelee(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r), {h,cls,mv,run,trot,cr,cmbK,pitch,legSw,idle,aP,aS}=A;
+  const id=S.w&&S.w.indexOf('mel:')===0?S.w.slice(4):null; const two=cls==='mel2';
+  const pr=svTpPropFor(rp,id); if(pr) pr.visible=true;
+  const M=S.mel||(S.kn>0?{k:S.kn,hk:0.4,st:two?'svgolpe':'svtalho',back:false}:null), guard=cmbK;
+  const fist=[1,1,1,1,1], kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1), ez=svTpEase;
+  if(!id){ /* desarmado: guarda de boxe em combate */
+    if(guard>0.01){ const ws=guard; for(const [arm,lead] of [[aP,0],[aS,1]]){ const p0=arm.rotation.x, e0=-arm.userData.fo.rotation.x;
+        svTpArm(arm,lerp(p0,-0.95-lead*0.15,ws),lerp(arm.rotation.z*Math.sign(arm.position.x||1),0.32,ws),lerp(0,0.25,ws),lerp(e0,2.2-lead*0.15,ws)); } svTpFing(aP,fist); svTpFing(aS,fist); }
+    if(M&&M.st==='soco') svTpSwing(rp,dt,S,M,A,null,false,null); return; }
+  if(two&&pr){ /* duas mãos: no ombro, atravessada na corrida, guarda; golpes por postura */
+    const up=svTpRig(rp).up; rp.g.updateMatrixWorld(true); const gInv=SVTPV.o.copy(rp.g.matrixWorld).invert(), upM=new THREE.Matrix4().multiplyMatrices(gInv,up.matrixWorld);
+    const upQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(upM));
+    let P=svTpLerpPose(SVTP_M2.rest,SVTP_M2.run,J('m2run',run*(1-guard),6)); P=svTpLerpPose(P,SVTP_M2.guard,guard);
+    const sb=Math.sin(SVTP.ph*2)*0.012*mv; P.g[1]-=Math.abs(sb);
+    let swing=0;
+    if(M){ const k=M.k, hk=M.hk; const axe=M.st==='svmachado'; let W=axe?SVTP_M2.mW:SVTP_M2.gW, H=axe?SVTP_M2.mH:SVTP_M2.gH, F=axe?SVTP_M2.mF:SVTP_M2.gF;
+      if(!axe&&M.back){ W=svTpMirX(W); H=svTpMirX(H); F=svTpMirX(F); }
+      const a=ez(kOf(0,hk*0.8,k)), b=kOf(hk*0.8,hk*1.0,k), c=ez(kOf(hk*1.0,hk*1.25,k)), r=ez(kOf(hk*1.3,1,k));
+      let Q=svTpLerpPose(P,W,a); if(b>0) Q=svTpLerpPose(W,H,b); if(c>0) Q=svTpLerpPose(H,F,c); if(r>0) Q=svTpLerpPose(F,P,r); P=Q;
+      swing=axe?0:(M.back?-1:1)*(b>0&&r===0?lerp(1,-1,Math.max(b,c)*0.5+c*0.5):a>0?a:0);
+      const tw=(axe?0:(M.back?-1:1))*(a*(1-b)*0.55-Math.max(b,c)*0.7)*(1-r); parts.chest.rotation.y+=-h*tw*0.9; parts.body.rotation.y+=-h*tw*0.35;
+      if(axe){ parts.chest.rotation.x+=-0.22*a*(1-b)+0.4*Math.max(b,c)*(1-r); } }
+    svTpPropPose(rp,pr,upM,upQ,h,P.g,P.d,P.e);
+    const tP=new THREE.Vector3(0,0.03,0), tS=new THREE.Vector3(0,0.19,0); pr.localToWorld(tP); pr.localToWorld(tS);
+    const sideV=new THREE.Vector3(1,0,0).transformDirection(rp.g.matrixWorld), dn=new THREE.Vector3(0,-1,0), sxP=Math.sign(aP.position.x)||1;
+    svTpReach(rp,aP,tP,dn.clone().addScaledVector(sideV,0.8*sxP),1);
+    const supW=J('m2s',M?1:lerp(lerp(0.15,1,run),1,guard),8);
+    svTpReach(rp,aS,tS,dn.clone().addScaledVector(sideV,-0.6*sxP),supW); svTpFing(aP,fist); svTpFing(aS,supW>0.5?fist:[0.4,0.45,0.5,0.55,0.6]); return; }
+  /* uma mão: pendurada relaxada, em guarda levantada; golpe diagonal */
+  const p0=aP.rotation.x, e0=-aP.userData.fo.rotation.x;
+  svTpArm(aP,lerp(p0,-0.85,guard),lerp(0.1,0.22,guard),lerp(0,0.3,guard),lerp(e0,1.65,guard)); svTpFing(aP,fist);
+  if(guard>0.01){ const p1=aS.rotation.x, e1=-aS.userData.fo.rotation.x; svTpArm(aS,lerp(p1,-0.6,guard*0.8),lerp(0.1,0.25,guard),0.2*guard,lerp(e1,1.9,guard*0.8)); }
+  const longW=id==='cano_m'||id==='pe_de_cabra'||id==='cano'; let rx=lerp(longW?1.25:0.55,-0.35,guard), rz=0;
+  if(M){ const r=svTpSwing(rp,dt,S,M,A,id,false,pr); if(r) { rx=r.rx; rz=r.rz||0; } }
+  if(pr) svTpPropHand(rp,pr,aP,rx,rz); }
+/* golpes de uma mão e socos: preparação, batida (no hk) e acompanhamento; corpo gira junto */
+function svTpSwing(rp,dt,S,M,A,id,two,pr){ const parts=rp.parts, {h,aP,aS}=A, k=M.k, hk=M.hk; const kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1), ez=svTpEase;
+  const pre=ez(kOf(0,hk*0.85,k)), hit=ez(kOf(hk*0.7,hk*1.05,k)), rec=ez(kOf(hk*1.1,1,k)); const wind=pre*(1-hit), str=hit*(1-rec);
+  const chest=parts.chest, body=parts.body; const side=M.back?-1:1;
+  if(M.st==='soco'){ /* jab (lado de apoio) e direto (lado da arma) alternados */
+    const arm=M.back?aS:aP, ext=Math.sin(Math.PI*kOf(0.1,0.75,k));
+    svTpArm(arm,lerp(-1.0,-1.5,ext),lerp(0.32,0.05,ext),0.2,lerp(2.2,0.15,ext)); svTpFing(arm,[1,1,1,1,1]);
+    const s=(arm===parts.armL?-1:1); chest.rotation.y+=s*0.38*ext; body.rotation.y+=s*0.12*ext; chest.rotation.x+=0.08*ext; return null; }
+  const tal=M.st==='svtalho'; const s2=side*(aP===parts.armL?1:-1);
+  svTpArm(aP,lerp(lerp(-0.7,-1.9,wind),-0.8,str),lerp(lerp(0.3,0.9,wind*(side>0?1:0.2)),-0.1,str),lerp(0.6*side,-0.5*side,hit),lerp(lerp(1.5,1.9,wind),0.4,str));
+  chest.rotation.y+=lerp(0.5*s2,-0.6*s2,hit)*(1-rec*0.6); chest.rotation.x+=0.12*str; body.rotation.y+=lerp(0.12*s2,-0.15*s2,hit);
+  return {rx:-0.25+lerp(0.8,-0.3,hit)*(tal?1:0.7)}; }
+
+/* ---------------- caído: rastejando ---------------- */
+function svTpDown(rp,parts,R,dt,spd){ const body=parts.body, cyc=0.9; SVTP.crawlPh=(SVTP.crawlPh||0)+spd*dt/cyc*Math.PI*2+dt*0.4;
+  const c=SVTP.crawlPh, s=Math.sin(c);
+  body.rotation.set(1.42,0,s*0.08,'YXZ');
+  { const Hp=SVTPV.e.set(0,R.hipY,0), rot=SVTPV.f.copy(Hp).applyQuaternion(body.quaternion); body.position.set(-rot.x,0.2-rot.y,-0.45-rot.z); }
+  if(rp.legL){ rp.legL.rotation.set(0.05+Math.max(0,s)*-0.5,0,-0.12); if(rp.kneeL) rp.kneeL.rotation.set(0.3+Math.max(0,s)*0.9,0,0); }
+  if(rp.legR){ rp.legR.rotation.set(0.05+Math.max(0,-s)*-0.5,0,0.12); if(rp.kneeR) rp.kneeR.rotation.set(0.3+Math.max(0,-s)*0.9,0,0); }
+  const X=parts._svX; if(X){ X.fL.a=0.9; X.fR.a=0.9; X.fL.t=0; X.fR.t=0; } }
+function svTpDownArms(rp,parts,dt,S,A){ const c=SVTP.crawlPh||0, s=Math.sin(c);
+  for(const [arm,sg] of [[parts.armL,1],[parts.armR,-1]]){ const r=Math.max(0,s*sg), p=Math.max(0,-s*sg); svTpArm(arm,-2.6+r*0.6-p*0.4,0.35,0,0.9+p*0.9); svTpFing(arm,[0.5,0.6,0.7,0.7,0.7]); }
+  if(rp.gunH) rp.gunH.visible=false; }
+
+/* ---------------- tiro: recuo por classe, bomba e ferrolho ---------------- */
+const SVTP_RK={pistol:[1.0,0.9],smg:[0.45,0.35],rifle:[0.8,0.6],shotgun:[1.7,1.4],heavy:[1.0,0.7]};
+v9On('fire',()=>{ if(!(typeof tpsLive==='function'&&tpsLive())||!SVTP.on) return; const s=curSlot&&curSlot(); const id=s&&s.id; const c=svTpCls(id), r=SVTP_RK[c]||[0.8,0.6];
+  const big=id==='ptrs'?1.6:id==='python'?1.4:1; const J=SVTP.J; J.rk=J.rk||{x:0,v:0}; J.rkr=J.rkr||{x:0,v:0}; J.rk.v+=r[0]*big*6; J.rkr.v+=r[1]*big*7;
+  if(id==='trench'){ SVTP.act=0.55; SVTP.actK='pump'; } else if(id==='kar98k'){ SVTP.act=0.55; SVTP.actK='bolt'; } });
+
+/* ---------------- troca de ombro (X) ---------------- */
+function svTpShoulder(){ SVTP.shT=SVTP.shT>0?-1:1; try{ localStorage.setItem('bdm_sv_ombro',String(SVTP.shT)); }catch(e){} try{ Snd.ui('tick'); }catch(e){} }
+addEventListener('keydown',e=>{ if(e.code!=='KeyX'||e.repeat||CUR!=='surv'||G.state!=='playing'||!SVTP.on) return; if(!(typeof tpsLive==='function'&&tpsLive())) return;
+  if((typeof CON!=='undefined'&&CON.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof SVI!=='undefined'&&SVI.open)) return; e.preventDefault(); e.stopImmediatePropagation(); svTpShoulder(); },true);
+try{ const i=KB_ACT.findIndex(a=>a[0]==='KeyX'); if(i>=0) KB_ACT[i][1]='Ultimate · trocar de ombro (3ª pessoa)'; kbRender(); }catch(e){}
+
+/* ---------------- ligações ---------------- */
 /* o 90 chama tpsBody todo quadro: passa a ser este */
 { const b0=tpsBody; tpsBody=function(dt){ if(!SVTP.on) return b0.apply(this,arguments); return svTpBody(dt); }; }
-{ const a0=animAvatar; animAvatar=function(rp,dt){ if(SVTP.on&&CUR==='surv'&&typeof TPS!=='undefined'&&rp===TPS.rp){ svTpAnim(rp,dt||0.016); try{ svAnAvatar(rp,dt||0.016); }catch(e){} try{ svKkAvatar(rp,dt||0.016); }catch(e){} return; } return a0.apply(this,arguments); }; }
+{ const a0=animAvatar; animAvatar=function(rp,dt){ if(SVTP.on&&CUR==='surv'&&typeof TPS!=='undefined'&&rp===TPS.rp){ svTpAnim(rp,dt||0.016); if(!(SVTP.S&&SVTP.S.down)){ try{ svAnAvatar(rp,dt||0.016); }catch(e){} try{ svKkAvatar(rp,dt||0.016); }catch(e){} } return; } return a0.apply(this,arguments); }; }
+/* caído (cooperativo): continua na terceira pessoa, rastejando */
+{ const t0=tpsLive; tpsLive=function(){ if(SVTP.on&&P.down===1&&TPS.on&&CUR==='surv'&&(G.state==='playing'||G.state==='paused')){ const d=P.down; P.down=0; try{ return t0.apply(this,arguments); } finally{ P.down=d; } } return t0.apply(this,arguments); }; }
+/* arma branca não fica pendurada na mão quando sai da terceira pessoa */
+v9On('always',()=>{ if(SVTP.prop&&!SVTP.fake&&(!SVTP.S||!(typeof tpsLive==='function'&&tpsLive())||!(SVTP.S.cls==='mel1'||SVTP.S.cls==='mel2'))) SVTP.prop.visible=false; });
 /* desligar volta o corpo para a pose do jogo */
-function svTpReset(){ const rp=typeof TPS!=='undefined'&&TPS.rp; SVTP.J={}; SVTP.F=null; SVTP.ox=null; if(rp&&rp.parts){ rp.parts.body.rotation.set(0,0,0); rp.parts.body.position.set(0,0,0); if(rp.legL) rp.legL.rotation.z=0; if(rp.legR) rp.legR.rotation.z=0; } }
+function svTpReset(){ const rp=typeof TPS!=='undefined'&&TPS.rp; SVTP.J={}; SVTP.F=null; SVTP.ox=null; SVTP.airT=0; SVTP.landT=null;
+  if(rp&&rp.parts){ const p=rp.parts; p.body.rotation.set(0,0,0); p.body.position.set(0,0,0); p.chest.rotation.set(0,0,0); p.head.rotation.set(0,0,0); p._svX=null;
+    for(const a of [p.armL,p.armR]){ if(a&&a.userData){ a.userData.clav=null; if(a.userData.sh0) a.position.copy(a.userData.sh0); a.userData.fc=null; } }
+    if(rp.legL) rp.legL.rotation.set(0,0,0); if(rp.legR) rp.legR.rotation.set(0,0,0); }
+  if(SVTP.prop){ SVTP.prop.visible=false; } }
 v9On('reset',()=>{ try{ svTpReset(); }catch(e){} });
-CMDS.sv_tps2={d:'sv_tps2 [0|1] · animação nova da terceira pessoa (corpo vira para onde anda, diagonal, corrida)',f:a=>{ if(a&&a[0]!=null) SVTP.on=a[0]!=='0'; else SVTP.on=!SVTP.on; svTpReset(); try{ localStorage.setItem('bdm_sv_tps2',SVTP.on?'1':'0'); }catch(e){} cprint('terceira pessoa nova: '+(SVTP.on?'ligada':'desligada')); }};
+CMDS.sv_tps2={d:'sv_tps2 [0|1] · animação nova da terceira pessoa (estilo Arc Raiders)',f:a=>{ if(a&&a[0]!=null) SVTP.on=a[0]!=='0'; else SVTP.on=!SVTP.on; svTpReset(); try{ localStorage.setItem('bdm_sv_tps2',SVTP.on?'1':'0'); }catch(e){} cprint('terceira pessoa nova: '+(SVTP.on?'ligada':'desligada')); }};
+CMDS.sv_ombro={d:'sv_ombro · troca o ombro da câmera e a mão da arma (tecla X na terceira pessoa)',f:()=>{ svTpShoulder(); cprint('ombro: '+(SVTP.shT>0?'direito':'esquerdo')); }};
 /* mira do meio: em primeira pessoa some ao mirar (mira-se pela arma); na terceira pessoa fica, mais fechada */
 { const s0=setCross; setCross=function(gap,op){ if(CUR==='surv'&&typeof tpsLive==='function'&&tpsLive()&&!P.down){ op=1; gap=Math.max(2,Math.round(gap*(1-0.55*(P.ads||0)))); } return s0.call(this,gap,op); }; }
+
+/* ---------------- teste: folha de poses (tests/dev/tps_sheet.py) ---------------- */
+function svTpSheetTile(sc){ const s=sc.s||{}; TPS.on=true; const rp=tpsAvatar(); SVTP.fake=Object.assign({},s); if(sc.w!=null) SVTP.fake.w=sc.w;
+  { const sh=s.sh!=null?s.sh:1; SVTP.shT=s.shT!=null?s.shT:sh; SVTP.hs=sh; SVTP.sh=sh; s.sh=sh; }
+  if(sc.reset!==false){ SVTP.J={}; SVTP.F=0; SVTP.ph=sc.ph||0; SVTP.airT=0; SVTP.landT=null; SVTP.t=sc.t0||0; SVTP.wl=s.wl!=null?s.wl:1; SVTP.wlT=99; SVTP.lookT=99; SVTP.lkYT=0; SVTP.lkPT=0; SVTP.act=0; }
+  if(s.sh!=null){ SVTP.J.shc=s.sh; SVTP.J.shh=s.sh; }
+  const dt=1/60, n=Math.round((sc.sec||1.2)/dt); const oy=s.y||0;
+  for(let i=0;i<n;i++){ if(s.jump){ const tt=i*dt; SVTP.fake.y=Math.max(0,4.6*tt-9.8*tt*tt*0.5*1.15); SVTP.fake.vy=4.6-9.8*1.15*tt; if(SVTP.fake.y<=0&&tt>0.1){ SVTP.fake.y=0; SVTP.fake.vy=0; } }
+    if(s.relSweep) SVTP.fake.rel=i/n; if(s.melSweep) SVTP.fake.mel={k:Math.min(1,(s.melK!=null?s.melK:1)*i/n),hk:0.45,st:s.melSweep,back:!!s.back};
+    if(sc.fireAt!=null&&i===Math.round(sc.fireAt/dt)){ const J=SVTP.J; J.rk=J.rk||{x:0,v:0}; J.rkr=J.rkr||{x:0,v:0}; J.rk.v+=6; J.rkr.v+=6; }
+    svTpBody(dt); }
+  const W=300,H=380; let r=window.__svTpR; if(!r){ r=window.__svTpR=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.setPixelRatio(1); }
+  const sc3=new THREE.Scene(); sc3.background=new THREE.Color(0x3b4048); sc3.add(new THREE.HemisphereLight(0xffffff,0x445,1.0)); const dl=new THREE.DirectionalLight(0xffffff,0.8); dl.position.set(2,4,3); sc3.add(dl);
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(6,6,12,12),new THREE.MeshBasicMaterial({color:0x666a70,wireframe:true})); gr.rotation.x=-Math.PI/2; sc3.add(gr);
+  const g=rp.g, par=g.parent, p0=g.position.clone(); const ry=g.rotation.y; sc3.add(g); g.position.set(0,(SVTP.fake.y||0),0); g.visible=true; g.updateMatrixWorld(true);
+  const cam=new THREE.PerspectiveCamera(34,W/H,0.05,50); const C={perto:[1.0,1.5,-1.5],pertoT:[0.9,1.6,1.5],perto2:[-1.1,1.5,-1.4],tras:[0,1.15,3.6],frente:[0,1.15,-3.6],lado:[3.6,1.0,0],ladoE:[-3.6,1.0,0],'34':[2.4,1.3,-2.6],'34t':[2.3,1.4,2.6],cima:[0.01,4.2,0.6]}[sc.cam||'34']||[2.4,1.3,-2.6];
+  cam.position.set(C[0],C[1]+(SVTP.fake.y||0),C[2]); cam.lookAt(0,(sc.ly||(/perto/.test(sc.cam||'')?1.25:0.85))+(SVTP.fake.y||0),0); const lab=rp.label&&rp.label.visible; if(rp.label) rp.label.visible=false;
+  r.render(sc3,cam); const url=r.domElement.toDataURL('image/png'); if(rp.label) rp.label.visible=lab; par.add(g); g.position.copy(p0); SVTP.fake=null; return url; }

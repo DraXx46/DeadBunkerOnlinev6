@@ -18,6 +18,26 @@ const SVG={grass:0,road:1,side:2,floor:3,conc:4,dirt:5,forest:6,park:7,water:8};
 // a cidade é sempre a mesma (desenhada por esta semente); o que muda a cada campanha é o ponto de partida, o que tem nos móveis e os zumbis
 const SV_MAP_SEED=0x0D8B2611;
 const SVS={none:0,wall:1,win:2,fence:3,tree:4,car:5,pump:6,water:7};
+/* plantas dos locais especiais: as divisórias de sorteio do mkB saem e entra a planta do tipo (b.zones guarda os cômodos para a decoração do AO).
+   Não usa sorteio: só mexe nas células de dentro, então o resto da cidade (e as gravações) continua igual. Porta sempre no lado de cima (z0). */
+const SVLAY={igreja:1,delegacia:1,bombeiros:1,hospital:1,escola:1,mercado:1,farmacia:1,armas:1};
+function svLayout(b,SK,WD,BI,id){ const {x0,z0,x1,z1,type}=b, w=x1-x0, d=z1-z0, mu=Math.floor((x0+x1)/2), hz=z0+Math.floor(d/2);
+  for(let v=z0+1;v<z1;v++) for(let u=x0+1;u<x1;u++){ const k=id(u,v); if(SK[k]===SVS.wall) SK[k]=SVS.none; }
+  const hw=(v,ua,ub,gaps)=>{ for(let u=ua;u<=ub;u++){ if(u<=x0||u>=x1||gaps.includes(u)) continue; const k=id(u,v); SK[k]=SVS.wall; WD[k]=1; } };
+  const vw=(u,va,vb,gaps)=>{ for(let v=va;v<=vb;v++){ if(v<=z0||v>=z1||gaps.includes(v)) continue; const k=id(u,v); SK[k]=SVS.wall; WD[k]=2; } };
+  const Z=(t,a,c,e,f)=>({t,x0:a,z0:c,x1:e,z1:f}); let zones;
+  if(type==='igreja'){ hw(z1-4,x1-4,x1-1,[]); vw(x1-4,z1-3,z1-1,[z1-2]); zones=[Z('nave',x0+1,z0+1,x1-1,z1-1),Z('sacristia',x1-3,z1-3,x1-1,z1-1)]; }
+  else if(type==='delegacia'){ hw(hz,x0+1,x1-1,[x0+2,mu]); vw(mu-2,hz+1,z1-1,[hz+2]); zones=[Z('recepcao',x0+1,z0+1,x1-1,hz-1),Z('escritorio',x0+1,hz+1,mu-3,z1-1),Z('celas',mu-1,hz+1,x1-1,z1-1)]; }
+  else if(type==='bombeiros'){ hw(hz,x0+1,x1-1,[x0+2,x1-2,mu]); vw(mu+1,hz+1,z1-1,[]); zones=[Z('garagem',x0+1,z0+1,x1-1,hz-1),Z('dormitorio',x0+1,hz+1,mu,z1-1),Z('cozinha',mu+2,hz+1,x1-1,z1-1)]; }
+  else if(type==='hospital'){ hw(hz,x0+1,x1-1,[x0+2,x1-2,mu-1,mu]); vw(mu-2,hz+1,z1-1,[hz+3]); vw(mu+1,hz+1,z1-1,[hz+3]);
+    zones=[Z('recepcao',x0+1,z0+1,x1-1,hz-1),Z('enfermaria',x0+1,hz+1,mu-3,z1-1),Z('corredor',mu-1,hz+1,mu,z1-1),Z('enfermaria',mu+2,hz+1,x1-1,z1-1)]; }
+  else if(type==='escola'){ const n=Math.max(2,Math.round((w-1)/7)), cut=[]; for(let i=1;i<n;i++){ let u=x0+Math.round(i*w/n); if(u===mu) u++; cut.push(u); }
+    const edges=[x0].concat(cut,[x1]), gaps=[mu]; zones=[Z('patio',x0+1,z0+1,x1-1,hz-1)];
+    for(let i=0;i<edges.length-1;i++){ const a=edges[i]+1, c=edges[i+1]-1; gaps.push(Math.floor((a+c)/2)); zones.push(Z('sala',a,hz+1,c,z1-1)); }
+    hw(hz,x0+1,x1-1,gaps); for(const u of cut) vw(u,hz+1,z1-1,[]); }
+  else if(type==='mercado'){ hw(z1-4,x0+1,x1-1,[x0+3,x1-3]); zones=[Z('loja',x0+1,z0+1,x1-1,z1-5),Z('estoque',x0+1,z1-3,x1-1,z1-1)]; }
+  else { hw(z1-4,x0+1,x1-1,[x1-3]); zones=[Z('loja',x0+1,z0+1,x1-1,z1-5),Z('estoque',x0+1,z1-3,x1-1,z1-1)]; }
+  b.zones=zones; b.lay=1; }
 const SVT={   // tipos de prédio: nome na placa, cor da parede, cor do chão, cor do telhado
   casa:{n:'',w:[0xd8cdb4,0xa8bcb0,0xe0d2b8,0xc2a898,0xd8b890,0x9cb0c4,0xe8e2d4,0xc8a87a],f:'#6b4f36',r:0x5a3a2c},
   loja:{n:'',w:[0x8c7a6a,0x9a8f84,0x7d6f62],f:'#7d7a72',r:0x3a3634},
@@ -92,6 +112,7 @@ function svGen(seed){
     const w=x1-x0, d=z1-z0;
     if(w>=10){ const sx=x0+Math.floor(w/2); for(let v=z0+1;v<z1;v++){ const k=id(sx,v); SK[k]=SVS.wall; WD[k]=2; } const g=z0+1+Math.floor(R()*(d-2)); SK[id(sx,g)]=SVS.none; if(d>12) SK[id(sx,Math.min(z1-1,g+Math.floor(d/2)))]=SVS.none; }
     if(d>=12){ const sz=z0+Math.floor(d/2); for(let u=x0+1;u<x1;u++){ const k=id(u,sz); if(SK[k]===SVS.none&&!(w>=10&&u===x0+Math.floor(w/2))) { SK[k]=SVS.wall; WD[k]=1; } } for(const gu of [x0+2,x1-2]) SK[id(gu,sz)]=SVS.none; }
+    if(SVLAY[type]&&side===0) svLayout(b,SK,WD,BI,id);   /* locais especiais: planta própria (sem sorteio: o resto da cidade não muda) */
     // nada encostado do lado de fora da porta
     const [du,dv]=b.door, out=side===0?[0,-1]:side===1?[0,1]:side===2?[-1,0]:[1,0];
     for(let s=1;s<=2;s++){ const k=id(du+out[0]*s,dv+out[1]*s); if(inC(du+out[0]*s,dv+out[1]*s)&&SK[k]!==SVS.wall) SK[k]=SVS.none; }

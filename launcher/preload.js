@@ -11,5 +11,7 @@ contextBridge.exposeInMainWorld('launcher', {
   info: () => ipcRenderer.invoke('info'),
   health: () => ipcRenderer.invoke('health'),
   displayGet: () => ipcRenderer.invoke('display:get'),
-  displaySet: (opts) => ipcRenderer.invoke('display:set', opts)
+  displaySet: (opts) => ipcRenderer.invoke('display:set', opts),
+  onLauncherUpdate: (callback) => ipcRenderer.on('launcher-update', (_event, data) => callback(data)),
+  updateLauncher: () => ipcRenderer.send('launcher-update')
 });

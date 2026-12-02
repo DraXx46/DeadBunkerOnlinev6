@@ -72,3 +72,5 @@ jobs:
           gh release view launcher-latest >/dev/null 2>&1 || \
             gh release create launcher-latest --title "Launcher (Windows)" --notes "Instalador do launcher."
           gh release upload launcher-latest dist/BunkerLauncher-Setup.exe --clobber
+          node -e "require('fs').writeFileSync('dist/launcher.json',JSON.stringify({version:require('./package.json').version}))"
+          gh release upload launcher-latest dist/launcher.json --clobber

@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DEAD BUNKER · Sobreviva à horda</title>
-<meta name="description" content="DEAD BUNKER: tiro em primeira pessoa contra hordas de zumbis, sozinho ou com amigos. Seis personagens, mapas com segredos, chefes, caixas e um launcher para Windows.">
+<title>DEAD BUNKER · Sobrevivência em mundo aberto e Cerco contra a horda</title>
+<meta name="description" content="DEAD BUNKER: zumbis em primeira e terceira pessoa. Modo Sobrevivência numa cidade inteira (loot, fabricação, construção, carros, morte permanente) e o Cerco por rodadas, sozinho ou com amigos.">
 <meta property="og:title" content="DEAD BUNKER">
-<meta property="og:description" content="Feche a porta, recarregue e sobreviva o máximo de rodadas que conseguir.">
-<meta property="og:image" content="img/shots/v9_rua.jpg">
+<meta property="og:description" content="Novo modo Sobrevivência: uma cidade inteira, só o Sargento Moreira e nenhuma segunda chance.">
+<meta property="og:image" content="img/sv/tps.jpg">
 <link rel="icon" href="img/icon.png">
 <style>
 :root{
@@ -226,6 +226,122 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,6vw,4.2rem)
 footer{border-top:1px solid var(--line);padding:2rem;text-align:center;color:var(--dim);font-size:.82rem;letter-spacing:.06em}
 footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
 
+/* ---------- modo sobrevivência ---------- */
+.nav ul a.hot{color:var(--gold)} .nav ul a.hot::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red2);margin-right:.45em;vertical-align:middle;box-shadow:0 0 8px var(--red2);animation:svPulse 1.6s infinite}
+@keyframes svPulse{50%{opacity:.25}}
+.newbadge{display:inline-flex;align-items:center;gap:.6rem;margin-bottom:1.4rem;padding:.4rem .5rem .4rem .45rem;border:1px solid #5a3a12;background:rgba(232,180,74,.08);text-decoration:none;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#e9d3a2;opacity:0;animation:up .9s .1s forwards;transition:border-color .2s,background .2s}
+.newbadge b{background:var(--gold);color:#160f04;padding:.15rem .5rem;font-weight:700;letter-spacing:.18em}
+.newbadge:hover{border-color:var(--gold);background:rgba(232,180,74,.16)}
+.sv{position:relative;padding:8rem 1.5rem 7rem;background:radial-gradient(ellipse at 20% 0%,rgba(122,160,90,.10),transparent 55%),radial-gradient(ellipse at 90% 30%,rgba(200,36,27,.10),transparent 50%),linear-gradient(180deg,var(--bg),#0b0a08 12%,#0b0a08 88%,var(--bg));overflow:hidden}
+.sv .tape{top:0} .sv .tape.b{top:auto;bottom:0;transform:rotate(1deg)}
+.sv-top{display:grid;grid-template-columns:1fr 1.15fr;gap:3rem;align-items:center}
+.sv h2 .g{color:var(--gold)}
+.sv-top>*,.sv-row>*{min-width:0}
+.sv-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.4rem}
+.sv-chips span{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;padding:.4rem .7rem;border:1px solid var(--line2);background:rgba(255,255,255,.03)}
+.sv-chips span.r{border-color:#6a1a14;color:#ff8a7a;background:rgba(200,36,27,.08)}
+/* dia e noite */
+.sv-dn{position:relative;aspect-ratio:16/9;border:1px solid var(--line2);overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sv-dn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.sv-dn .ov{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 180px at var(--fx,50%) var(--fy,55%),transparent 0,rgba(3,4,10,var(--dark,0)) 70%)}
+.sv-dn .hud{position:absolute;left:0;right:0;bottom:0;padding:1rem 1.1rem .9rem;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent);display:grid;grid-template-columns:auto 1fr;gap:.4rem 1rem;align-items:center}
+.sv-dn .clk{font-family:var(--display);font-size:2.2rem;line-height:1;letter-spacing:.04em;min-width:4.2ch}
+.sv-dn .clk small{display:block;font-family:"Segoe UI",system-ui,sans-serif;font-size:.62rem;letter-spacing:.3em;color:var(--muted)}
+.sv-dn input{width:100%;accent-color:var(--gold);cursor:ew-resize}
+.sv-dn .msg{grid-column:1/-1;font-size:.86rem;color:#d8c9b2;min-height:1.4em}
+.sv-dn .eyes{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.sv-dn .eyes i{position:absolute;width:5px;height:3px;border-radius:50%;background:#ff3b2f;box-shadow:0 0 6px #ff3b2f,9px 0 0 #ff3b2f,9px 0 6px #ff3b2f;animation:svBlink 4s infinite}
+@keyframes svBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.sv-dn .tag{position:absolute;top:.8rem;left:.8rem;font-size:.66rem;letter-spacing:.28em;text-transform:uppercase;background:rgba(0,0,0,.6);border:1px solid var(--line2);padding:.25rem .55rem;color:var(--muted)}
+/* teclas */
+.sv-keys{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.6rem}
+.sv-keys button{display:flex;align-items:center;gap:.5rem;padding:.35rem .6rem .35rem .35rem;border:1px solid var(--line);background:rgba(255,255,255,.025);font-size:.8rem;color:var(--muted);transition:border-color .15s,background .15s,color .15s,transform .15s}
+.sv-keys kbd{min-width:1.9rem;padding:.2rem .4rem;font:700 .74rem/1.2 ui-monospace,Consolas,monospace;text-align:center;color:var(--bone);background:#1b1311;border:1px solid #3b2a24;border-bottom-width:3px;border-radius:3px}
+.sv-keys button.on,.sv-keys button:hover{border-color:var(--gold);color:var(--bone);background:rgba(232,180,74,.08);transform:translateY(-2px)}
+.sv-keys button.on kbd{background:var(--gold);color:#160f04;border-color:#8a6a1c}
+.sv-keyinfo{margin-top:.7rem;min-height:1.5em;font-size:.88rem;color:#d3c2a6}
+/* blocos */
+.sv-row{display:grid;grid-template-columns:1.1fr .9fr;gap:2.4rem;margin-top:5.5rem;align-items:start}
+.sv-row.rev{grid-template-columns:.9fr 1.1fr}
+.sv h3.big{font-family:var(--display);font-weight:400;font-size:clamp(1.8rem,3.4vw,2.6rem);text-transform:uppercase;line-height:1;margin:.4rem 0 .8rem}
+.sv p.t{color:var(--muted);font-size:.98rem}
+/* mapa de papel */
+.sv-paper{position:relative;padding:18px 18px 14px;background:#e7dcc1;color:#3a2e1e;transform:rotate(-1.2deg);box-shadow:0 30px 70px rgba(0,0,0,.65),inset 0 0 60px rgba(120,90,40,.35);background-image:linear-gradient(90deg,transparent 49.6%,rgba(90,60,20,.18) 50%,transparent 50.4%),linear-gradient(0deg,transparent 49.6%,rgba(90,60,20,.14) 50%,transparent 50.4%)}
+.sv-paper .hd{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin:0 4px 10px;border-bottom:2px solid #3a2e1e;padding-bottom:6px}
+.sv-paper .hd b{font-family:var(--display);font-weight:400;font-size:1.7rem;letter-spacing:.02em}
+.sv-paper .hd span{font:600 .74rem ui-monospace,Consolas,monospace;color:#6a5638}
+.sv-paper canvas{display:block;width:100%;aspect-ratio:1;cursor:crosshair;touch-action:none;background:#d9ccad}
+.sv-paper .ft{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin:10px 4px 0;font:600 .78rem ui-monospace,Consolas,monospace;color:#5a4830}
+.sv-paper .ft button{font:inherit;color:#3a2e1e;background:none;border:1px solid #8a7450;padding:.25rem .6rem}
+.sv-paper .ft button:hover{background:#3a2e1e;color:#e7dcc1}
+.sv-found{margin-top:1.4rem;display:grid;gap:.45rem;max-height:20rem;overflow:auto;padding-right:.3rem}
+.sv-found>div{display:grid;grid-template-columns:30px 1fr;gap:.7rem;align-items:center;padding:.55rem .7rem;border:1px solid var(--line);background:var(--panel);animation:svIn .45s cubic-bezier(.2,.8,.2,1)}
+.sv-found i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.8rem;color:#fff}
+.sv-found b{display:block;font-size:.84rem;letter-spacing:.08em;text-transform:uppercase}
+.sv-found span{font-size:.82rem;color:var(--muted)}
+.sv-found>.empty{display:block;color:var(--dim);font-size:.86rem;border-style:dashed}
+@keyframes svIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+/* perfil dos zumbis */
+.sv-prof{border:1px solid var(--line2);background:linear-gradient(180deg,rgba(20,14,12,.9),rgba(10,7,6,.9));padding:1.4rem}
+.sv-prof .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.sv-prof .nm{font-family:var(--display);font-size:2.3rem;line-height:1;text-transform:uppercase;letter-spacing:.03em;color:var(--bone);transition:color .2s}
+.sv-prof .nm.spin{color:var(--dim);filter:blur(.6px)}
+.sv-prof .seed{font:600 .72rem ui-monospace,Consolas,monospace;color:var(--dim);letter-spacing:.1em}
+.sv-radio{position:relative;margin:1.1rem 0 1.2rem;padding:.9rem 1rem .9rem 3.2rem;border:1px solid #2e3a24;background:rgba(122,160,90,.06);font-family:ui-monospace,Consolas,monospace;font-size:.86rem;color:#c8d7b2;min-height:4.6em}
+.sv-radio::before{content:"";position:absolute;left:1rem;top:1rem;width:1.4rem;height:1.4rem;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237aa05a' stroke-width='1.8'%3E%3Crect x='3' y='9' width='18' height='12' rx='2'/%3E%3Cpath d='M7 9l10-6M7 15h4M16 15h1'/%3E%3C/svg%3E") center/contain no-repeat}
+.sv-radio .cur{display:inline-block;width:.55em;height:1em;background:#c8d7b2;vertical-align:-2px;animation:svPulse .8s steps(1) infinite}
+.sv-bars{display:grid;grid-template-columns:repeat(2,1fr);gap:.55rem 1.4rem}
+.sv-bars div{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.sv-bars div i{display:block;height:6px;margin-top:.3rem;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.sv-bars div i::after{content:"";position:absolute;inset:0;width:var(--v,50%);background:linear-gradient(90deg,var(--red),var(--red2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.sv-prof .btn{margin-top:1.3rem;min-width:0;width:100%;font-size:1.05rem;padding:.8rem}
+/* sobreviva ao dia */
+.sv-game{border:1px solid var(--line2);background:var(--panel);padding:1.3rem}
+.sv-game .st{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:1rem}
+.sv-game .st b{font-family:var(--display);font-weight:400;font-size:1.7rem;letter-spacing:.03em}
+.sv-game .st span{font:600 .78rem ui-monospace,Consolas,monospace;color:var(--muted)}
+.sv-need{display:grid;grid-template-columns:5.5rem 1fr 3rem;gap:.7rem;align-items:center;margin:.45rem 0;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sv-need i{height:9px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.sv-need i::after{content:"";position:absolute;inset:0;width:var(--v,100%);background:var(--c);transition:width .3s linear}
+.sv-need.low{color:#ff8a7a} .sv-need.low i::after{animation:svPulse .7s infinite}
+.sv-need em{font-style:normal;text-align:right;font-family:ui-monospace,Consolas,monospace;color:var(--bone)}
+.sv-act{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:1.1rem}
+.sv-act button{padding:.65rem .4rem;border:1px solid var(--line2);background:rgba(255,255,255,.03);font-size:.8rem;line-height:1.25;transition:border-color .15s,background .15s,transform .1s}
+.sv-act button small{display:block;color:var(--dim);font-size:.7rem}
+.sv-act button:hover:not(:disabled){border-color:var(--gold);background:rgba(232,180,74,.08)}
+.sv-act button:active:not(:disabled){transform:scale(.97)}
+.sv-act button:disabled{opacity:.35;cursor:not-allowed}
+.sv-log{margin-top:1rem;height:5.6em;overflow:hidden;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:.6rem;display:flex;flex-direction:column-reverse}
+.sv-log p{animation:svIn .35s}
+.sv-log p.bad{color:#ff8a7a} .sv-log p.good{color:#a8d48a}
+.sv-dead{position:absolute;inset:0;display:none;place-items:center;text-align:center;background:rgba(10,2,2,.92);z-index:3;padding:1.4rem}
+.sv-dead.on{display:grid}
+.sv-dead h4{font-family:var(--display);font-weight:400;font-size:2.2rem;color:var(--red2);text-transform:uppercase;line-height:1}
+.sv-dead p{color:var(--muted);margin:.6rem 0 1rem}
+.sv-game{position:relative}
+/* sistemas */
+.sv-sys{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2.6rem}
+.sv-card{position:relative;min-height:13.5rem;padding:1.3rem 1.2rem;border:1px solid var(--line);background:var(--panel);overflow:hidden;transition:border-color .25s,transform .25s;transform-style:preserve-3d}
+.sv-card::before{content:"";position:absolute;inset:0;background:var(--img,none) center/cover;opacity:0;filter:brightness(.38) saturate(.85);transform:scale(1.08);transition:opacity .45s,transform .9s}
+.sv-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 160px at var(--px,50%) var(--py,0%),rgba(232,180,74,.13),transparent 70%);opacity:0;transition:opacity .3s}
+.sv-card:hover{border-color:#5a3a12} .sv-card:hover::before{opacity:1;transform:none} .sv-card:hover::after{opacity:1}
+.sv-card>*{position:relative;z-index:1}
+.sv-card svg{width:30px;height:30px;color:var(--gold);margin-bottom:.8rem}
+.sv-card h4{font-size:.98rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem}
+.sv-card p{color:var(--muted);font-size:.88rem;line-height:1.5}
+.sv-card:hover p{color:#d6c9b6}
+/* galeria */
+.sv-strip{display:flex;gap:.8rem;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:2.4rem;padding-bottom:.8rem;cursor:grab}
+.sv-strip::-webkit-scrollbar{height:6px} .sv-strip::-webkit-scrollbar-thumb{background:#3d1f1b}
+.sv-strip button{flex:none;width:min(520px,80vw);aspect-ratio:16/9;padding:0;border:1px solid var(--line);background:#000;overflow:hidden;scroll-snap-align:start;position:relative}
+.sv-strip img{width:100%;height:100%;object-fit:cover;filter:brightness(.85);transition:transform .6s,filter .4s;pointer-events:none}
+.sv-strip button:hover img{transform:scale(1.04);filter:none}
+.sv-strip button span{position:absolute;left:.8rem;bottom:.6rem;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;background:rgba(0,0,0,.65);padding:.2rem .5rem}
+.sv-cta{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;margin-top:3.4rem}
+@media (max-width:1100px){ .sv-sys{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:980px){ .sv-top,.sv-row,.sv-row.rev{grid-template-columns:1fr} .sv-paper{transform:none} }
+@media (max-width:560px){ .sv-dn .tag,.sv-paper .hd span{display:none} .sv-dn .clk{font-size:1.6rem} .sv-dn .msg{font-size:.78rem} .sv-sys{grid-template-columns:1fr} .sv-bars{grid-template-columns:1fr} .sv-act{grid-template-columns:repeat(2,1fr)} }
+
 @media (max-width:980px){
   .nav ul{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:rgba(7,5,5,.97);border-bottom:1px solid var(--line);padding:.5rem 2rem 1rem}
   .nav ul.open{display:flex} .nav ul a{display:block;padding:.7rem 0}
@@ -242,7 +358,8 @@ footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
 <nav class="nav" id="nav">
   <a class="brand" href="#topo">DEAD <b>BUNKER</b></a>
   <ul id="menu">
-    <li><a href="#jogo">O jogo</a></li>
+    <li><a href="#sobrevivencia" class="hot">Sobrevivência</a></li>
+    <li><a href="#jogo">Cerco</a></li>
     <li><a href="#mapas">Mapas</a></li>
     <li><a href="#personagens">Personagens</a></li>
     <li><a href="#novidades">Novidades</a></li>
@@ -256,34 +373,126 @@ footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
 
 <!-- ================= HERO ================= -->
 <header class="hero" id="topo">
-  <div class="slides" aria-hidden="true"><i style="background-image:url(img/shots/city.jpg)"></i><i style="background-image:url(img/maps/bunker.jpg)"></i><i style="background-image:url(img/shots/boss.jpg)"></i><i style="background-image:url(img/maps/hosp.jpg)"></i></div>
+  <div class="slides" aria-hidden="true"><i style="background-image:url(img/sv/tps.jpg)"></i><i style="background-image:url(img/sv/igreja.jpg)"></i><i style="background-image:url(img/sv/carro.jpg)"></i><i style="background-image:url(img/shots/city.jpg)"></i></div>
   <canvas id="embers" aria-hidden="true"></canvas>
   <div class="shade"></div><div class="torch" id="torch"></div>
   <div class="hero-in">
-    <p class="kicker">Tiro em primeira pessoa · Zumbis · Co-op online</p>
+    <a class="newbadge" href="#sobrevivencia"><b>Novo</b> Modo Sobrevivência chegou →</a>
+    <p class="kicker">Sobrevivência · Cerco · Co-op online</p>
     <h1 class="title"><span class="t1">Dead</span><span class="t2" data-t="Bunker">Bunker</span><span class="drip"><i style="left:18%;animation-delay:.4s"></i><i style="left:47%;animation-delay:2.1s"></i><i style="left:71%;animation-delay:3.3s"></i></span></h1>
-    <p class="lead">O caminhão foi embora sem você. Pregue as tábuas nas janelas, junte pontos, ligue a energia e aguente quantas noites conseguir — sozinho ou com seus amigos.</p>
+    <p class="lead">Uma cidade inteira para revirar, fabricar, construir e fugir — com morte permanente. Ou feche a porta do bunker e aguente a horda rodada após rodada. Sozinho ou com seus amigos.</p>
     <div class="ctas">
       <a class="btn" href="https://github.com/DraXx46/DeadBunkerOnlinev6/releases/latest/download/BunkerLauncher-Setup.exe">Baixar para Windows<small>Launcher oficial · atualiza sozinho</small></a>
-      <a class="btn ghost" href="#novidades">Ver novidades<small>Cidade, chefe mutante, máquina do tempo…</small></a>
+      <a class="btn ghost" href="#sobrevivencia">Conhecer a Sobrevivência<small>Loot, fabricação, base, carros, noite…</small></a>
     </div>
     <p class="req">Windows 10 ou 11 · 64 bits · grátis</p>
     <div class="stats">
-      <div class="stat"><b data-count="7">0</b><span>Mapas</span></div>
-      <div class="stat"><b data-count="6">0</b><span>Personagens</span></div>
-      <div class="stat"><b data-count="17">0</b><span>Armas</span></div>
-      <div class="stat"><b data-count="12">0</b><span>Eventos</span></div>
-      <div class="stat"><b>∞</b><span>Rodadas</span></div>
+      <div class="stat"><b data-count="2">0</b><span>Modos</span></div>
+      <div class="stat"><b data-count="13">0</b><span>Locais na cidade</span></div>
+      <div class="stat"><b data-count="36">0</b><span>Habilidades</span></div>
+      <div class="stat"><b data-count="15">0</b><span>Missões no rádio</span></div>
+      <div class="stat"><b data-count="7">0</b><span>Mapas do Cerco</span></div>
+      <div class="stat"><b>1</b><span>Vida só</span></div>
     </div>
   </div>
   <a class="scroll" href="#jogo" aria-label="Rolar para baixo"></a>
 </header>
 
+<!-- ================= SOBREVIVÊNCIA ================= -->
+<section class="sv" id="sobrevivencia">
+  <div class="tape"><span>MODO NOVO · SOBREVIVÊNCIA · MORTE PERMANENTE · MODO NOVO · SOBREVIVÊNCIA · MORTE PERMANENTE</span></div>
+  <div class="wrap">
+    <div class="sv-top">
+      <div>
+        <p class="eyebrow reveal">Novo modo · cidade aberta</p>
+        <h2 class="reveal">Sobre<span class="g">vivência</span></h2>
+        <p class="intro reveal">Sem rodadas, sem loja na parede e sem segunda chance. Só o Sargento Moreira, uma mochila vazia e uma cidade inteira tomada. Revire as casas, fabrique o que precisar, levante uma base antes de escurecer — e nunca deixe um deles gritar.</p>
+        <div class="sv-chips reveal"><span class="r">Morte permanente</span><span>3 mundos solo + 3 online</span><span>Fácil · Normal · Difícil · Pesadelo</span><span>Primeira e terceira pessoa</span><span>Cooperativo</span></div>
+        <div class="sv-keys reveal" id="svkeys" aria-label="Teclas da Sobrevivência"></div>
+        <p class="sv-keyinfo reveal" id="svkeyinfo">Aperte as teclas no seu teclado (ou clique) para ver o que cada uma faz.</p>
+      </div>
+      <div class="sv-dn reveal" id="svdn">
+        <img src="img/sv/igreja.jpg" alt="Igreja da cidade no fim da tarde" id="svdn1">
+        <img src="img/sv/crepusculo.jpg" alt="Igreja da cidade ao anoitecer" id="svdn2" style="opacity:0">
+        <div class="eyes" id="sveyes"><i style="left:14%;top:63%"></i><i style="left:58%;top:60%;animation-delay:1.3s"></i><i style="left:83%;top:66%;animation-delay:2.6s"></i></div>
+        <div class="ov" id="svdnov"></div>
+        <span class="tag">Arraste o relógio · 1 hora = 80 s no jogo</span>
+        <div class="hud"><div class="clk" id="svclk">17:30<small>DIA 1</small></div><input type="range" id="svhr" min="16" max="23.5" step="0.05" value="17.5" aria-label="Hora do dia"><p class="msg" id="svmsg"></p></div>
+      </div>
+    </div>
+
+    <div class="sv-row">
+      <div class="reveal">
+        <div class="sv-paper">
+          <div class="hd"><b>MAPA TURÍSTICO</b><span>Cidade nº 23057 · Seja bem-vindo!</span></div>
+          <canvas id="svmap" width="768" height="768" aria-label="Mapa da cidade: passe o mouse para revelar"></canvas>
+          <div class="ft"><span id="svmapc">0 de 13 lugares descobertos</span><span><button id="svmapall">Revelar tudo</button> <button id="svmapnew">Mapa novo</button></span></div>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow reveal">O mapa só mostra onde você já passou</p>
+        <h3 class="big reveal">Uma cidade inteira para revirar</h3>
+        <p class="t reveal">Casas com cômodos, sobrados com segundo andar, rio com pontes e os lugares que todo mundo procura primeiro. O mapa de papel se desenha conforme você anda — passe o mouse nele para explorar a cidade de verdade do jogo.</p>
+        <div class="sv-found reveal" id="svfound"><div class="empty">Nenhum lugar descoberto ainda. Os pontos de interrogação são os prédios com placa.</div></div>
+      </div>
+    </div>
+
+    <div class="sv-row rev">
+      <div>
+        <p class="eyebrow reveal">Cada campanha, uma horda diferente</p>
+        <h3 class="big reveal">Eles mudam toda vez</h3>
+        <p class="t reveal">Toda campanha sorteia como os mortos se comportam. Eles investigam tiros, vidro quebrando, alarmes de carro e geradores; entram por janelas, batem em barricadas e andam em hordas pelas ruas. A primeira pista vem pelo rádio.</p>
+        <ul class="t reveal" style="margin:1rem 0 0 1.1rem;font-size:.92rem;line-height:1.7"><li>Besta e silenciador para trabalhar quieto</li><li>Corredores raros — a maioria é mais lenta que a sua corrida</li><li>Mordida infecta: ache antibiótico antes que seja tarde</li></ul>
+      </div>
+      <div class="sv-prof reveal" id="svprof">
+        <div class="top"><div><span class="seed" id="svseed">CAMPANHA #0D8B</span><div class="nm" id="svpn">Errantes</div></div></div>
+        <div class="sv-radio" id="svradio"></div>
+        <div class="sv-bars" id="svbars"></div>
+        <button class="btn" id="svroll">Sortear nova campanha</button>
+      </div>
+    </div>
+
+    <div class="sv-row">
+      <div class="sv-game reveal" id="svgame">
+        <div class="st"><b id="svday">Dia 1 · 08:00</b><span id="svbest">recorde: —</span></div>
+        <div id="svneeds"></div>
+        <div class="sv-act" id="svact"></div>
+        <div class="sv-log" id="svlog"></div>
+        <div class="sv-dead" id="svdead"><div><h4>Você morreu.</h4><p id="svdeadt">A campanha acabou.</p><button class="btn" id="svagain" style="min-width:0;font-size:1rem;padding:.7rem 1.4rem">Nova campanha</button></div></div>
+      </div>
+      <div>
+        <p class="eyebrow reveal">Fome, sede, sangue e infecção</p>
+        <h3 class="big reveal">Aguente três dias</h3>
+        <p class="t reveal">Um gostinho do que espera na cidade: as barras caem sozinhas, revirar casas acha coisas — e às vezes acha um zumbi. No jogo de verdade ainda tem a noite, o peso da mochila, ferimentos por parte do corpo e o sono na cama da sua base.</p>
+        <p class="t reveal" style="margin-top:.8rem">Morreu? A campanha acaba e a cidade sorteia tudo de novo: loot, zumbis e onde você acorda.</p>
+      </div>
+    </div>
+
+    <p class="eyebrow reveal" style="margin-top:6rem">Tudo o que tem na cidade</p>
+    <h3 class="big reveal">Sistemas da Sobrevivência</h3>
+    <div class="sv-sys" id="svsys"></div>
+
+    <div class="sv-strip reveal" id="svstrip">
+      <button data-lb="img/sv/tps.jpg" data-cap="Terceira pessoa na rua dos bombeiros"><img src="img/sv/tps.jpg" alt="Sargento Moreira em terceira pessoa" loading="lazy"><span>Terceira pessoa</span></button>
+      <button data-lb="img/sv/mochila.jpg" data-cap="Mochila, roda de atalhos e o Sargento em 3D"><img src="img/sv/mochila.jpg" alt="Inventário" loading="lazy"><span>Mochila</span></button>
+      <button data-lb="img/sv/carro.jpg" data-cap="Carro com física, gasolina, motor e bateria"><img src="img/sv/carro.jpg" alt="Carro" loading="lazy"><span>Carros</span></button>
+      <button data-lb="img/sv/fabricar.jpg" data-cap="Fabricação com filtros, fila e receitas rastreadas"><img src="img/sv/fabricar.jpg" alt="Fabricação" loading="lazy"><span>Fabricar</span></button>
+      <button data-lb="img/sv/habilidades.jpg" data-cap="Árvore de habilidades: 36 em 3 galhos"><img src="img/sv/habilidades.jpg" alt="Habilidades" loading="lazy"><span>Habilidades</span></button>
+      <button data-lb="img/sv/mapa.jpg" data-cap="O mapa de papel na mão"><img src="img/sv/mapa.jpg" alt="Mapa de papel" loading="lazy"><span>Mapa de papel</span></button>
+      <button data-lb="img/sv/mercado_dentro.jpg" data-cap="Dentro do mercado"><img src="img/sv/mercado_dentro.jpg" alt="Mercado por dentro" loading="lazy"><span>Mercado</span></button>
+      <button data-lb="img/sv/delegacia.jpg" data-cap="A delegacia, com barricada de sacos de areia"><img src="img/sv/delegacia.jpg" alt="Delegacia" loading="lazy"><span>Delegacia</span></button>
+      <button data-lb="img/sv/crepusculo.jpg" data-cap="A noite chegando na igreja"><img src="img/sv/crepusculo.jpg" alt="Anoitecer" loading="lazy"><span>Anoitecer</span></button>
+    </div>
+    <div class="sv-cta reveal"><a class="btn" href="https://github.com/DraXx46/DeadBunkerOnlinev6/releases/latest/download/BunkerLauncher-Setup.exe">Baixar e sobreviver<small>No menu: Jogar → Sobrevivência</small></a></div>
+  </div>
+  <div class="tape b"><span>NÃO DEIXE ELES GRITAREM · NÃO DEIXE ELES GRITAREM · NÃO DEIXE ELES GRITAREM</span></div>
+</section>
+
 <!-- ================= O JOGO ================= -->
 <section class="blk" id="jogo">
   <div class="wrap">
-    <p class="eyebrow reveal">Como se joga</p>
-    <h2 class="reveal">Cada noite é pior que a anterior</h2>
+    <p class="eyebrow reveal">Modo Cerco · por rodadas</p>
+    <h2 class="reveal">Cerco: cada noite é pior que a anterior</h2>
     <p class="intro reveal">Matar zumbis rende pontos. Pontos abrem portas, compram armas na parede, bebidas, a caixa misteriosa e o afiador. A cada rodada eles chegam em maior número, mais rápidos e mais resistentes — até alguém cair.</p>
     <div class="feat">
       <div class="fc reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.5c3.5-.6 6.5 1.6 6.5 5.5"/></svg><h3>Co-op online</h3><p>Crie uma sala, mande o código para os amigos e joguem juntos. Vocês veem a lanterna uns dos outros no escuro.</p></div>
@@ -357,7 +566,8 @@ footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
     <details class="patch reveal">
       <summary>Notas completas da atualização</summary>
       <div class="cols">
-        <div><h4>Novo agora</h4><ul><li>Finalização de cinema com a faca (golpe pesado)</li><li>Cidade reformulada: lojas temáticas com interação, rua nova, bandeiras, chuva gravada</li><li>Sinuca jogável no bar (sozinho, local ou online)</li><li>Besta Carcará refeita, carro da fuga novo</li><li>Passe de temporada, prestígio, salas públicas, loadout, prévia do mapa, teclas</li><li>Corrida (sprint), recarga tática, placar no Tab, conquistas, dificuldade dinâmica</li><li>50 sons novos gravados; partidas sem música</li><li>Ícone novo e launcher novo</li></ul></div>
+        <div><h4>Sobrevivência (modo novo)</h4><ul><li>Cidade inteira com 13 tipos de lugar, sobrados com segundo andar, rio e pontes</li><li>Loot por móvel, mochila com peso, roda de atalhos, fabricação e missões no rádio</li><li>Construção de base, demolir paredes, derrubar árvores, telhado que desaba</li><li>Carros com física, capô, porta-malas, alarme e ligação direta</li><li>Zumbis com perfil por campanha, hordas, janelas, barulho</li><li>Dia e noite, fome, sede, ferimentos, infecção e sono</li><li>36 habilidades, terceira pessoa, mapa de papel</li><li>3 mundos solo + 3 online, 4 dificuldades, morte permanente, cooperativo</li></ul></div>
+        <div><h4>Cerco · novo agora</h4><ul><li>Finalização de cinema com a faca (golpe pesado)</li><li>Cidade reformulada: lojas temáticas com interação, rua nova, bandeiras, chuva gravada</li><li>Sinuca jogável no bar (sozinho, local ou online)</li><li>Besta Carcará refeita, carro da fuga novo</li><li>Passe de temporada, prestígio, salas públicas, loadout, prévia do mapa, teclas</li><li>Corrida (sprint), recarga tática, placar no Tab, conquistas, dificuldade dinâmica</li><li>50 sons novos gravados; partidas sem música</li><li>Ícone novo e launcher novo</li></ul></div>
         <div><h4>Armas</h4><ul><li>Besta Carcará: arma nova com modelo, animações e sons próprios</li><li>Barrett: abrir a mira mais lento, ferrolho a cada tiro, muito mais dano</li><li>AA-12 pixelada no nível máximo: dano em área em quase toda a tela</li><li>Cada arma tem nível próprio, visível no menu</li><li>Tiros só empurram com cartas; sem carta, só deixam os zumbis um pouco mais lentos</li><li>Zumbi de capacete: o 1º tiro arranca o capacete com um “ping”</li><li>Sangue nas paredes</li></ul></div>
         <div><h4>Mapas</h4><ul><li>Tranzitch: posto maior com 2 portas internas, interruptor de luz, munição em toda parada e afiador a cada duas</li><li>Peças do manequim mais escondidas, com brilho dourado</li><li>Menos zumbis entram no ônibus e as tábuas aguentam mais; sem homem-bomba enquanto alguém está nele</li><li>Revólver no teto do ônibus só olhando para cima</li><li>Construções mais detalhadas; escadas do hospício corrigidas</li></ul></div>
         <div><h4>Sistemas</h4><ul><li>Soro da Vida e Mula de Carga</li><li>Reviver sozinho com drax (cada vez mais caro)</li><li>Recompensa a cada 3 rodadas</li><li>Inventário com filtros e ordenação; vitrine do dia na loja com rubis</li><li>Chances escritas embaixo de cada item (“1 em 100.000”)</li><li>Perfil com arma, mapa, carta e personagem favoritos</li></ul></div>
@@ -437,6 +647,9 @@ footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
     <h2 class="reveal">Dúvidas</h2>
     <div class="faq reveal">
       <details><summary>É grátis?</summary><p>Sim. Baixe o launcher e jogue. Drax e rubis são ganhos jogando.</p></details>
+      <details><summary>O que é o modo Sobrevivência?</summary><p>Um modo novo em mundo aberto, numa cidade inteira. Você joga com o Sargento Moreira, começa sem nada, revira casas, fabrica, constrói uma base e tenta não morrer — porque a morte apaga a campanha. No menu do jogo, clique em Jogar e escolha Sobrevivência (o modo de rodadas agora se chama Cerco).</p></details>
+      <details><summary>Dá para jogar a Sobrevivência com amigos?</summary><p>Sim. Crie um mundo online (são 3 vagas online e 3 solo) e chame os amigos pela sala. O anfitrião guarda o mundo; portas, paredes, árvores e construções ficam iguais para todos. A mochila é de cada um.</p></details>
+      <details><summary>Morri na Sobrevivência. Perdi tudo?</summary><p>Perdeu a campanha daquele mundo: a cidade é a mesma, mas loot, zumbis e onde você acorda são sorteados de novo. Seu progresso do Cerco (caixas, armas, passe) não é afetado.</p></details>
       <details><summary>Como jogo com meus amigos?</summary><p>No menu, crie uma sala online e passe o código de 6 letras. Seus amigos digitam o código em “Código da sala” e entram.</p></details>
       <details><summary>Perco meu progresso se atualizar?</summary><p>Não. O launcher baixa as atualizações sozinho e mantém seu progresso, caixas e itens.</p></details>
       <details><summary>O Windows mostrou “editor desconhecido”. É seguro?</summary><p>O aviso aparece em programas novos sem assinatura digital paga. Clique em “Mais informações” e depois em “Executar assim mesmo”.</p></details>
@@ -454,7 +667,7 @@ footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
   <div class="steps">
     <div class="reveal"><b>01</b><h4>Baixe o launcher</h4><p>Ele baixa o jogo e mantém tudo atualizado.</p></div>
     <div class="reveal"><b>02</b><h4>Instale</h4><p>Siga as telas. Rápido e sem configuração.</p></div>
-    <div class="reveal"><b>03</b><h4>Entre no bunker</h4><p>Clique em Jogar e chame os amigos.</p></div>
+    <div class="reveal"><b>03</b><h4>Escolha o modo</h4><p>Jogar → Sobrevivência na cidade, ou Cerco no bunker.</p></div>
   </div>
   <p class="warn reveal"><strong>Aviso do Windows:</strong> se aparecer “O Windows protegeu o computador”, clique em <strong>Mais informações</strong> → <strong>Executar assim mesmo</strong>.</p>
 </section>
@@ -551,6 +764,171 @@ footer .brand{justify-content:center;margin-bottom:.4rem;font-size:1.2rem}
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ reel.style.transition='transform 5.2s cubic-bezier(.08,.6,.12,1)'; reel.style.transform='translateX('+(-off)+'px)'; }); });
     setTimeout(function(){ spinning=false; $('#won').innerHTML='Você tirou <b style="color:'+RAR[it.r][1]+'">'+it.n+'</b> · '+RAR[it.r][0]; },5300); });
   selBox(0);
+
+  /* ================= SOBREVIVÊNCIA ================= */
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function clamp(x,a,b){ return Math.max(a,Math.min(b,x)); }
+  function onSight(el,fn){ if(!('IntersectionObserver' in window)){ fn(true); return; } new IntersectionObserver(function(es){ es.forEach(function(e){ fn(e.isIntersecting); }); },{threshold:.15}).observe(el); }
+
+  /* teclas: aperte no teclado ou clique */
+  var KEYS=[['WASD','w a s d','Andar. Shift corre (gasta fôlego); a maioria dos zumbis é mais lenta que a sua corrida.'],['E','e','Revistar móveis, abrir portas, porta-malas e capô. Segurar: gazua, arrombar, desarmar alarme.'],['Tab','tab','Mochila: arrastar para equipar, soltar fora larga no chão, Shift+clique manda direto.'],['K','k','Fabricar: bandagem, armas brancas, munição, silenciador, bancada…'],['J','j','Missões: três rádios na cidade, cinco missões em cada um.'],['U','u','Habilidades: 36 em três galhos, um ponto por nível.'],['M','m','Mapa de papel: só mostra onde você já passou. Clique para marcar.'],['B','b','Construir: parede, janela, portão, teto, estacas, arame com latas, fogueira, cama.'],['Q','q','Roda de atalhos: segure e escolha com o mouse. Toque rápido troca de arma.'],['O','o','Câmera: primeira ou terceira pessoa.'],['Z','z','Chute do Sargento: empurra, atordoa e arromba porta.'],['Espaço',' ','Pular cerca ou passar pela janela quebrada.']];
+  var kbox=$('#svkeys'), kinfo=$('#svkeyinfo');
+  KEYS.forEach(function(k,i){ var b=document.createElement('button'); b.type='button'; b.innerHTML='<kbd>'+k[0]+'</kbd>'+(['andar','usar','mochila','fabricar','missões','habilidades','mapa','construir','roda','câmera','chute','pular'][i]); b.addEventListener('click',function(){ keyOn(i); }); kbox.appendChild(b); });
+  var kt=0; function keyOn(i){ $$('#svkeys button').forEach(function(b,j){ b.classList.toggle('on',j===i); }); kinfo.innerHTML='<b style="color:var(--gold)">'+KEYS[i][0]+'</b> · '+KEYS[i][2]; clearTimeout(kt); kt=setTimeout(function(){ $$('#svkeys button').forEach(function(b){ b.classList.remove('on'); }); },2200); }
+  var svVis=false; onSight($('#sobrevivencia'),function(v){ svVis=v; });
+  addEventListener('keydown',function(e){ if(!svVis||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')) return; var k=e.key.toLowerCase(); for(var i=0;i<KEYS.length;i++) if(KEYS[i][1].split(' ').indexOf(k)>=0||(k===' '&&KEYS[i][1]===' ')){ keyOn(i); return; } });
+
+  /* dia e noite */
+  (function(){ var dn=$('#svdn'), hr=$('#svhr'), i2=$('#svdn2'), ov=$('#svdnov'), eyes=$('#sveyes'), clk=$('#svclk'), msg=$('#svmsg');
+    function paint(){ var h=+hr.value, hh=Math.floor(h), mm=Math.floor((h-hh)*60/10)*10;
+      clk.innerHTML=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+'<small>DIA 1</small>';
+      i2.style.opacity=clamp((h-17.6)/1.5,0,1); var dk=clamp((h-19.3)/2.6,0,1)*.9; ov.style.setProperty('--dark',dk); eyes.style.opacity=h>20.4?clamp((h-20.4)/1.2,0,1):0;
+      msg.textContent=h<18?'Fim de tarde. Ainda dá para revirar mais uma casa antes de voltar.':h<19.4?'O sol está indo embora. Hora de voltar para a base e acender a fogueira.':h<21?'Anoiteceu. Quase todos os postes estão apagados: acenda a lamparina ou a lanterna.':'Noite fechada. Eles enxergam você antes de você enxergar eles. Mova o mouse: é a sua lanterna.'; }
+    hr.addEventListener('input',paint); paint();
+    dn.addEventListener('pointermove',function(e){ var r=dn.getBoundingClientRect(); dn.style.setProperty('--fx',(e.clientX-r.left)+'px'); dn.style.setProperty('--fy',(e.clientY-r.top)+'px'); });
+    /* passa a hora sozinho até a pessoa mexer */
+    var touched=false, going=false, dnVis=false; hr.addEventListener('pointerdown',function(){ touched=true; }); hr.addEventListener('keydown',function(){ touched=true; }); var dir=1;
+    onSight(dn,function(v){ dnVis=v; if(!v||touched||reduce||going) return; going=true; (function go(){ if(touched||!dnVis){ going=false; return; } var h=+hr.value+0.012*dir; if(h>=23.4||h<=16.2) dir=-dir; hr.value=h; paint(); requestAnimationFrame(go); })(); });
+  })();
+
+  /* mapa de papel com névoa: a cidade de verdade do jogo */
+  (function(){ var cv=$('#svmap'), g=cv.getContext('2d'), base=new Image(), fog=document.createElement('canvas'), fg=fog.getContext('2d'), W=768, R=48; fog.width=fog.height=W;
+    var LOC={comando:['Exército','#5f7a3a','EX','Base do Sargento Valdir: caixas militares, munição e o rádio do exército.'],arsenal:['Arsenal','#4a5a2a','AR','Armas e munição do exército — se ainda sobrou alguma.'],delegacia:['Delegacia','#2f5fa8','DP','Recepção, escritório e celas. O arsenal da polícia fica lá dentro.'],bombeiros:['Bombeiros','#c8452e','BM','Caminhão na garagem, dormitório, cozinha e ferramentas pesadas.'],hospital:['Hospital','#c8241b','H','Enfermarias com leitos e remédio. A Doutora Inês chama você para lá.'],mercado:['Mercado','#c8901a','M','Gôndolas com comida em lata e água. Todo mundo pensa nele primeiro.'],farmacia:['Farmácia','#2f9a5a','+','Bandagem, remédio e antibiótico para a mordida.'],armas:['Armas & Caça','#7a4a2a','AC','Vitrines e painéis de armas de caça e munição.'],igreja:['Igreja','#7a5ac8','†','Nave, sacristia e o rádio da Celeste. Bom lugar para abrigo.'],escola:['Escola','#3a8ab0','E','Salas, refeitório e pátio. Mochilas esquecidas nas carteiras.'],posto:['Posto','#e07a2a','P','Gasolina para o carro e a loja de conveniência.'],oficina:['Oficina','#666','O','Ferramentas, peças e bateria para fazer carro pegar.'],bar:['Bar','#9a3a5a','B','Bebida, petisco e cadeira quebrada para virar lenha.']};
+    var BLD=[['comando',326,109],['arsenal',346,109.5],['delegacia',191.5,173],['bombeiros',192,211],['hospital',158,180],['mercado',158,219],['farmacia',229.5,173.5],['armas',229,212],['igreja',158,135.5],['escola',192,141],['posto',35,209],['oficina',37,229],['bar',114.5,171.5],['bar',128.5,248.5],['bar',164.5,248.5]];
+    var found=[], list=$('#svfound'), cnt=$('#svmapc'), flash=[];
+    function paper(){ fg.globalCompositeOperation='source-over'; fg.fillStyle='#dccfae'; fg.fillRect(0,0,W,W);
+      for(var i=0;i<2600;i++){ fg.fillStyle='rgba(110,80,40,'+(Math.random()*.08)+')'; fg.fillRect(Math.random()*W,Math.random()*W,1+Math.random()*2,1+Math.random()*2); }
+      fg.strokeStyle='rgba(110,80,40,.13)'; fg.lineWidth=1; for(var x=0;x<=W;x+=64){ fg.beginPath(); fg.moveTo(x,0); fg.lineTo(x,W); fg.stroke(); fg.beginPath(); fg.moveTo(0,x); fg.lineTo(W,x); fg.stroke(); }
+      fg.font='700 22px Georgia,serif'; fg.textAlign='center'; fg.textBaseline='middle';
+      BLD.forEach(function(b){ var x=b[1]*2, y=b[2]*2; fg.setLineDash([4,4]); fg.strokeStyle='rgba(70,50,25,.55)'; fg.beginPath(); fg.arc(x,y,15,0,6.283); fg.stroke(); fg.setLineDash([]); fg.fillStyle='rgba(70,50,25,.7)'; fg.fillText('?',x,y+1); });
+      fg.globalCompositeOperation='destination-out'; }
+    function reset(){ found=[]; paper(); list.innerHTML='<div class="empty">Nenhum lugar descoberto ainda. Os pontos de interrogação são os prédios com placa.</div>'; count(); draw(); }
+    function count(){ cnt.textContent=found.length+' de '+BLD.length+' lugares descobertos'; }
+    function discover(i,quiet){ if(found.indexOf(i)>=0) return; found.push(i); var L=LOC[BLD[i][0]]; if(found.length===1) list.innerHTML='';
+      var d=document.createElement('div'); d.innerHTML='<i style="background:'+L[1]+'">'+L[2]+'</i><div><b>'+L[0]+'</b><span>'+L[3]+'</span></div>'; list.insertBefore(d,list.firstChild); flash.push({i:i,t:performance.now()}); count(); }
+    function reveal(x,y){ var gr=fg.createRadialGradient(x,y,R*.35,x,y,R); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); fg.fillStyle=gr; fg.beginPath(); fg.arc(x,y,R,0,6.283); fg.fill();
+      BLD.forEach(function(b,i){ var dx=b[1]*2-x, dy=b[2]*2-y; if(dx*dx+dy*dy<R*R*.5) discover(i); }); }
+    var last=null;
+    function pt(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*W]; }
+    cv.addEventListener('pointermove',function(e){ var p=pt(e); if(last){ var dx=p[0]-last[0], dy=p[1]-last[1], n=Math.ceil(Math.hypot(dx,dy)/12); for(var k=1;k<=n;k++) reveal(last[0]+dx*k/n,last[1]+dy*k/n); } else reveal(p[0],p[1]); last=p; draw(); });
+    cv.addEventListener('pointerleave',function(){ last=null; });
+    cv.addEventListener('pointerdown',function(e){ var p=pt(e); reveal(p[0],p[1]); last=p; draw(); });
+    $('#svmapall').addEventListener('click',function(){ fg.globalCompositeOperation='destination-out'; fg.fillRect(0,0,W,W); BLD.forEach(function(b,i){ discover(i); }); draw(); });
+    $('#svmapnew').addEventListener('click',reset);
+    function draw(){ g.clearRect(0,0,W,W); if(base.complete&&base.naturalWidth) g.drawImage(base,0,0,W,W); g.drawImage(fog,0,0);
+      var now=performance.now(), live=false;
+      found.forEach(function(i){ var b=BLD[i], L=LOC[b[0]], x=b[1]*2, y=b[2]*2-26, f=flash.filter(function(q){ return q.i===i; })[0], k=f?clamp((now-f.t)/600,0,1):1;
+        if(f&&k<1){ live=true; g.strokeStyle=L[1]; g.globalAlpha=1-k; g.lineWidth=3; g.beginPath(); g.arc(x,y+26,14+k*40,0,6.283); g.stroke(); g.globalAlpha=1; }
+        var s=.6+.4*Math.min(1,k*1.6); g.save(); g.translate(x,y); g.scale(s,s); g.fillStyle='rgba(0,0,0,.35)'; g.beginPath(); g.arc(1,2,13,0,6.283); g.fill(); g.fillStyle=L[1]; g.beginPath(); g.arc(0,0,13,0,6.283); g.fill(); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke();
+        g.fillStyle='#fff'; g.font='800 '+(L[2].length>1?10:14)+'px Segoe UI,Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(L[2],0,1); g.restore(); });
+      flash=flash.filter(function(q){ return now-q.t<700; }); if(live) requestAnimationFrame(draw); }
+    base.onload=draw; base.src='img/sv/cidade.png'; reset();
+  })();
+
+  /* perfil dos zumbis por campanha (os mesmos do jogo) */
+  (function(){ var P=[
+      ['Errantes',{hear:1,see:1,bash:1,call:.15,night:1.15,hordes:2},'…eles andam sem rumo pela cidade. De vez em quando passa um bando inteiro pela rua. Fiquem longe das avenidas…'],
+      ['Ouvido fino',{hear:1.5,see:.8,bash:1,call:.2,night:1.1,hordes:1},'…enxergam mal, mas escutam tudo. Um tiro e a quadra inteira vem ver. Se tiver uma besta, use a besta…'],
+      ['Sonâmbulos',{hear:.7,see:.75,bash:.7,call:.05,night:1,hordes:4},'…lentos e distraídos, quase dormindo em pé. Mas andam em bandos enormes e se amontoam em qualquer lugar…'],
+      ['Enxame',{hear:1.1,see:1.1,bash:1,call:.65,night:1.15,hordes:2},'…quando um te vê, ele grita. E aí vêm todos. Nunca deixem um deles gritar…'],
+      ['Arrombadores',{hear:1,see:1,bash:2,call:.15,night:1.15,hordes:2},'…porta trancada não segura eles. Barricada também não. Entram até pela janela. Não confiem em parede nenhuma…'],
+      ['Noturnos',{hear:.9,see:.9,bash:1.2,call:.25,night:1.7,hordes:2},'…de dia ficam parados, meio mortos. Quando escurece, acordam e caçam. Achem um lugar seguro antes da noite…']];
+    var ST=[['hear','Audição',1.5],['see','Visão',1.1],['bash','Arrombam',2],['call','Gritam e chamam',.65],['night','Pior à noite',1.7],['hordes','Hordas',4]];
+    var cur=0, busy=false, tt=0, bars=$('#svbars');
+    bars.innerHTML=ST.map(function(s){ return '<div>'+s[1]+'<i></i></div>'; }).join('');
+    function show(i,typing){ var p=P[i]; $('#svpn').textContent=p[0]; $$('#svbars div').forEach(function(d,k){ var s=ST[k], v=k===4?(p[1].night-.9)/(s[2]-.9):p[1][s[0]]/s[2]; d.querySelector('i').style.setProperty('--v',Math.round(clamp(v,.06,1)*100)+'%'); });
+      var rd=$('#svradio'), txt='"'+p[2]+'"'; clearInterval(tt); if(!typing||reduce){ rd.textContent=txt; return; } var n=0; tt=setInterval(function(){ n+=2; rd.innerHTML=txt.slice(0,n).replace(/</g,'&lt;')+'<span class="cur"></span>'; if(n>=txt.length){ clearInterval(tt); rd.textContent=txt; } },28); }
+    show(0,false);
+    $('#svroll').addEventListener('click',function(){ if(busy) return; busy=true; var nm=$('#svpn'), k=0, steps=16, next; do next=Math.floor(Math.random()*P.length); while(next===cur);
+      nm.classList.add('spin'); $('#svradio').innerHTML='<span style="color:#6a7a5a">··· chiado ···</span>';
+      (function spin(){ nm.textContent=P[(cur+k+1)%P.length][0]; $('#svseed').textContent='CAMPANHA #'+Math.floor(Math.random()*65535).toString(16).toUpperCase().padStart(4,'0'); k++;
+        if(k<steps) setTimeout(spin,40+k*k*1.3); else { cur=next; nm.classList.remove('spin'); show(cur,true); busy=false; } })(); });
+  })();
+
+  /* aguente três dias: mini jogo das necessidades */
+  (function(){ var box=$('#svgame'), S=null, run=false, vis=false, tm=0, best=0; try{ best=+localStorage.getItem('db_sv_best')||0; }catch(e){}
+    var NEED=[['fome','Fome','#d8a23a'],['sede','Sede','#4a8ad8'],['vida','Vida','#c8241b'],['inf','Infecção','#7aa05a']];
+    $('#svneeds').innerHTML=NEED.map(function(n){ return '<div class="sv-need" data-n="'+n[0]+'"><span>'+n[1]+'</span><i style="--c:'+n[2]+'"></i><em>100</em></div>'; }).join('');
+    var ACT=[['rev','Revistar casa','1,5 h · acha coisas'],['comer','Comer','lata de feijão'],['beber','Beber','garrafa de água'],['band','Bandagem','para o sangramento'],['anti','Antibiótico','cura a infecção'],['dorm','Dormir','6 h · recupera']];
+    $('#svact').innerHTML=ACT.map(function(a){ return '<button type="button" data-a="'+a[0]+'">'+a[1]+'<small>'+a[2]+'</small></button>'; }).join('');
+    function log(t,c){ var p=document.createElement('p'); p.textContent=t; if(c) p.className=c; var L=$('#svlog'); L.insertBefore(p,L.firstChild); while(L.children.length>6) L.removeChild(L.lastChild); }
+    function fmt(h){ var d=Math.floor(h/24)+1, x=h%24, hh=Math.floor(x), mm=Math.floor((x-hh)*6)*10; return 'Dia '+d+' · '+(hh<10?'0':'')+hh+':'+(mm?mm:'00'); }
+    function night(){ var x=S.t%24; return x>=20||x<6; }
+    function newRun(){ S={t:8,fome:80,sede:75,vida:100,inf:0,bit:false,bleed:false,it:{comer:1,beber:1,band:0,anti:0},dead:false}; $('#svdead').classList.remove('on'); $('#svlog').innerHTML=''; log('Você acordou numa casa estranha. A cidade está quieta. Quieta demais.'); paint(); }
+    function pass(h){ S.t+=h; S.fome-=3.2*h; S.sede-=4.6*h; if(S.bleed) S.vida-=7*h; if(S.bit){ S.inf+=2.4*h; S.vida-=.9*h; } if(S.fome<=0){ S.vida+=S.fome*.6; S.fome=0; } if(S.sede<=0){ S.vida+=S.sede*.9; S.sede=0; } if(!S.bleed&&!S.bit&&S.fome>30&&S.sede>30) S.vida=Math.min(100,S.vida+1.2*h); check(); }
+    function check(){ var why=S.inf>=100?'A infecção venceu. Você virou um deles.':S.vida<=0?(S.bleed?'Você sangrou até o fim.':S.sede<=0?'Morreu de sede.':S.fome<=0?'Morreu de fome.':'Seu corpo não aguentou.'):null;
+      if(why){ S.dead=true; S.vida=Math.max(0,S.vida); end('Você morreu.',why+' A campanha acabou. Aguentou '+Math.floor(S.t-8)+' h.'); }
+      else if(S.t-8>=72){ S.dead=true; end('Você aguentou.','Três dias inteiros na cidade. No jogo de verdade ainda tem a horda inteira esperando.'); } }
+    function end(t,m){ var h=Math.floor(S.t-8); if(h>best){ best=h; try{ localStorage.setItem('db_sv_best',best); }catch(e){} } $('#svdead h4').textContent=t; $('#svdead h4').style.color=t==='Você aguentou.'?'#a8d48a':''; $('#svdeadt').textContent=m; $('#svdead').classList.add('on'); paint(); }
+    function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+    function act(a){ if(!S||S.dead) return; var it=S.it;
+      if(a==='rev'){ var nt=night(), risk=nt?.38:.17; pass(1.5); if(S.dead) return; var got=[], n=Math.random()<.35?2:1; for(var i=0;i<n;i++){ var k=rnd(['comer','comer','beber','beber','beber','band','band','anti']); if(k==='anti'&&Math.random()<.5) k='band'; it[k]++; got.push({comer:'uma lata',beber:'água',band:'pano para bandagem',anti:'antibiótico'}[k]); }
+        if(Math.random()<risk){ if(Math.random()<.45){ S.bleed=true; if(Math.random()<.8) S.bit=true; log(nt?'No escuro, um deles estava atrás da porta. Mordida!':'Um zumbi no armário. Mordida no braço!','bad'); } else { S.bleed=true; log('Arranhão feio na briga. Está sangrando.','bad'); } }
+        log('Revirou '+rnd(['uma cozinha','um quarto','a garagem','um banheiro','uma sala'])+': '+got.join(' e ')+'.','good'); }
+      else if(a==='comer'&&it.comer>0){ it.comer--; S.fome=Math.min(100,S.fome+42); pass(.25); log('Feijão frio direto da lata.'); }
+      else if(a==='beber'&&it.beber>0){ it.beber--; S.sede=Math.min(100,S.sede+48); pass(.1); log('Água. Melhor coisa do mundo.'); }
+      else if(a==='band'&&it.band>0){ it.band--; S.bleed=false; S.vida=Math.min(100,S.vida+10); pass(.2); log('Bandagem apertada. Parou de sangrar.','good'); }
+      else if(a==='anti'&&it.anti>0){ it.anti--; S.bit=false; S.inf=Math.max(0,S.inf-60); pass(.2); log(S.inf>0?'O antibiótico segurou a infecção… por enquanto.':'A febre passou.','good'); }
+      else if(a==='dorm'){ if(S.bleed){ log('Não dá para dormir sangrando.','bad'); return; } pass(6); if(S.dead) return; if(Math.random()<(night()?.08:.15)){ S.vida-=25; log('Acordou com um deles na porta. Foi por pouco.','bad'); check(); } else { S.vida=Math.min(100,S.vida+20); log('Dormiu trancado. Acordou inteiro.','good'); } }
+      paint(); }
+    $('#svact').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b&&!b.disabled){ run=true; act(b.dataset.a); } });
+    $('#svagain').addEventListener('click',function(){ newRun(); run=true; });
+    function paint(){ $('#svday').textContent=fmt(S.t)+(night()?' ☾':''); $('#svbest').textContent='recorde: '+(best?best+' h':'—');
+      NEED.forEach(function(n){ var el=$('.sv-need[data-n="'+n[0]+'"]'), v=Math.max(0,Math.round(S[n[0]])); el.querySelector('i').style.setProperty('--v',v+'%'); el.querySelector('em').textContent=v; el.classList.toggle('low',n[0]==='inf'?v>60:v<25); });
+      $$('#svact button').forEach(function(b){ var a=b.dataset.a, n=S.it[a]; b.disabled=S.dead||(n!==undefined&&n<=0); if(n!==undefined) b.querySelector('small').textContent=n+' na mochila'; }); }
+    newRun();
+    onSight(box,function(v){ vis=v; clearInterval(tm); if(v&&!reduce) tm=setInterval(function(){ if(run&&vis&&S&&!S.dead){ pass(.25); paint(); } },500); });
+  })();
+
+  /* cartões dos sistemas */
+  (function(){ var I={
+      box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+      bag:'<path d="M6 8h12l1 13H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 13h6"/>',
+      ham:'<path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L4 20"/>',
+      wall:'<path d="M3 6h18v14H3zM3 11h18M3 16h18M9 6v5M15 11v5M9 16v4"/>',
+      axe:'<path d="M14 3l7 7-4 1-4-4z"/><path d="M15 9L4 20"/>',
+      car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3zM7 19v2M17 19v2M6 11h12"/>',
+      zom:'<circle cx="12" cy="7" r="3"/><path d="M12 10v6M6 9l6 3 7-2M9 22l3-6 3 6"/>',
+      moon:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
+      drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M10 14h4M12 12v4"/>',
+      tree:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+      radio:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M7 9l10-6M7 15h4"/><circle cx="16" cy="15" r="2"/>',
+      house:'<path d="M3 11l9-7 9 7v10H3z"/><path d="M3 15h18M10 21v-4h4v4"/>',
+      eye:'<circle cx="12" cy="7" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/>',
+      map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+      save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+      co:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 14.5c3.5-.6 6.5 1.6 6.5 5.5"/>',
+      fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>'};
+    var C=[
+      ['box','Loot em tudo','Armários, geladeiras, gavetas e porta-malas. Os itens aparecem um por um enquanto você revira. Casa trancada guarda o loot melhor.','mochila'],
+      ['bag','Mochila de verdade','Arrastar, equipar, peso que deixa lento, roda de atalhos no Q e o Sargento em 3D no meio do inventário.','mochila'],
+      ['ham','Fabricação','Bandagem, taco com pregos, munição, silenciador, bomba caseira. Fila de fabricação e receitas rastreadas na tela.','fabricar'],
+      ['wall','Construa a base','Paredes, janelas, portão, teto, estacas, arame com latas que chacoalham, fogueira e cama para dormir.','crepusculo'],
+      ['axe','Derrube tudo','Machado derruba parede, cerca e árvore. Metade das paredes de fora no chão e o telhado da casa desaba.','delegacia'],
+      ['car','Carros com física','Capô com gasolina, bateria, motor e óleo; ligação direta, alarme, amassados, vidro trincado e zumbi atropelado.','carro'],
+      ['zom','Zumbis que mudam','Cada campanha sorteia como eles agem. Investigam barulho, quebram janelas, batem em barricadas e andam em hordas.','tps'],
+      ['moon','Dia e noite','Uma hora passa em 80 segundos. Postes quase todos apagados, faróis acesos, lamparina com óleo e sombras do sol.','crepusculo'],
+      ['drop','Fome, sede e feridas','Sangramento, mordida que infecta, remédio, água suja para ferver na fogueira e sono na cama da base.','mercado_dentro'],
+      ['tree','36 habilidades','Condicionamento, Mobilidade e Sobrevivência. Ganhe XP matando, revirando, fabricando e descobrindo lugares.','habilidades'],
+      ['radio','Missões no rádio','Celeste na igreja, Sargento Valdir no exército e a Doutora Inês no hospital: cinco missões cada.','igreja'],
+      ['house','Sobrados','Casas com segundo andar de verdade: escada, quartos lá em cima — e às vezes alguém esperando.','mercado'],
+      ['eye','Terceira pessoa','Tecla O. O corpo vira para onde você anda, mira por cima do ombro, corrida e mãos na arma.','tps'],
+      ['map','Mapa de papel','Se desenha conforme você anda. Marque pins, use o minimapa — e cuidado com o vento.','mapa'],
+      ['save','Mundos e dificuldade','Três mundos solo e três online, de Fácil a Pesadelo. Salva sozinho. Morreu, apagou.','igreja'],
+      ['co','Cooperativo','Chame um amigo para o mesmo mundo: portas, paredes, árvores e construções sincronizadas.','tps']];
+    $('#svsys').innerHTML=C.map(function(c){ return '<div class="sv-card reveal" style="--img:url(img/sv/'+c[3]+'.jpg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+I[c[0]]+'</svg><h4>'+c[1]+'</h4><p>'+c[2]+'</p></div>'; }).join('');
+    $$('#svsys .sv-card').forEach(function(el,i){ el.style.transitionDelay=((i%4)*60)+'ms';
+      if('IntersectionObserver' in window){ var o=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ el.classList.add('in'); o.disconnect(); } }); },{threshold:.1}); o.observe(el); } else el.classList.add('in');
+      el.addEventListener('pointermove',function(e){ var r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height; el.style.setProperty('--px',x*100+'%'); el.style.setProperty('--py',y*100+'%'); if(!reduce) el.style.transform='perspective(700px) rotateX('+((.5-y)*6)+'deg) rotateY('+((x-.5)*8)+'deg) translateY(-3px)'; });
+      el.addEventListener('pointerleave',function(){ el.style.transform=''; }); });
+  })();
+
+  /* galeria: arrastar para os lados */
+  (function(){ var s=$('#svstrip'), down=false, x0=0, sl=0, moved=false;
+    s.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse') return; down=true; moved=false; x0=e.clientX; sl=s.scrollLeft; s.style.scrollSnapType='none'; });
+    addEventListener('pointermove',function(e){ if(!down) return; var dx=e.clientX-x0; if(Math.abs(dx)>5) moved=true; s.scrollLeft=sl-dx; });
+    addEventListener('pointerup',function(){ if(!down) return; down=false; s.style.scrollSnapType=''; });
+    s.addEventListener('click',function(e){ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true); })();
 
   /* lightbox */
   var lb=$('#lb');

@@ -21,6 +21,18 @@ const MANIFEST_URL = `https://github.com/${REPO}/releases/download/game-latest/m
 const SCHEME = 'bunker';
 const GAME_URL = `${SCHEME}://jogo/index.html`;
 const SITE_URL = 'https://draxx46.github.io/DeadBunkerOnlinev6/';
+/* versão mais nova do próprio launcher (o instalador não se atualiza sozinho: avisa e abre o download) */
+const LAUNCHER_JSON = `https://github.com/${REPO}/releases/download/launcher-latest/launcher.json`;
+const LAUNCHER_EXE2 = `https://github.com/${REPO}/releases/download/launcher-latest/BunkerLauncher-Setup.exe`;
+function verNewer(a, b) { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) > (y[i] || 0)) return true; if ((x[i] || 0) < (y[i] || 0)) return false; } return false; }
+async function checkLauncher() {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+    const r = await net.fetch(`${LAUNCHER_JSON}?t=${Date.now()}`, { signal: ctl.signal }); clearTimeout(t);
+    if (!r.ok) return; const j = await r.json();
+    if (j && j.version && verNewer(j.version, app.getVersion()) && launcherWin && !launcherWin.isDestroyed()) launcherWin.webContents.send('launcher-update', { version: j.version });
+  } catch (e) {}
+}
 const HEALTH_URL = 'https://bunker-server.wincklerleonardo12.workers.dev/api/health';
 let ready = false;
 let readyVersion = null;
@@ -283,6 +295,7 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on('retry', () => update());
     ipcMain.on('play', () => { if (ready && !gameWin) launchGame(); else if (gameWin) gameWin.focus(); });
     ipcMain.on('site', () => { shell.openExternal(SITE_URL); });
+    ipcMain.on('launcher-update', () => { shell.openExternal(LAUNCHER_EXE2); });
     ipcMain.on('win', (_e, a) => {
       if (!launcherWin || launcherWin.isDestroyed()) return;
       if (a === 'min') launcherWin.minimize();
@@ -317,7 +330,7 @@ if (!app.requestSingleInstanceLock()) {
     launcherWin.once('ready-to-show', () => launcherWin.show());
     launcherWin.loadFile(path.join(__dirname, 'index.html'));
     launcherWin.on('closed', () => { launcherWin = null; });
-    launcherWin.webContents.once('did-finish-load', () => update());
+    launcherWin.webContents.once('did-finish-load', () => { update(); setTimeout(checkLauncher, 4000); });
   });
 }
 

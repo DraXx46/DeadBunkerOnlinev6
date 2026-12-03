@@ -15,25 +15,34 @@
 const SVMC={on:true,data:null,loading:false,err:null,ph:0,tI:0,wL:0,wU:0,dirW:{F:1,B:0,L:0,R:0},gw:{},crW:0,armW:0,last:null,dG:new THREE.Vector3()};
 const SVMC_SET={ F:['wF','jF','rF'], B:['wB','rB'], L:['wL','rL'], R:['wR','rR'] };
 const SVMC_CR={ F:'cF', B:'cB', L:'cL', R:'cR' };
+/* braços desarmados andando: amp = quanto fica do balanço da captura, elb = quanto o cotovelo relaxa para a pose parada */
+const SVMC_ARM={amp:0.42,elb:0.45};
 function svMcLoad(){ if(SVMC.data||SVMC.loading) return; SVMC.loading=true;
   fetch('chars/sargento_anim.json').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(j=>{
     const C={}; for(const id in j.clips){ const c=j.clips[id];
       const dq=Uint8Array.from(atob(c.q),ch=>ch.charCodeAt(0)), dh=Uint8Array.from(atob(c.h),ch=>ch.charCodeAt(0));
       const q=new Int16Array(dq.buffer), h=new Int16Array(dh.buffer);
-      const Lc=c.p/c.cyc; C[id]={id,n:c.n,p:c.p,spd:c.spd,cyc:c.cyc,off:c.off,Lc,stride:c.spd*Lc/j.fps,q,h}; }
-    SVMC.data={fps:j.fps,use:j.use,clips:C,nb:j.use.length}; SVMC.loading=false; console.log('[Bunker] animações de captura:',Object.keys(C).length,'clipes');
+      const Lc=c.p/c.cyc; C[id]={id,n:c.n,p:c.p,spd:c.spd,cyc:c.cyc,off:c.off,Lc,stride:c.spd*Lc/j.fps,q,h}; C[id].avg=svMcAvg(q,c.p,j.use.length); }
+    SVMC.data={fps:j.fps,use:j.use,clips:C,nb:j.use.length}; SVMC.armK=j.use.map(n=>/^(Left|Right)(Shoulder|Arm|ForeArm|Hand)$/.test(n)?(/ForeArm/.test(n)?2:1):0); SVMC.loading=false; console.log('[Bunker] animações de captura:',Object.keys(C).length,'clipes');
   }).catch(e=>{ SVMC.err=String(e); SVMC.loading=false; console.warn('[Bunker] animações de captura não carregaram',e); }); }
 svMcLoad();
+/* pose média de cada osso no clipe (centro do balanço): serve para diminuir o balanço dos braços sem mudar a postura */
+function svMcAvg(q,p,nb){ const a=new Float32Array(nb*4); for(let k=0;k<nb;k++){ let x=0,y=0,z=0,w=0; const o=k*4;
+    for(let f=0;f<p;f++){ const i=(f*nb+k)*4; let qx=q[i],qy=q[i+1],qz=q[i+2],qw=q[i+3]; if(x*qx+y*qy+z*qz+w*qw<0){ qx=-qx; qy=-qy; qz=-qz; qw=-qw; } x+=qx; y+=qy; z+=qz; w+=qw; }
+    const l=Math.hypot(x,y,z,w)||1; a[o]=x/l; a[o+1]=y/l; a[o+2]=z/l; a[o+3]=w/l; } return a; }
 
 /* ---------- amostra: soma ponderada de um clipe na fase (0..1) ---------- */
-const SVMC_ACC={q:null,h:new Float32Array(3),w:0};
-function svMcAccInit(nb){ if(!SVMC_ACC.q||SVMC_ACC.q.length!==nb*4) SVMC_ACC.q=new Float32Array(nb*4); SVMC_ACC.q.fill(0); SVMC_ACC.h.fill(0); SVMC_ACC.w=0; }
-function svMcAdd(c,fr,w){ if(!c||w<=1e-4) return; const D=SVMC.data, nb=D.nb, p=c.p; fr=((fr%p)+p)%p; const f0=Math.floor(fr), f1=(f0+1)%p, a=fr-f0, A=SVMC_ACC.q;
+const SVMC_ACC={q:null,m:null,h:new Float32Array(3),w:0};
+function svMcAccInit(nb){ if(!SVMC_ACC.q||SVMC_ACC.q.length!==nb*4){ SVMC_ACC.q=new Float32Array(nb*4); SVMC_ACC.m=new Float32Array(nb*4); } SVMC_ACC.q.fill(0); SVMC_ACC.m.fill(0); SVMC_ACC.h.fill(0); SVMC_ACC.w=0; }
+function svMcAdd(c,fr,w,keep){ if(!c||w<=1e-4) return; const D=SVMC.data, nb=D.nb, p=c.p; fr=((fr%p)+p)%p; const f0=Math.floor(fr), f1=(f0+1)%p, a=fr-f0, A=SVMC_ACC.q, M=SVMC_ACC.m;
   for(let k=0;k<nb;k++){ const i0=(f0*nb+k)*4, i1=(f1*nb+k)*4; let x0=c.q[i0],y0=c.q[i0+1],z0=c.q[i0+2],w0=c.q[i0+3]; let x1=c.q[i1],y1=c.q[i1+1],z1=c.q[i1+2],w1=c.q[i1+3];
     if(x0*x1+y0*y1+z0*z1+w0*w1<0){ x1=-x1; y1=-y1; z1=-z1; w1=-w1; }
     let x=x0+(x1-x0)*a, y=y0+(y1-y0)*a, z=z0+(z1-z0)*a, ww=w0+(w1-w0)*a; const o=k*4;
     if(A[o]*x+A[o+1]*y+A[o+2]*z+A[o+3]*ww<0){ x=-x; y=-y; z=-z; ww=-ww; }
-    const s=w/32767; A[o]+=x*s; A[o+1]+=y*s; A[o+2]+=z*s; A[o+3]+=ww*s; }
+    const s=w/32767; A[o]+=x*s; A[o+1]+=y*s; A[o+2]+=z*s; A[o+3]+=ww*s;
+    /* média (centro do balanço): parado = a própria pose; andando = média do clipe */
+    if(keep){ x*=s; y*=s; z*=s; ww*=s; } else { x=c.avg[o]*w; y=c.avg[o+1]*w; z=c.avg[o+2]*w; ww=c.avg[o+3]*w; }
+    if(M[o]*x+M[o+1]*y+M[o+2]*z+M[o+3]*ww<0){ x=-x; y=-y; z=-z; ww=-ww; } M[o]+=x; M[o+1]+=y; M[o+2]+=z; M[o+3]+=ww; }
   const H=SVMC_ACC.h; for(let j=0;j<3;j++) H[j]+=(c.h[f0*3+j]+(c.h[f1*3+j]-c.h[f0*3+j])*a)*0.001*w; SVMC_ACC.w+=w; }
 function svMcAtPhase(c,ph,w){ if(c) svMcAdd(c,c.off+ph*c.Lc,w); }
 
@@ -68,8 +77,15 @@ function svMcPose(S,dt,armed){ const D=SVMC.data, C=D.clips; svMcAccInit(D.nb);
   /* parado: respiração própria (outra com arma) */
   SVMC.tI+=dt; const iw=1-mv; if(iw>1e-3){ SVMC.armW+=((armed?1:0)-SVMC.armW)*(1-Math.exp(-dt*4));
     const iA=C.iA, iB=C.iB, cI=C.cI, ft=SVMC.tI*D.fps;
-    if(iA) svMcAdd(iA,ft,iw*(1-cr)*(1-SVMC.armW)); if(iB) svMcAdd(iB,ft,iw*(1-cr)*SVMC.armW); if(cI) svMcAdd(cI,ft,iw*cr); }
-  const A=SVMC_ACC.q; for(let k=0;k<D.nb;k++){ const o=k*4, l=Math.hypot(A[o],A[o+1],A[o+2],A[o+3])||1; A[o]/=l; A[o+1]/=l; A[o+2]/=l; A[o+3]/=l; }
+    if(iA) svMcAdd(iA,ft,iw*(1-cr)*(1-SVMC.armW),1); if(iB) svMcAdd(iB,ft,iw*(1-cr)*SVMC.armW,1); if(cI) svMcAdd(cI,ft,iw*cr,1); }
+  const A=SVMC_ACC.q, M=SVMC_ACC.m; for(let k=0;k<D.nb;k++){ const o=k*4, l=Math.hypot(A[o],A[o+1],A[o+2],A[o+3])||1; A[o]/=l; A[o+1]/=l; A[o+2]/=l; A[o+3]/=l;
+    const lm=Math.hypot(M[o],M[o+1],M[o+2],M[o+3])||1; M[o]/=lm; M[o+1]/=lm; M[o+2]/=lm; M[o+3]/=lm; }
+  /* braços desarmados no andar normal: a captura do trote bombeia os braços como corrida. Fica ~40% do balanço em volta
+     do centro e o cotovelo relaxa um pouco para a pose parada; correndo (Shift) volta ao balanço inteiro */
+  const runW=svTpSS(3.5,4.4,sG)*(1-cr), amp=lerp(SVMC_ARM.amp,1,runW), rel=SVMC_ARM.elb*(1-runW)*mv, iAv=C.iA&&C.iA.avg;
+  if(amp<0.999||rel>0.001){ for(let k=0;k<D.nb;k++){ const ak=SVMC.armK&&SVMC.armK[k]; if(!ak) continue; const o=k*4;
+      _mcQ.set(A[o],A[o+1],A[o+2],A[o+3]); _mcQ2.set(M[o],M[o+1],M[o+2],M[o+3]); if(ak===2&&iAv&&rel>0.001) _mcQ2.slerp(_mcQ3.set(iAv[o],iAv[o+1],iAv[o+2],iAv[o+3]),rel);
+      _mcQ2.slerp(_mcQ,amp); A[o]=_mcQ2.x; A[o+1]=_mcQ2.y; A[o+2]=_mcQ2.z; A[o+3]=_mcQ2.w; } }
   if(SVMC_ACC.w>0){ const H=SVMC_ACC.h; H[0]/=SVMC_ACC.w; H[1]/=SVMC_ACC.w; H[2]/=SVMC_ACC.w; }
   return SVMC_ACC; }
 

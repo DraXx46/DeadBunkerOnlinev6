@@ -86,7 +86,7 @@ function svMcWants(rp,S){ if(!SVMC.on||!SVMC.data||!S) return {leg:0,up:0};
 
 /* ---------- aplica nos ossos (depois do AP) ---------- */
 const _mcQ=new THREE.Quaternion(), _mcQ2=new THREE.Quaternion(), _mcQ3=new THREE.Quaternion(), _mcHw=new THREE.Quaternion(), _mcSw=new THREE.Quaternion(), _mcV=new THREE.Vector3();
-function svMcApply(rp){ const S=SVTP.S; if(!S) return; let dt=SVMC.last!=null?SVTP.t-SVMC.last:1/60; if(!(dt>0)) dt=1/60; dt=Math.min(dt,0.05); SVMC.last=SVTP.t;
+function svMcApply(rp){ const S=SVTP.S; if(!S) return; let dt=SVMC.last!=null?SVTP.t-SVMC.last:1/60; if(!(dt>0)) dt=0; dt=Math.min(dt,0.05); SVMC.last=SVTP.t;   /* o osso é montado 2× por quadro: a 2ª vez repete a pose sem avançar */
   const W=svMcWants(rp,S); const kL=1-Math.exp(-dt*(W.leg>SVMC.wL?7:12)), kU=1-Math.exp(-dt*(W.up>SVMC.wU?6:12));
   SVMC.wL+=(W.leg-SVMC.wL)*kL; SVMC.wU+=(Math.min(W.up*(1-SVMC.crW),SVMC.wL)-SVMC.wU)*kU;   /* agachado: os braços da captura seguram uma tocha, fica o do AP */
   const wL=SVMC.wL, wU=SVMC.wU; if(wL<0.003){ SVMC.ph=(SVMC.ph+dt*1.2)%1; return; }

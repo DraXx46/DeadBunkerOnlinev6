@@ -69,7 +69,8 @@ function svTpWeapon(){ const fk=SVTP.fake; if(fk&&fk.w!=null) return fk.w; if(P.
 function svTpIn(dt){ const fk=SVTP.fake, S={};
   if(fk){ S.vx=fk.vx||0; S.vz=fk.vz||0; S.yaw=fk.yaw||0; S.pitch=fk.pitch||0; S.spr=!!fk.spr; S.cr=fk.cr||0; S.y=fk.y||0; S.ads=fk.ads||0; S.cmb=!!fk.cmb||(fk.ads||0)>0.1;
     S.down=!!fk.down; S.slide=fk.slide!=null?fk.slide:-1; S.vault=fk.vault!=null?svTpVaultFake(fk):null; if(S.vault) S.y=S.vault.y; S.rel=fk.rel!=null?fk.rel:-1; S.relT=2.2; S.swap=fk.swap||0;
-    S.mel=fk.mel||null; S.vy=fk.vy||0; S.kn=fk.kn||0; S.fire=0; return S; }
+    S.mel=fk.mel||null; S.vy=fk.vy||0; S.kn=fk.kn||0; S.fire=0;
+    if(fk.ia){ SVTP.iaT=(SVTP.iaT||0)+dt; S.ia=Object.assign({t:SVTP.iaT,w:1,face:0,fy:0,low:0,k:0.5},fk.ia); if(S.ia.low>0) S.cr=Math.max(S.cr,S.ia.low); } return S; }
   let vx=0, vz=0; if(SVTP.ox!=null){ vx=(P.pos.x-SVTP.ox)/Math.max(dt,1e-3); vz=(P.pos.z-SVTP.oz)/Math.max(dt,1e-3); if(Math.hypot(vx,vz)>14){ vx=0; vz=0; } }
   SVTP.ox=P.pos.x; SVTP.oz=P.pos.z; S.vx=vx; S.vz=vz; S.yaw=P.yaw; S.pitch=P.pitch; S.spr=!!P.sprinting; S.cr=P.crouch||0; S.y=Math.max(0,P.y||0);
   S.vy=(S.y-SVTP.oy)/Math.max(dt,1e-3); SVTP.oy=S.y; S.ads=P.ads||0; S.down=P.down===1;
@@ -81,7 +82,8 @@ function svTpIn(dt){ const fk=SVTP.fake, S={};
   S.mel=null; if(un&&SVH.cd>0&&SVH.dur){ S.mel={k:clamp(SVH.t/SVH.dur,0,1),hk:clamp(SVH.hitAt/SVH.dur,0.15,0.85),st:SVH.style||'soco',back:!!SVH.back}; }
   S.kn=TPS.rp&&TPS.rp.knifeT>0?1-clamp(TPS.rp.knifeT/0.34,0,1):0;
   const busyU=typeof SVAN!=='undefined'&&SVAN.code;
-  S.cmb=svTpCombat(dt)||(!!S.mel)||S.kn>0; S.use=!!busyU; return S; }
+  S.cmb=svTpCombat(dt)||(!!S.mel)||S.kn>0; S.use=!!busyU;
+  S.ia=typeof svTpIaState==='function'?svTpIaState(dt):null; if(S.ia&&S.ia.low>0) S.cr=Math.max(S.cr,S.ia.low); return S; }
 /* estado de combate: mirando, atirando, golpeando, recarregando */
 function svTpCombat(dt){ const ads=(P.ads||0)>0.12||IN.ads, fire=IN.fire&&!(typeof busy==='function'&&busy())&&!(typeof svUnarmed==='function'&&svUnarmed());
   if(ads||fire||Wp.reloading) SVTP.cmb=1.6; else SVTP.cmb=Math.max(0,SVTP.cmb-dt); return SVTP.cmb>0; }
@@ -181,6 +183,7 @@ function svTpBody(dt){ const on=tpsLive(); if(!TPS.rp&&!on) return; const rp=tps
   if(SVTP.F==null) SVTP.F=camF;
   let tgt=SVTP.F; if(cmb||S.vault) tgt=S.vault?S.vault.yaw:camF; else if(spd>0.6&&S.slide<0) tgt=moveYaw; else if(S.slide>=0) tgt=SVTP.F;
   if(S.down) tgt=spd>0.2?moveYaw:SVTP.F;
+  if(S.ia&&S.ia.face!=null&&spd<0.6&&!cmb&&!S.vault) tgt=S.ia.face;
   const turnRate=S.vault?20:cmb?15:(spd>3.6?7:9.5); const dF=svTpWrap(tgt-SVTP.F); SVTP.F=svTpWrap(SVTP.F+dF*(1-Math.exp(-dt*turnRate)));
   if(SVTP.lastF!=null&&spd<0.35&&S.y<0.02){ SVTP.turnAcc+=Math.abs(svTpWrap(SVTP.F-SVTP.lastF)); if(SVTP.turnAcc>0.5&&SVTP.turnT<=0){ SVTP.turnT=0.5; SVTP.turnAcc=0; SVTP.turnDir=Math.sign(dF)||1; } } else SVTP.turnAcc=Math.max(0,SVTP.turnAcc-dt);
   SVTP.lastF=SVTP.F; SVTP.turnT=Math.max(0,SVTP.turnT-dt);
@@ -235,7 +238,7 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
   SVTP.fat=clamp((SVTP.fat||0)+dt*(run>0.5?0.09:trot>0.5?0.012:-0.05),0,1); const fat=SVTP.fat;
   SVTP.brPh=(SVTP.brPh||0)+dt*lerp(1.55,3.6,fat); const breath=Math.sin(SVTP.brPh)*(1+fat*1.6), sway=Math.sin(t*0.37)*0.5+Math.sin(t*0.71)*0.5;
   const uL=((SVTP.ph/(Math.PI*2))%1+1)%1, uR=(uL+0.5)%1;
-  const air=S.air, airK=rp.airK||0; const VK=S.vault?svTpVaultK(S,R):null; SVTP.VK=VK;
+  const air=S.air, airK=rp.airK||0; const VK=S.vault?svTpVaultK(S,R):null; SVTP.VK=VK; const MD=svTpMeleeDrive(S,h,cls); SVTP.MD=MD;
   /* pouso */
   let land=0; if(SVTP.landT!=null){ const k=SVTP.landT; land=SVTP.landV*(k<0.09?k/0.09:Math.exp(-(k-0.09)*7)); }
   const landS=J('lds',land,30);
@@ -250,7 +253,7 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
   bob*=mv*(S.down?0:1);
   const crDrop=cr*(0.25+0.03*mv), idleDrop=0.004*idle+0.0025*breath*idle;
   const slS=S.slide>=0?svTpSS(0,0.15,S.slide)*(1-svTpSS(0.8,1,S.slide)):0; SVTP.slS=slS;
-  const hipH=lerp(R.hipY-crDrop-idleDrop+bob+imp*0.05-landS*0.22-run*0.02-trot*0.014,R.ank+0.3,slS)-(VK?VK.drop:0);
+  const hipH=lerp(R.hipY-crDrop-idleDrop+bob+imp*0.05-landS*0.22-run*0.02-trot*0.014,R.ank+0.3,slS)-(VK?VK.drop:0)-MD.drop;
   /* inclinação do quadril, rolagem e balanço (pouco: no trote/corrida a bacia quase não rebola) */
   const legOff=(u)=>u<st?1-2*(u/st):-1+2*svTpEase((u-st)/(1-st));
   const legSw=(legOff(uL)-legOff(uR))*0.5;   /* + = perna L à frente */
@@ -259,10 +262,10 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
   const hipRoll=-wl*0.06*idle+(-(wL-wR)*(lerp(lerp(0.035,0.016,trot),0.012,run)*(1-cr)+0.03*cr)*mv);
   const hipX=-wl*0.035*idle*(1-cr*0.5)+((wR-wL)*(lerp(lerp(0.016,0.006,trot),0.004,run)*(1-cr)+0.022*cr)*mv)+sway*0.006*idle;
   const leanAcc=J('lacc',clamp(S.acc*0.02,-0.12,0.16)*(spd>0.4||S.acc<0?1:0),6);
-  const hipPitch=(0.02*mv*(1-trot)+0.06*trot+0.1*run+cr*(0.4+0.05*mv)+leanAcc*0.5)*(1-slS)-0.32*slS+(VK?VK.pitch:0);
+  const hipPitch=(0.02*mv*(1-trot)+0.06*trot+0.1*run+cr*(0.4+0.05*mv)+leanAcc*0.5)*(1-slS)-0.32*slS+(VK?VK.pitch:0)+MD.lean*0.35;
   const roll=J('roll',clamp(-S.dF*S.turnRate*0.018*spd/4.5,-0.18,0.18),6);
   const bladeB=J('bldb',S.cmb&&gunOn?-h*(SVTP_ST[cls]?SVTP_ST[cls].blade:0.2)*0.7*(1-mv*0.6):0,8);
-  const bodyYaw=tw+hipYawGait+bladeB-h*0.6*slS+(VK?VK.yaw:0);
+  const bodyYaw=tw+hipYawGait+bladeB-h*0.6*slS+(VK?VK.yaw:0)+MD.yaw;
   body.rotation.set(hipPitch,bodyYaw,hipRoll+roll*0.6+(VK?VK.roll:0),'YXZ');
   /* pivô do quadril (o grupo gira em volta do chão): corrige para girar no quadril */
   { const Hp=SVTPV.e.set(0,R.hipY,0), q=body.quaternion; const rot=SVTPV.f.copy(Hp).applyQuaternion(q); body.position.set(hipX+Hp.x-rot.x,hipH-R.hipY+Hp.y-rot.y,Hp.z-rot.z-cr*0.05); }
@@ -296,10 +299,15 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
     const bi=SVTPV.a.set(ix,0,iz).applyQuaternion(tq), bx0=bi.x, bz0=bi.z; const bw=SVTPV.b.set(baseX*0.95,0,0).applyQuaternion(tq);
     x=lerp(bx0,bw.x+wx,m); z=lerp(bz0,bw.z+wz,m); y=lerp(iy,wy,m); ga=lerp(0,wg,m); toe=lerp(0,wt,m); yawOut=lerp(sx*0.14+(sup<0?sx*0.12:0),sx*0.05,m);
     /* no ar: pernas encolhidas (a da frente sobe), na queda esticam para o chão */
-    if(airK>0.01){ const lead=SVTP.lead===sx?1:0, fall=svTpSS(0,-4,S.vy)*svTpSS(0.6,0.05,S.y), jr=SVTP.jRun||0;
-      const ax=sx*(R.hipX+0.03), ay=lerp(lerp(0.28,0.42,lead)*lerp(1,0.8,jr),0.08,fall), az=lerp(lerp(lead?0.2:-0.15,lead?0.32:-0.32,jr),lead?0.12:-0.05,fall);
-      const at=SVTP.airT<0.1?clamp(SVTP.airT/0.1,0,1):1; const ayy=lerp(0.02,ay,at), azz=lerp(z,az,at);
-      x=lerp(x,ax,airK); y=lerp(y,ayy-(S.y||0)*0,airK); z=lerp(z,azz,airK); ga=lerp(ga,lerp(0.55,0.2,fall),airK); toe=lerp(toe,0,airK); }
+    if(airK>0.01){ const lead=SVTP.lead===sx?1:0, jr=SVTP.jRun||0, at=SVTP.airT, gy=-(S.y||0)+R.ank;
+      /* saída: a perna de impulso fica esticada para trás e a outra sobe o joelho; no topo as duas encolhem um pouco;
+         descendo, as pernas esticam procurando o chão (a da frente um pouco antes) */
+      const take=1-svTpSS(0.06,0.24,at), fall=svTpSS(-0.5,-3.5,S.vy)*(at>0.12?1:0);
+      let ay=lead?lerp(0.3,0.36,jr):lerp(0.17,0.22,jr), az=lead?lerp(0.15,0.3,jr):lerp(-0.06,-0.26,jr), ag=lead?0.2:0.55;
+      if(!lead){ ay=lerp(ay,0.03,take); az=lerp(az,-0.2-0.16*jr,take); ag=lerp(ag,0.95,take); }
+      ay=lerp(ay,Math.max(gy+0.06,lead?0.05:0.02),fall); az=lerp(az,lead?0.14:-0.04,fall); ag=lerp(ag,lead?0.1:0.3,fall);
+      const ax=sx*(R.hipX+0.035), aw=clamp(at/0.06,0,1);
+      x=lerp(x,ax,airK); y=lerp(y,lerp(y,ay,aw),airK); z=lerp(z,lerp(z,az,aw),airK); ga=lerp(ga,ag,airK); toe=lerp(toe,0,airK); }
     /* deslizar: perna da frente esticada, a de trás dobrada embaixo */
     if(S.slide>=0){ const k=S.slide, s=svTpSS(0,0.15,k)*(1-svTpSS(0.8,1,k)), fr=sx===h*-1?0:1;
       x=lerp(x,sx*(R.hipX+0.05),s); y=lerp(y,fr?0.12:0.02,s); z=lerp(z,fr?0.7:-0.12,s); ga=lerp(ga,fr?-0.35:0.9,s); }
@@ -307,6 +315,7 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
     if(VK&&VK.lw>0.001){ const L=VK.leg[g]; x=lerp(x,L[0],VK.lw); y=lerp(y,L[1],VK.lw); z=lerp(z,L[2],VK.lw); ga=lerp(ga,L[3],VK.lw); toe=lerp(toe,0,VK.lw); }
     /* agachado: pés um pouco abertos */
     if(cr>0.01){ x+=sx*0.035*cr; const fr=(g==='L'?1:-1)*(SVTP.wl>0?1:-1); z+=(fr>0?0.11:-0.07)*cr*(1-m); if(fr<0){ ga=lerp(ga,0.55,cr*(1-m)); toe=lerp(toe,-0.6,cr*(1-m)); y+=0.47*R.foot*0.9*cr*(1-m); } }
+    if(MD.step>0.001&&sx===h&&!air){ z+=MD.step; y+=0.06*Math.sin(Math.PI*clamp(MD.stK,0,1)); }
     const ty=R.ank+y+(S.down?0:0);
     let res;
     if(S.down){ res=null; }
@@ -324,7 +333,7 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
   const lkY=J('lky',SVTP.lkYT*(Math.abs(look)<0.3?1:0.3),2.6), lkP=J('lkp',SVTP.lkPT,2.6);
   const slouch=0.06*idle*(1-cmbK)+0.03;
   /* inclinação total do tronco (quadril + peito): andar 0,05, trote 0,2, corrida 0,31, agachado 0,45 rad; mirando fica mais em pé */
-  const torso=slouch+(0.05*(1-trot)*(1-cr)+0.2*trot*(1-run)+0.31*run)*mv*(1-ads*0.5)+cr*(0.44+0.06*mv)*(1-ads*0.35)+leanAcc+landS*0.3+slS*0.12+heavy*0.04*mv-imp*0.6+(VK?VK.lean:0);
+  const torso=slouch+(0.05*(1-trot)*(1-cr)+0.2*trot*(1-run)+0.31*run)*mv*(1-ads*0.5)+cr*(0.44+0.06*mv)*(1-ads*0.35)+leanAcc+landS*0.3+slS*0.12+heavy*0.04*mv-imp*0.6+(VK?VK.lean:0)+MD.lean;
   const lean=(S.down?-0.35:0)+torso-hipPitch*0.92;
   const blade=S.cmb&&SVTP_ST[cls]?SVTP_ST[cls].blade:0;
   const chestYaw=-tw*0.85-hipYawGait+counter+look*0.3+lkY*0.25+bladeB*0.35;
@@ -345,6 +354,7 @@ function svTpAnim(rp,dt){ const parts=rp.parts; if(!parts||!SVTP.S) return; cons
   rp.g.updateMatrixWorld(true);
   svTpArms(rp,dt,S,R,{h,hsC,cls,gunOn,mv,run,trot,cr,ads,cmbK,pitch,legSw,idle,breath,t,airK,landS,aP,aS});
   if(VK) try{ svTpVaultArms(rp,parts,VK,gunOn,aS); }catch(e){}
+  if(S.ia&&typeof svTpIaArms==='function') try{ svTpIaArms(rp,parts,S.ia,gunOn,aP,aS,dt); }catch(e){}
   try{ skirtFit(parts); }catch(e){} }
 
 /* ---------------- braços, arma, golpes, recarga ---------------- */
@@ -496,7 +506,7 @@ function svTpMelee(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r
       const a=ez(kOf(0,hk*0.8,k)), b=kOf(hk*0.8,hk*1.0,k), c=ez(kOf(hk*1.0,hk*1.25,k)), r=ez(kOf(hk*1.3,1,k));
       let Q=svTpLerpPose(P,W,a); if(b>0) Q=svTpLerpPose(W,H,b); if(c>0) Q=svTpLerpPose(H,F,c); if(r>0) Q=svTpLerpPose(F,P,r); P=Q;
       swing=axe?0:(M.back?-1:1)*(b>0&&r===0?lerp(1,-1,Math.max(b,c)*0.5+c*0.5):a>0?a:0);
-      const tw=(axe?0:(M.back?-1:1))*(a*(1-b)*0.55-Math.max(b,c)*0.7)*(1-r); parts.chest.rotation.y+=-h*tw*0.9; parts.body.rotation.y+=-h*tw*0.35;
+      const tw=(axe?0:(M.back?-1:1))*(a*(1-b)*0.55-Math.max(b,c)*0.7)*(1-r); parts.chest.rotation.y+=-h*tw*0.9;
       if(axe){ parts.chest.rotation.x+=-0.22*a*(1-b)+0.4*Math.max(b,c)*(1-r); } }
     svTpPropPose(rp,pr,upM,upQ,h,P.g,P.d,P.e);
     const tP=new THREE.Vector3(0,0.03,0), tS=new THREE.Vector3(0,0.19,0); pr.localToWorld(tP); pr.localToWorld(tS);
@@ -511,6 +521,18 @@ function svTpMelee(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r
   const longW=id==='cano_m'||id==='pe_de_cabra'||id==='cano'; let rx=lerp(longW?1.25:0.55,-0.35,guard), rz=0;
   if(M){ const r=svTpSwing(rp,dt,S,M,A,id,false,pr); if(r) { rx=r.rx; rz=r.rz||0; } }
   if(pr) svTpPropHand(rp,pr,aP,rx,rz); }
+
+/* golpes: o corpo inteiro participa (antes era só o braço e o peito). Na preparação o quadril gira para trás e carrega o
+   peso na perna de trás; na batida o quadril gira para a frente, os joelhos dobram, o tronco inclina e o pé da frente dá meio
+   passo. O IK das pernas mantém o pé de apoio parado no chão (não escorrega). Machado: arqueia para trás e desce com tudo */
+function svTpMeleeDrive(S,h,cls){ const O={drop:0,yaw:0,lean:0,step:0,stK:0}; const M=S.mel||(S.kn>0?{k:S.kn,hk:0.4,st:cls==='mel2'?'svgolpe':'svtalho',back:false}:null); if(!M) return O;
+  const k=M.k, hk=M.hk, kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1), ez=svTpEase; const hitE=ez(kOf(hk*0.7,hk*1.05,k)), rec=ez(kOf(hk*1.1,1,k)), w=ez(kOf(0,hk*0.85,k))*(1-hitE), st=hitE*(1-rec);
+  const sd=(M.back?-1:1)*-h; O.stK=kOf(hk*0.55,hk*1.25,k);
+  if(M.st==='soco'){ const ext=Math.sin(Math.PI*kOf(0.1,0.75,k)), arm=M.back?-1:1; O.yaw=h*arm*0.16*ext; O.drop=0.03*ext; O.lean=0.07*ext; O.step=M.back?0:0.06*ext; return O; }
+  if(M.st==='svmachado'){ O.lean=-0.14*w+0.42*st; O.drop=0.04*w+0.13*st; O.step=0.12*st; O.yaw=-h*0.08*w; return O; }
+  if(M.st==='svgolpe'||M.st==='svgolpe2'){ O.yaw=sd*(0.3*w-0.42*st); O.drop=0.04*w+0.09*st; O.lean=0.03*w+0.13*st; O.step=0.15*st; return O; }
+  if(M.st==='pular') return O;
+  O.yaw=sd*(0.2*w-0.32*st); O.drop=0.03*w+0.07*st; O.lean=0.1*st; O.step=0.1*st; return O; }
 /* golpes de uma mão e socos: preparação, batida (no hk) e acompanhamento; corpo gira junto */
 function svTpSwing(rp,dt,S,M,A,id,two,pr){ const parts=rp.parts, {h,aP,aS}=A, k=M.k, hk=M.hk; const kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1), ez=svTpEase;
   const pre=ez(kOf(0,hk*0.85,k)), hit=ez(kOf(hk*0.7,hk*1.05,k)), rec=ez(kOf(hk*1.1,1,k)); const wind=pre*(1-hit), str=hit*(1-rec);
@@ -518,10 +540,10 @@ function svTpSwing(rp,dt,S,M,A,id,two,pr){ const parts=rp.parts, {h,aP,aS}=A, k=
   if(M.st==='soco'){ /* jab (lado de apoio) e direto (lado da arma) alternados */
     const arm=M.back?aS:aP, ext=Math.sin(Math.PI*kOf(0.1,0.75,k));
     svTpArm(arm,lerp(-1.0,-1.5,ext),lerp(0.32,0.05,ext),0.2,lerp(2.2,0.15,ext)); svTpFing(arm,[1,1,1,1,1]);
-    const s=(arm===parts.armL?-1:1); chest.rotation.y+=s*0.38*ext; body.rotation.y+=s*0.12*ext; chest.rotation.x+=0.08*ext; return null; }
+    const s=(arm===parts.armL?-1:1); chest.rotation.y+=s*0.3*ext; chest.rotation.x+=0.08*ext; return null; }
   const tal=M.st==='svtalho'; const s2=side*(aP===parts.armL?1:-1);
   svTpArm(aP,lerp(lerp(-0.7,-1.9,wind),-0.8,str),lerp(lerp(0.3,0.9,wind*(side>0?1:0.2)),-0.1,str),lerp(0.6*side,-0.5*side,hit),lerp(lerp(1.5,1.9,wind),0.4,str));
-  chest.rotation.y+=lerp(0.5*s2,-0.6*s2,hit)*(1-rec*0.6); chest.rotation.x+=0.12*str; body.rotation.y+=lerp(0.12*s2,-0.15*s2,hit);
+  chest.rotation.y+=lerp(0.5*s2,-0.6*s2,hit)*(1-rec*0.6); chest.rotation.x+=0.12*str;
   return {rx:-0.25+lerp(0.8,-0.3,hit)*(tal?1:0.7)}; }
 
 /* ---------------- caído: rastejando ---------------- */

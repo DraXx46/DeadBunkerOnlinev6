@@ -77,11 +77,11 @@ function svMcPose(S,dt,armed){ const D=SVMC.data, C=D.clips; svMcAccInit(D.nb);
 function svMcWants(rp,S){ if(!SVMC.on||!SVMC.data||!S) return {leg:0,up:0};
   const p=rp.parts; if(!p||!p.mx||!p.mxBones) return {leg:0,up:0};
   let leg=1; if(S.down||S.vault||S.slide>=0||S.mel||S.kn>0||S.air||(S.ia&&S.ia.w>0.05)) leg=0;
-  if(typeof SVKK!=='undefined'&&SVKK.t>=0&&SVKK.t<=(SVKK.T||1)) leg=0;
+  const mine=rp.peer==='_tps'; if(mine&&typeof SVKK!=='undefined'&&SVKK.t>=0&&SVKK.t<=(SVKK.T||1)) leg=0; if(!mine&&rp.svKt!=null) leg=0;
   if(SVTP.landT!=null&&SVTP.landT<0.35) leg=0;
   /* virando parado: o AP planta os pés */
   if((S.spd||0)<0.35&&(SVTP.aStep>0||Math.abs(svTpWrap((SVTP.aF==null?SVTP.F:SVTP.aF)-SVTP.F))>0.06)) leg=0;
-  const cls=S.cls||'none'; let up=leg&&cls==='none'&&!S.cmb&&!S.use&&!(rp.svAk>0.05)&&!(typeof SVH!=='undefined'&&SVH.fists)?1:0;
+  const cls=S.cls||'none'; let up=leg&&cls==='none'&&!S.cmb&&!S.use&&!(rp.svAk>0.05)&&!(mine&&typeof SVH!=='undefined'&&SVH.fists)?1:0;
   return {leg,up}; }
 
 /* ---------- aplica nos ossos (depois do AP) ---------- */

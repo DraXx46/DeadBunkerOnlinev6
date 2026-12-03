@@ -126,7 +126,7 @@ function svTpBonesPost(rp){ const p=rp.parts; if(!p||!p.mx||!p.mxBones) return; 
     const Ef=_svTpBq[3].setFromEuler(SVTPV.eu.set(f.a,f.y,0,'YXZ')); set(fi,li,null,Ef);
     if(ti!=null){ const Et=_svTpBq[2].setFromAxisAngle(SVTPX,f.t); set(ti,fi,null,Et); } } }
 function svTpHookBones(rp){ const root=rp.body; if(!root||root._svPost) return; root._svPost=1; const u0=root.updateMatrixWorld;
-  root.updateMatrixWorld=function(f){ const r=u0.apply(this,arguments); if(SVTP.on&&typeof TPS!=='undefined'&&rp===TPS.rp&&rp.parts&&rp.parts._svX){ try{ svTpBonesPost(rp); THREE.Object3D.prototype.updateMatrixWorld.call(this,true); }catch(e){} } return r; }; }
+  root.updateMatrixWorld=function(f){ const r=u0.apply(this,arguments); if(SVTP.on&&typeof TPS!=='undefined'&&rp.parts&&rp.parts._svX){ if(rp===TPS.rp){ try{ svTpBonesPost(rp); THREE.Object3D.prototype.updateMatrixWorld.call(this,true); }catch(e){} } else if(rp._svS&&typeof svRBones==='function'){ try{ svRBones(rp); THREE.Object3D.prototype.updateMatrixWorld.call(this,true); }catch(e){} } } return r; }; }
 /* clavícula: frente/sobe (rad) com o braço acompanhando */
 function svTpClav(arm,fwd,up){ const U=arm.userData; if(!U||!U.piv||!U.shR) return; const sx=Math.sign(U.shR.x-U.piv.x)||1;
   const q=U._cq||(U._cq=new THREE.Quaternion()); q.setFromEuler(SVTPV.eu.set(0,sx*((typeof MXC!=='undefined'?MXC.clavFwd:0.06)+fwd),-sx*((typeof MXC!=='undefined'?MXC.clavDrop:0.2)-up),'YXZ'));
@@ -181,7 +181,7 @@ function svTpBody(dt){ const on=tpsLive(); if(!TPS.rp&&!on) return; const rp=tps
   const w=svTpWeapon(), cls=svTpCls(w); S.w=w; S.cls=cls;
   if(SVTP.fake&&SVTP.fake.w!=null&&rp.w!==w&&w.indexOf&&w.indexOf('mel:')!==0&&w!=='fists'&&WEAPONS[w]){ rp.w=w; rp.up=0; try{ setAvatarGun(rp); }catch(e){} TPS.w=w; }
   const gunOn=cls!=='none'&&cls!=='mel1'&&cls!=='mel2';
-  if(rp.gunH) rp.gunH.visible=gunOn&&!!rp.w&&rp.w!=='knife'&&!(SVH&&SVH.fists);
+  if(rp.gunH) rp.gunH.visible=gunOn&&!!rp.w&&rp.w!=='knife'&&!(SVH&&SVH.fists&&!SVTP.fake);
   /* ombro: alvo, câmera (rápida) e mãos (um pouco mais lenta) */
   SVTP.sh=svTpJ('shc',SVTP.shT,dt,9); SVTP.hs=svTpJ('shh',SVTP.shT,dt,4.8); if(typeof TPS!=='undefined') TPS.sh=SVTP.sh;
   /* velocidade suavizada e aceleração */
@@ -203,10 +203,10 @@ function svTpBody(dt){ const on=tpsLive(); if(!TPS.rp&&!on) return; const rp=tps
   if(air){ if(SVTP.airT===0){ SVTP.lead=svTpLeadLeg(); SVTP.jRun=clamp(spd/4,0,1); } SVTP.airT+=dt; SVTP.vyMin=Math.min(SVTP.vyMin||0,S.vy); }
   else { if(SVTP.airT>0.18){ SVTP.landV=clamp(0.25+Math.max(0,-(SVTP.vyMin||0))*0.11+SVTP.airT*0.25,0.2,1); SVTP.landT=0; } SVTP.airT=0; SVTP.vyMin=0; }
   if(SVTP.landT!=null){ SVTP.landT+=dt; if(SVTP.landT>0.7) SVTP.landT=null; }
-  S.air=air; rp.x=SVTP.fake?0:P.pos.x; rp.z=SVTP.fake?0:P.pos.z; rp.yaw=SVTP.F; rp.pitch=S.pitch; rp.ty=S.y;
+  S.air=air; rp.x=SVTP.fake?(SVTP.fake.px||0):P.pos.x; rp.z=SVTP.fake?(SVTP.fake.pz||0):P.pos.z; rp.yaw=SVTP.F; rp.pitch=S.pitch; rp.ty=S.y;
   rp.crouchK=svTpJ('crk',S.cr>0.5||S.down?1:0,dt,9); rp.adsK=svTpJ('adk',S.ads,dt,14); rp.airK=svTpJ('airk',air?1:0,dt,12);
   rp.animT=(rp.animT||0)+dt; rp.svCmb=cmb; SVTP.S=S;
-  const g=rp.g; const fy=SVTP.fake?0:floorAt(rp.x,rp.z); g.position.set(rp.x,fy+(S.down?0:S.y),rp.z); g.rotation.set(0,SVTP.F+Math.PI,0);
+  const g=rp.g; const fy=SVTP.fake&&SVTP.fake.px==null?0:floorAt(rp.x,rp.z); g.position.set(rp.x,fy+(S.down?0:S.y),rp.z); g.rotation.set(0,SVTP.F+Math.PI,0);
   try{ animAvatar(rp,dt,clamp(spd/2.95,0,1),S.spr,S.cr>0.5?1:0); }catch(e){ console.warn('[Bunker] terceira pessoa: animação',e); } }
 function svTpLeadLeg(){ const u=((SVTP.ph/(Math.PI*2))%1+1)%1; return u<0.5?-1:1; }
 
@@ -693,11 +693,11 @@ CMDS.sv_ombro={d:'sv_ombro · troca o ombro da câmera e a mão da arma (tecla X
 { const s0=setCross; setCross=function(gap,op){ if(CUR==='surv'&&typeof tpsLive==='function'&&tpsLive()&&!P.down){ op=1; gap=Math.max(2,Math.round(gap*(1-0.55*(P.ads||0)))); } return s0.call(this,gap,op); }; }
 
 
-/* ---------------- segurar R (conferir) e T (inspecionar) na terceira pessoa: vai para a primeira e volta ----------------
+/* ---------------- segurar R (conferir), T (inspecionar) ou abrir o mapa (M) na terceira pessoa: vai para a primeira e volta ----------------
    a câmera entra no olho (0,22 s), a animação de conferir roda na primeira pessoa com as mãos e a arma de perto, e quando
    termina (ou é cancelada) a câmera volta para trás do ombro, sem corte seco */
 SVTP.fpTmp=false; SVTP.fpWant=false; SVTP.cbl=1; SVTP.cOff=new THREE.Vector3();
-function svTpFpWanted(){ return SVTP.on&&TPS.on&&CUR==='surv'&&G.state==='playing'&&!P.down&&((typeof VMA!=='undefined'&&VMA.on&&VMA.kind==='check')||(typeof INS!=='undefined'&&INS.on)); }
+function svTpFpWanted(){ return SVTP.on&&TPS.on&&CUR==='surv'&&G.state==='playing'&&!P.down&&((typeof VMA!=='undefined'&&VMA.on&&VMA.kind==='check')||(typeof INS!=='undefined'&&INS.on)||(typeof SVMP!=='undefined'&&(SVMP.on||SVMP.fly>=0))); }
 { const t1=tpsLive; tpsLive=function(){ if(SVTP.fpTmp) return false; return t1.apply(this,arguments); }; }
 /* a conferida precisa da arma da primeira pessoa: o R segurado conta mesmo na terceira pessoa */
 v9On('always',dt=>{ dt=Math.min(0.05,dt||0.016); const want=svTpFpWanted(); SVTP.fpWant=want;

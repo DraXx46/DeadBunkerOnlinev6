@@ -79,7 +79,7 @@ v9On('frame',dt=>{ if(CUR==='surv'&&G.state==='playing'&&AB.cd>0&&abc()==='morei
 v9On('reset',()=>svKkEnd());
 /* terceira pessoa e parceiros: o boneco chuta */
 v9On('frame',()=>{ if(CUR==='surv'&&NET.mode&&SVKK.t>=0) V9NX=(V9NX&~60)|(14<<2); });
-function svKkAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp; let t=-1;
+function svKkAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp&&rp.peer==='_tps'; let t=-1;
   if(mine) t=SVKK.t; else { const on=(((rp.v9x|0)>>2)&15)===14; if(on){ rp.svKt=rp.svKt==null?0:rp.svKt+dt; t=rp.svKt; } else rp.svKt=null; }
   if(mine&&SVH.fists&&rp.gunH) rp.gunH.visible=false;
   if(t<0||t>SVKK.T) return; const [a,b]=svKkPose(t), k=svKkSm(t/0.08)*(1-svKkSm((t-0.5)/0.12));

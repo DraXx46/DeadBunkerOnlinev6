@@ -389,7 +389,7 @@ function svAiTick(){ const A=SVAN.A, B=svAiBones(); if(!B) return; const want=A&
 
 /* ---------------- terceira pessoa e parceiros do cooperativo ---------------- */
 v9On('frame',()=>{ if(CUR==='surv'&&NET.mode&&SVAN.code) V9NX|=(SVAN.code&15)<<2; });
-function svAnAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp; let code=mine?SVAN.code:(((rp.v9x|0)>>2)&15); if(code>=SVAKC.length&&code!==15) code=0;   /* 14 = chute (AD), 15 = desmontar */
+function svAnAvatar(rp,dt){ if(CUR!=='surv'||!rp||!rp.parts) return; const mine=typeof TPS!=='undefined'&&rp===TPS.rp&&rp.peer==='_tps'; let code=mine?SVAN.code:(((rp.v9x|0)>>2)&15); if(code>=SVAKC.length&&code!==15) code=0;   /* 14 = chute (AD), 15 = desmontar */
   rp.svAk=lerp(rp.svAk||0,code?1:0,1-Math.exp(-dt*8)); if(code) rp.svAc=code; const k=rp.svAk;
   if(k<0.01){ if(rp._svGun!=null){ if(rp.gunH) rp.gunH.visible=rp._svGun; rp._svGun=null; } return; } if(rp._svGun==null&&rp.gunH) rp._svGun=rp.gunH.visible; if(rp.gunH) rp.gunH.visible=!!rp._svGun&&k<0.25;
   const kind=rp.svAc===15?'quebrar':SVAKC[rp.svAc]||'fruta', P2=rp.parts, t=(rp.animT||0), cyc=Math.max(0,Math.sin(t*2.4)); const aR=P2.armR, aL=P2.armL, fR=aR&&aR.userData.fo, fL=aL&&aL.userData.fo;

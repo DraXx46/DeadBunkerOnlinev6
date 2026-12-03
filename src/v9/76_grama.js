@@ -24,7 +24,7 @@ function grmBuild(){ if(GRM.done>=VEG.chunks.length) return; // novos pedaços (
   const M=vegMats(); if(!GRM.base){ GRM.base=grmGeo(); GRM.mat=grmMat(false); GRM.matDry=grmMat(true); } const base=GRM.base;
   const q=CFG.quality<0.85?0.45:CFG.autoRes?0.75:1; const list=VEG.chunks.slice(GRM.done); GRM.done=VEG.chunks.length;
   const d=new THREE.Object3D(), c=new THREE.Color();
-  for(const ch of list){ const kind=ch.material===M.grass?'grass':ch.material===M.dry?'dry':null; if(!kind||!ch.parent) continue;
+  for(const ch of list){ const kind=ch.material===M.grass?'grass':ch.material===M.dry?'dry':null; if(!kind||!ch.parent||ch.userData.svGrCard) continue;   /* Sobrevivência: a grama de campo do AZ substitui */
     const pa=ch.geometry.attributes.position, tufts=pa.count/12|0; if(!tufts) continue;
     const per=Math.round(GRM.per[kind]*q), n=tufts*per, im=new THREE.InstancedMesh(base.clone(),kind==='grass'?GRM.mat:GRM.matDry,n);
     let k=0, mnx=1e9,mnz=1e9,mxx=-1e9,mxz=-1e9,y0=0;

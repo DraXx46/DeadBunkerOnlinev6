@@ -119,7 +119,7 @@ const SVDEVHELP=[
   ['Itens e caixas',['caixa_armas','caixa','municao','sv_kit','sv_ferramentas','sv_bancada','mochila_grande','sv_construir','sv_materiais','sv_silenciador','sv_lamparina','give','sv_item','esvaziar']],
   ['Jogador',['deus','curar','municao_infinita','voar','invisivel','velocidade','sv_fome','sv_ferir','sv_xp','sv_pontos','sv_hab','sv_peso']],
   ['Zumbis',['horda','zumbis','limpar','sv_matar','congelar','sv_horda','sv_perfil','sv_zumbis','sv_alarme','sv_gerador']],
-  ['Mundo e viagem',['tp','sv_ir','pos','revelar','carro','sv_carro_consertar','sv_demolir','sv_telhado','sv_arvore','sv_desabar','sv_sobrado','sv_locais','sv_porta','sv_passos']],
+  ['Mundo e viagem',['tp','sv_ir','pos','revelar','carro','sv_carro_consertar','sv_demolir','sv_telhado','sv_arvore','sv_desabar','sv_sobrado','sv_locais','sv_porta','sv_passos','sv_casas','sv_destruir']],
   ['Campanha',['sv_salvar','sv_continuar','sv_apagar_save','sv_missoes','sv_mundos']]];
 const SVDEVHD={caixa:'caixa <tipo> · caixa de suprimentos na sua frente; tipos: '+Object.keys(SVDEVBOX).join(', '),tp:'tp x z · tp pin [n] · tp <lugar> · teleporta (metros, pin do mapa ou lugar como no sv_ir)',
   give:'give <item> [qtd] · give bancada|ferramentas|kit · põe na mochila',carro:'carro [entrar] · vai até o carro bom mais perto (tanque, bateria, motor e óleo cheios)',pos:'pos · mostra sua posição (x z) e a célula'};

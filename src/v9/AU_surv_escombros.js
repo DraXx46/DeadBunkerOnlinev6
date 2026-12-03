@@ -162,11 +162,11 @@ function svDbPurge(b,spawn){ const bi=b.n, keys=new Set(), pool=[], R=Math.rando
     vx:(R()-0.5)*2.4,vy:1+R()*2.2,vz:(R()-0.5)*2.4,wx:(R()-0.5)*5,wy:(R()-0.5)*4,wz:(R()-0.5)*5,den:wood?650:1200,sf:wood?'wood':'chip'}); return sp; };
   const breakUp=(x,z,w,h,d,col,wood)=>{ const parts=1+Math.floor(R()*2)+(w*h*d>0.5?1:0); for(let i=0;i<parts;i++){ const f=1/parts; piece(x,h*(i+0.5)*f,z,Math.max(0.12,w*(0.5+R()*0.5)),Math.max(0.08,h*f*(0.8+R()*0.3)),Math.max(0.1,d*(0.6+R()*0.4)),col,wood); } };
   for(const c of SVC.list.slice()){ if(c.b!==bi) continue; const T=SVLT[c.type];
-    if(spawn){ if(!c.items) c.items=svRoll(c.type); for(const it of c.items){ it.rv=0; pool.push(it); } if(T&&T.m) breakUp(c.x,c.z,T.m[0],T.m[1],T.m[2],T.m[3],!/metal|prateleira|armario_pol|arsenal|geladeira/.test(c.type)); }
+    if(spawn){ if(!c.items) c.items=svRoll(c.type); for(const it of c.items){ it.rv=0; pool.push(it); } if(T&&T.m&&!c.nd) breakUp(c.x,c.z,T.m[0],T.m[1],T.m[2],T.m[3],!/metal|prateleira|armario_pol|arsenal|geladeira/.test(c.type)); }
     try{ if(typeof SVI!=='undefined'&&SVI.open&&SVI.cont===c) svInvClose(); }catch(e){}
     SVC.list.splice(SVC.list.indexOf(c),1); const ck=svCK(c.u,c.v), L=SVC.byChunk.get(ck); if(L){ const i=L.indexOf(c); if(i>=0) L.splice(i,1); } keys.add(ck); if(SVC.near===c) SVC.near=null; }
   const maps=[SVDC.byChunk]; if(typeof SVLC!=='undefined') maps.push(SVLC.byChunk);
-  for(const M of maps) for(const [k,L] of M){ let ch=false; const keep=[]; for(const it of L){ if(it.x!=null&&svDbInB(b,it.x,it.z,0.1)){ ch=true; if(spawn&&(it.box||it.cb)&&!it.fx) breakUp(it.x,it.z,0.5+R()*0.6,0.4+R()*0.5,0.4+R()*0.4,[0x6a4a30,0x7a5a3a,0x5a4a3a,0x8a7a62][n%4],true); } else keep.push(it); } if(ch){ M.set(k,keep); keys.add(k); } }
+  for(const M of maps) for(const [k,L] of M){ let ch=false; const keep=[]; for(const it of L){ if(it.x!=null&&svDbInB(b,it.x,it.z,0.1)){ ch=true; if(spawn&&(it.box||it.cb)&&!it.fx&&!it.nd) breakUp(it.x,it.z,0.5+R()*0.6,0.4+R()*0.5,0.4+R()*0.4,[0x6a4a30,0x7a5a3a,0x5a4a3a,0x8a7a62][n%4],true); } else keep.push(it); } if(ch){ M.set(k,keep); keys.add(k); } }
   if(typeof SVLC!=='undefined') for(const [k,L] of SVLC.boxes){ const keep=L.filter(f=>!svDbInB(b,(f[0]+f[1])/2,(f[2]+f[3])/2,0.1)); if(keep.length!==L.length) SVLC.boxes.set(k,keep); }
   return {keys,pool}; }
 function svDbCollapse(bi){ const b=SV.bld[bi]; if(!b||b.svCol) return; b.svCol=true; const RB=svRoofBox(b), cells=[], R=Math.random;

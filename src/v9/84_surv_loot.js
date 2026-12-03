@@ -102,7 +102,7 @@ function svcPlace(){ SVC.list=[]; SVC.byChunk=new Map(); SVC.near=null; const W=
   const wx=u=>(u+SV.OX)*S+S/2, wz=v=>v*S+S/2;
   // casas com cômodos (81): cada cômodo tem os móveis dele; os outros prédios usam a lista do tipo (SVFUR)
   const ROOMPLAN={cozinha:[['geladeira',1,1],['armario_coz',1,2]],quarto:[['guarda_roupa',1,1],['comoda',1,1]],banheiro:[['banheiro',1,1]],sala:[['estante',0,1],['comoda',0,1]]};
-  for(const b of SV.bld){ const plan=SVFUR[b.type]; if(!plan) continue; const [du0,dv0]=b.door||[-99,-99];
+  for(const b of SV.bld){ const plan=SVFUR[b.type]; if(!plan||b.hplan) continue;   /* B5: casa com planta nova monta os próprios móveis */ const [du0,dv0]=b.door||[-99,-99];
     const cands=(x0,z0,x1,z1)=>{ const cand=[]; for(let v=z0;v<=z1;v++) for(let u=x0;u<=x1;u++){ const k=id(u,v); if(SV.SK[k]!==SVS.none||SV.BI[k]!==b.n) continue; if(Math.abs(u-du0)+Math.abs(v-dv0)<=2) continue;
         if((wallAt(u-1,v)&&wallAt(u+1,v))||(wallAt(u,v-1)&&wallAt(u,v+1))) continue;   // passagem numa parede: não tapa
         const dirs=[[0,-1],[0,1],[-1,0],[1,0]].filter(([a,c])=>wallAt(u+a,v+c)); if(!dirs.length) continue;
@@ -138,7 +138,7 @@ const SVCM={mat:null};
 { const bc0=svBuildChunk; svBuildChunk=function(ci,cj){ const g=bc0.apply(this,arguments); try{ svcMeshChunk(g,ci,cj); }catch(e){ console.warn('[Bunker] sobrevivência: móveis (desenho)',e); } return g; }; }
 function svcMeshChunk(g,ci,cj){ const L=SVC.byChunk.get(ci+','+cj); if(!L||!L.length) return; const M=svMats(); if(!SVCM.mat) SVCM.mat=svLam({color:0xffffff});
   const body=[], seam=[];
-  for(const c of L){ const T=SVLT[c.type]; if(!T.m||(T.model&&typeof svPhOk==='function'&&svPhOk(T.model))) continue;   /* com modelo 3D (95), o móvel é desenhado lá */ const [w,h,d,col,y0]=T.m, y=(y0||0)+h/2; body.push([c.x,y,c.z,w,h,d,c.ry,col]);
+  for(const c of L){ const T=SVLT[c.type]; if(c.nd||!T.m||(T.model&&typeof svPhOk==='function'&&svPhOk(T.model))) continue;   /* com modelo 3D (95), o móvel é desenhado lá */ const [w,h,d,col,y0]=T.m, y=(y0||0)+h/2; body.push([c.x,y,c.z,w,h,d,c.ry,col]);
     const dk=new THREE.Color(col).multiplyScalar(0.55).getHex(); const fa=c.ry?1:0, fx=c.ry?(c.ix>c.x?1:-1):0, fz=c.ry?0:(c.iz>c.z?1:-1);
     seam.push([c.x+fx*(d/2+0.012),y+(h>1.2?0.05:0),c.z+fz*(d/2+0.012),w>1.1?0.035:w*0.9,h>1.2?h*0.86:0.04,0.02,c.ry,dk]); }
   svInst(M.box,SVCM.mat,body,g); svInst(M.box,SVCM.mat,seam,g); }

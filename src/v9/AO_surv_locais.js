@@ -122,7 +122,7 @@ function svLcBuild(g,items){ const M=svLcMats(), by=new Map(), push=(geo,mat,m,c
       const m=new THREE.Matrix4().multiplyMatrices(_lcA,_lcB); push(geo,mat,m,col); } }
   const _c=new THREE.Color();
   for(const a of by.values()){ const im=new THREE.InstancedMesh(M[a.geo],M[a.mat],a.ms.length); a.ms.forEach((m,i)=>{ im.setMatrixAt(i,m); im.setColorAt(i,_c.setHex(a.cs[i]==null?0xffffff:a.cs[i])); });
-    im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.castShadow=a.mat!=='glow'&&a.mat!=='glass'; im.receiveShadow=a.mat!=='glow'; im.frustumCulled=false; im.matrixAutoUpdate=false; im.updateMatrix(); g.add(im); }
+    im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; im.castShadow=a.mat!=='glow'&&a.mat!=='glass'&&a.mat!=='hgl'; im.receiveShadow=a.mat!=='glow'; im.frustumCulled=false; im.matrixAutoUpdate=false; im.updateMatrix(); g.add(im); }
   /* cartazes e pichações (plano encostado na parede) */
   const posts=new Map(); for(const it of items){ if(it.k!=='cartaz') continue; let a=posts.get(it.p); if(!a) posts.set(it.p,a=[]); a.push([it.x,it.y,it.z,it.w,it.h,1,it.ry]); }
   if(posts.size){ if(!SVLC.plane){ SVLC.plane=new THREE.PlaneGeometry(1,1); } for(const [p,list] of posts) svInst(SVLC.plane,svLcPoster(p),list,g); } }

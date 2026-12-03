@@ -58,7 +58,7 @@ function svDecorPlace(){ SVDC.byChunk=new Map(); const W=SV.CW, H=SV.CH, R=svRng
   const wallAt=(u,v)=>u>=0&&v>=0&&u<W&&v<H&&(SV.SK[id(u,v)]===SVS.wall||SV.SK[id(u,v)]===SVS.win);
   const wx=u=>(u+SV.OX)*S+S/2, wz=v=>v*S+S/2; const add=(u,v,it)=>{ const k=svCK(u,v); let a=SVDC.byChunk.get(k); if(!a) SVDC.byChunk.set(k,a=[]); a.push(it); return it; };
   const taken=new Set(); for(const c of SVC.list) if(c.b>=0) taken.add(c.u+','+c.v);
-  for(const b of SV.bld){ if(!b.rooms) continue; const [du,dv]=b.door||[-9,-9];
+  for(const b of SV.bld){ if(!b.rooms||b.hplan) continue; const [du,dv]=b.door||[-9,-9];   /* B5 decora as casas novas */
     for(const r of b.rooms){ const cells=[]; for(let v=r.z0;v<=r.z1;v++) for(let u=r.x0;u<=r.x1;u++){ const k=id(u,v); if(SV.SK[k]!==SVS.none) continue; if(Math.abs(u-du)+Math.abs(v-dv)<=1) continue;
         if((wallAt(u-1,v)&&wallAt(u+1,v))||(wallAt(u,v-1)&&wallAt(u,v+1))) continue; const walls=[[0,-1],[0,1],[-1,0],[1,0]].filter(([a,c])=>wallAt(u+a,v+c)&&SV.SK[id(u+a,v+c)]===SVS.wall); cells.push({u,v,walls}); }
       const free=c=>!taken.has(c.u+','+c.v);
@@ -104,7 +104,7 @@ function svFxChunk(g,items){ const F=svFxMats(), M=svMats(); const por=[], st=[[
   svInst(M.box,F.por,por,g); F.st.forEach((m,i)=>svInst(F.plane,m,st[i],g)); svInst(F.plane,F.pap,pap,g); }
 { const mc=svcMeshChunk; svcMeshChunk=function(g,ci,cj){ const r=mc.apply(this,arguments);
     try{ const items=(SVDC.byChunk.get(ci+','+cj)||[]).filter(it=>it.m); const L=SVC.byChunk.get(ci+','+cj)||[];
-      for(const c of L){ const T=SVLT[c.type]; if(!T.model||!svPhOk(T.model)) continue; const [w,h,d]=T.m; items.push({m:T.model,x:c.x,z:c.z,ry:Math.atan2(c.ix-c.x,c.iz-c.z),w,h,d}); }
+      for(const c of L){ const T=SVLT[c.type]; if(c.nd||!T.model||!svPhOk(T.model)) continue; const [w,h,d]=T.m; items.push({m:T.model,x:c.x,z:c.z,ry:Math.atan2(c.ix-c.x,c.iz-c.z),w,h,d}); }
       svPhChunk(g,items); svFxChunk(g,SVDC.byChunk.get(ci+','+cj)||[]); }catch(e){ console.warn('[Bunker] sobrevivência: móveis 3D',e); } return r; }; }
 // colisão dos móveis grandes perto do jogador (propBoxes é a lista de caixas do jogo)
 v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVDC.mine.length){ for(const b of SVDC.mine){ const i=propBoxes.indexOf(b); if(i>=0) propBoxes.splice(i,1); } SVDC.mine=[]; } return; }

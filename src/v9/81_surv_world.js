@@ -131,7 +131,9 @@ function svGen(seed){
     const salaLeft=du<um; const ub=ix1-2;
     if(bz1>=bz0){ for(let v=bz0;v<=bz1;v++) wall(ub,v,2); SK[id(ub,ri(bz0,bz1))]=SVS.none; }
     b.rooms=[{t:'sala',x0:salaLeft?ix0:um+1,x1:salaLeft?um-1:ix1,z0:fz0,z1:fz1},{t:'cozinha',x0:salaLeft?um+1:ix0,x1:salaLeft?ix1:um-1,z0:fz0,z1:fz1},
-      {t:'quarto',x0:ix0,x1:ub-1,z0:bz0,z1:bz1},{t:'banheiro',x0:ub+1,x1:ix1,z0:bz0,z1:bz1}].filter(r=>r.x1>=r.x0&&r.z1>=r.z0); }
+      {t:'quarto',x0:ix0,x1:ub-1,z0:bz0,z1:bz1},{t:'banheiro',x0:ub+1,x1:ix1,z0:bz0,z1:bz1}].filter(r=>r.x1>=r.x0&&r.z1>=r.z0);
+    /* B5: planta nova (6 modelos) com sorteio próprio da casa; os sorteios de cima continuam gastos, então o resto da cidade não muda */
+    if(typeof svHousePlan==='function') try{ svHousePlan(b,SK,WD,BI,GK,id,seed); }catch(e){ console.warn('[Bunker] casas: planta',e); } }
   const faceSide=(B,x0,z0,x1,z1)=>{ // lado do lote mais perto da calçada do quarteirão
     const ds=[z0-B.v0,B.v1-z1,x0-B.u0,B.u1-x1]; let s=0; for(let k=1;k<4;k++) if(ds[k]<ds[s]) s=k; return s; };
   const fenceRect=(x0,z0,x1,z1,gate)=>{ for(let u=x0;u<=x1;u++) for(const v of [z0,z1]){ const k=id(u,v); if(SK[k]===SVS.none){ SK[k]=SVS.fence; WD[k]=1; } }
@@ -417,7 +419,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
         const ex=x+a*(S/2-0.08), ez=z+c*(S/2-0.08); metal.push([ex,1.05,ez,a?0.08:S,0.08,a?S:0.08,0]); metal.push([ex,0.55,ez,a?0.06:S,0.06,a?S:0.06,0]); metal.push([ex,0.55,ez,0.08,1.1,0.08,0]); walls.k.push([ex,0.12,ez,a?0.25:S,0.24,a?S:0.25,0,0x9a9a94]); }
     if(!s){ if(SV.rmR&&SV.rmR.has(k)) for(let i=SV.rmR.get(k);i>0;i--) R();   /* A6: célula destruída gasta os sorteios que gastava (o resto do pedaço não muda) */
       // postes nas calçadas (sem colisão), a cada 12 células, do lado da rua
-      if(SV.GK[k]===SVG.side&&(u+v)%12===0){ const rd=[[1,0],[-1,0],[0,1],[0,-1]].find(([a,c])=>inC(u+a,v+c)&&SV.GK[K(u+a,v+c)]===SVG.road);
+      if(SV.GK[k]===SVG.side&&(u+v)%12===0&&!(SV.poleGone&&SV.poleGone.has(k))){   /* B5: poste derrubado não volta */ const rd=[[1,0],[-1,0],[0,1],[0,-1]].find(([a,c])=>inC(u+a,v+c)&&SV.GK[K(u+a,v+c)]===SVG.road);
         if(rd){ const px=x+rd[0]*0.7, pz=z+rd[1]*0.7; metal.push([px,2.6,pz,0.12,5.2,0.12,0]); metal.push([px+rd[0]*0.6,5.15,pz+rd[1]*0.6,rd[0]?1.3:0.08,0.08,rd[1]?1.3:0.08,0]); lamps.push([px+rd[0]*1.15,5.05,pz+rd[1]*1.15,0.45,0.14,0.3,rd[0]?0:Math.PI/2]); } }
       continue; }
     const b=bOf(k), tk=b?SVTX[b.type]||'p':'k', colW=b?(tk==='b'?svLight(b.col,0.55):b.col):0x6a6e60;

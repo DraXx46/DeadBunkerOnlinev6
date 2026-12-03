@@ -1,0 +1,10 @@
+Animações do Mixamo para o Sargento (módulo B0_surv_mocap.js)
+
+1. No mixamo.com, personagem X Bot (ou Y Bot): baixar a pose T COM skin (FBX Binary, T-pose) = referência de descanso.
+2. Cada animação: FBX Binary, Without Skin, 30 fps, "In Place" ligado quando existir.
+3. Converter (precisa do pacote three numa pasta: npm i three@0.160.0, e THREE_DIR apontando para node_modules/three):
+   THREE_DIR=/caminho/node_modules/three node tests/dev/mixamo/convert.mjs <pasta dos fbx> <X Bot.fbx> /tmp/anims.json
+   node tests/dev/mixamo/pack.mjs /tmp/anims.json BunkerDosMortos/chars/sargento_anim.json
+   (o pack.mjs tem o mapa nome do arquivo -> id curto usado no B0: wF/wB/wL/wR andar, jF trote, rF/rB/rL/rR corrida,
+    cF/cB/cL/cR/cI agachado, iA/iB parado)
+O retarget é por diferença da pose T no espaço do personagem (os dois esqueletos são padrão Mixamo, olham para +z).

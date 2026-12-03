@@ -12,7 +12,7 @@
    · Volta para o procedural do AP (com mistura suave) no ar, pulando cerca/janela, deslizando, caído, golpe,
      chute, interação, animação de uso e virando parado (o AP planta os pés).
    Console: sv_mocap [0|1]. */
-const SVMC={on:true,data:null,loading:false,err:null,ph:0,tI:0,wL:0,wU:0,dirW:{F:1,B:0,L:0,R:0},gw:{},crW:0,armW:0,last:null};
+const SVMC={on:true,data:null,loading:false,err:null,ph:0,tI:0,wL:0,wU:0,dirW:{F:1,B:0,L:0,R:0},gw:{},crW:0,armW:0,last:null,dG:new THREE.Vector3()};
 const SVMC_SET={ F:['wF','jF','rF'], B:['wB','rB'], L:['wL','rL'], R:['wR','rR'] };
 const SVMC_CR={ F:'cF', B:'cB', L:'cL', R:'cR' };
 function svMcLoad(){ if(SVMC.data||SVMC.loading) return; SVMC.loading=true;
@@ -85,16 +85,18 @@ function svMcWants(rp,S){ if(!SVMC.on||!SVMC.data||!S) return {leg:0,up:0};
   return {leg,up}; }
 
 /* ---------- aplica nos ossos (depois do AP) ---------- */
-const _mcQ=new THREE.Quaternion(), _mcQ2=new THREE.Quaternion(), _mcQ3=new THREE.Quaternion(), _mcHw=new THREE.Quaternion(), _mcSw=new THREE.Quaternion(), _mcV=new THREE.Vector3();
+const _mcQ=new THREE.Quaternion(), _mcQ2=new THREE.Quaternion(), _mcQ3=new THREE.Quaternion(), _mcHw=new THREE.Quaternion(), _mcSw=new THREE.Quaternion(), _mcV=new THREE.Vector3(), _mcP0=new THREE.Vector3(), _mcP1=new THREE.Vector3();
 function svMcApply(rp){ const S=SVTP.S; if(!S) return; let dt=SVMC.last!=null?SVTP.t-SVMC.last:1/60; if(!(dt>0)) dt=0; dt=Math.min(dt,0.05); SVMC.last=SVTP.t;   /* o osso é montado 2× por quadro: a 2ª vez repete a pose sem avançar */
   const W=svMcWants(rp,S); const kL=1-Math.exp(-dt*(W.leg>SVMC.wL?7:12)), kU=1-Math.exp(-dt*(W.up>SVMC.wU?6:12));
   SVMC.wL+=(W.leg-SVMC.wL)*kL; SVMC.wU+=(Math.min(W.up*(1-SVMC.crW),SVMC.wL)-SVMC.wU)*kU;   /* agachado: os braços da captura seguram uma tocha, fica o do AP */
-  const wL=SVMC.wL, wU=SVMC.wU; if(wL<0.003){ SVMC.ph=(SVMC.ph+dt*1.2)%1; return; }
+  const wL=SVMC.wL, wU=SVMC.wU; if(wL<0.003){ SVMC.ph=(SVMC.ph+dt*1.2)%1; SVMC.dG.set(0,0,0); return; }
   const p=rp.parts, B=p.mxBones, Dm=MXC.data[p.cid]; if(!Dm) return; const I=Dm.idx, D=SVMC.data;
   if(!SVMC.bi||SVMC.bcid!==p.cid){ SVMC.bi=D.use.map(n=>I[n]); SVMC.bcid=p.cid; }
   const armed=(S.cls||'none')!=='none';
   const A=svMcPose(S,dt,armed).q, H=SVMC_ACC.h;
-  const iH=I.Hips, iS=I.Spine, hb=B[iH], sb=B[iS];
+  const iH=I.Hips, iS=I.Spine, hb=B[iH], sb=B[iS], s2=B[I.Spine2!=null?I.Spine2:iS];
+  /* onde o peito estava (antes da captura): a arma e as mãos seguem o peito que aparece */
+  s2.getWorldPosition(_mcP0);
   /* mundo da coluna antes (para manter o tronco do AP onde está) */
   _mcSw.copy(hb.quaternion).multiply(sb.quaternion);
   const isLeg=n=>/^(Hips|LeftUpLeg|LeftLeg|LeftFoot|LeftToeBase|RightUpLeg|RightLeg|RightFoot|RightToeBase)$/.test(n);
@@ -105,7 +107,9 @@ function svMcApply(rp){ const S=SVTP.S; if(!S) return; let dt=SVMC.last!=null?SV
   const hr=Dm.lp[iH]; _mcV.set(hr.x+H[0],hr.y+H[1],hr.z+H[2]); hb.position.lerp(_mcV,wL);
   /* tronco do AP: a coluna compensa o quadril novo na parte que não é captura */
   if(wU<0.999){ _mcQ2.copy(hb.quaternion).invert().multiply(_mcSw); sb.quaternion.slerp(_mcQ2,1-wU); }
+  /* quanto o peito andou (no espaço do boneco): o AP soma isso na arma/objeto da mão, senão a arma fica onde o peito do AP estaria e os braços esticam */
+  hb.updateMatrixWorld(true); s2.getWorldPosition(_mcP1); rp.g.worldToLocal(_mcP0); rp.g.worldToLocal(_mcP1); SVMC.dG.subVectors(_mcP1,_mcP0);
 }
 { const bp0=svTpBonesPost; svTpBonesPost=function(rp){ bp0.apply(this,arguments); try{ if(SVTP.on&&typeof TPS!=='undefined'&&rp===TPS.rp) svMcApply(rp); }catch(e){ if(!SVMC.warned){ SVMC.warned=1; console.warn('[Bunker] animações de captura',e); } } }; }
-v9On('reset',()=>{ SVMC.wL=0; SVMC.wU=0; SVMC.last=null; SVMC.ph=0; });
+v9On('reset',()=>{ SVMC.wL=0; SVMC.wU=0; SVMC.dG.set(0,0,0); SVMC.last=null; SVMC.ph=0; });
 CMDS.sv_mocap={cheat:0,d:'sv_mocap [0|1] · animações de captura (Mixamo) no Sargento da terceira pessoa',f:a=>{ if(a[0]!=null) SVMC.on=a[0]!=='0'; cprint('captura: '+(SVMC.on?'ligada':'desligada')+(SVMC.data?' · '+Object.keys(SVMC.data.clips).length+' clipes':SVMC.err?' · erro '+SVMC.err:' · carregando')); }};

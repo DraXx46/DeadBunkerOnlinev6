@@ -51,17 +51,23 @@ function svTpCls(w){ if(!w) return 'none'; if(w==='fists') return 'none'; if(w.i
 function svTpRlKind(w){ if(w==='python') return 'rev'; if(w==='kar98k') return 'bolt'; if(w==='trench') return 'shell'; if(w==='db') return 'break'; if(w==='xbow') return 'xbow'; if(w==='mg42') return 'belt'; return 'mag'; }
 /* postura por classe (direita: x+ = lado da arma; coordenadas do peito; a = 's' coronha, 'g' cabo; o = 'c' peito, 'a' mira) */
 const SVTP_ST={
-  rifle:{ aim:{p:[0.105,1.385,0.07],a:'s',o:'a'}, rdy:{p:[0.14,1.30,0.05],a:'s',o:'a'}, car:{p:[0.15,1.22,0.04],a:'s',o:'c',r:[-0.62,0.5,0.32]},
-          spr:{p:[0.08,1.20,0.24],a:'g',o:'c',r:[1.18,0.32,-0.45]}, sup:1, blade:0.42 },
-  smg:{ aim:{p:[0.10,1.39,0.08],a:'s',o:'a'}, rdy:{p:[0.13,1.31,0.07],a:'s',o:'a'}, car:{p:[0.14,1.20,0.07],a:'s',o:'c',r:[-0.55,0.45,0.3]},
-          spr:{p:[0.08,1.22,0.24],a:'g',o:'c',r:[1.2,0.3,-0.45]}, sup:1, blade:0.36 },
-  shotgun:{ aim:{p:[0.105,1.38,0.07],a:'s',o:'a'}, rdy:{p:[0.14,1.29,0.05],a:'s',o:'a'}, car:{p:[0.15,1.21,0.03],a:'s',o:'c',r:[-0.6,0.52,0.32]},
-          spr:{p:[0.08,1.19,0.23],a:'g',o:'c',r:[1.12,0.34,-0.45]}, sup:1, blade:0.42 },
-  heavy:{ aim:{p:[0.11,1.37,0.06],a:'s',o:'a'}, rdy:{p:[0.16,1.19,-0.02],a:'s',o:'a'}, car:{p:[0.17,1.02,0.17],a:'g',o:'c',r:[-0.28,0.3,0.12]},
-          spr:{p:[0.11,0.98,0.21],a:'g',o:'c',r:[-0.42,0.78,0.42]}, sup:1, blade:0.5 },
-  pistol:{ aim:{p:[0.035,1.405,0.43],a:'g',o:'a'}, rdy:{p:[0.06,1.30,0.36],a:'g',o:'a'}, car:{hand:1}, spr:{p:[0.21,1.43,0.17],a:'g',o:'c',r:[1.3,-0.18,0.35]},
-          sup:0, blade:0.22 }
+  /* car = pronto baixo (coronha no ombro, cano 20° para baixo cruzando o corpo); spr = corrida com a arma na diagonal do peito;
+     cf = quanto a arma segue o giro do peito (0 = só o corpo; o peito inclina na corrida e no agachar) */
+  rifle:{ aim:{p:[0.105,1.385,0.07],a:'s',o:'a'}, rdy:{p:[0.14,1.31,0.05],a:'s',o:'a'}, car:{p:[0.16,1.25,0.02],a:'s',o:'c',r:[-0.38,0.22,0.15],cf:0.35},
+          spr:{p:[0.06,1.19,0.2],a:'g',o:'c',r:[0.72,1.0,-0.3],cf:0.3}, sup:1, blade:0.42 },
+  smg:{ aim:{p:[0.10,1.39,0.08],a:'s',o:'a'}, rdy:{p:[0.13,1.31,0.07],a:'s',o:'a'}, car:{p:[0.15,1.24,0.05],a:'s',o:'c',r:[-0.34,0.2,0.15],cf:0.35},
+          spr:{p:[0.12,1.10,0.18],a:'g',o:'c',r:[-0.55,0.55,0.35],cf:0.3}, sup:1, blade:0.36 },
+  shotgun:{ aim:{p:[0.105,1.38,0.07],a:'s',o:'a'}, rdy:{p:[0.14,1.30,0.05],a:'s',o:'a'}, car:{p:[0.16,1.25,0.02],a:'s',o:'c',r:[-0.38,0.22,0.15],cf:0.35},
+          spr:{p:[0.06,1.19,0.2],a:'g',o:'c',r:[0.66,1.0,-0.3],cf:0.3}, sup:1, blade:0.42 },
+  heavy:{ aim:{p:[0.11,1.37,0.06],a:'s',o:'a'}, rdy:{p:[0.16,1.19,-0.02],a:'s',o:'a'}, car:{p:[0.17,1.04,0.15],a:'g',o:'c',r:[-0.22,0.28,0.12],cf:0.35},
+          spr:{p:[0.14,1.02,0.17],a:'g',o:'c',r:[-0.35,0.5,0.25],cf:0.3}, sup:1, blade:0.5 },
+  pistol:{ aim:{p:[0.035,1.405,0.43],a:'g',o:'a'}, rdy:{p:[0.06,1.28,0.36],a:'g',o:'a'}, car:{hand:1}, spr:{hand:1}, sup:0, blade:0.22 }
 };
+/* polos dos cotovelos (lado, trás) por classe e postura: p = mão do cabo, s = mão de apoio */
+const SVTP_PL={
+  rifle:{ car:{p:[0.35,0.55],s:[0.12,0.25]}, spr:{p:[0.3,0.5],s:[0.25,0.3]}, rdy:{p:[0.45,0.45],s:[0.0,0.15]}, aim:{p:[0.32,0.5],s:[-0.05,0.05]} } };
+SVTP_PL.smg=SVTP_PL.shotgun=SVTP_PL.pistol=SVTP_PL.rifle;
+SVTP_PL.heavy={ car:{p:[0.3,0.6],s:[0.2,0.2]}, spr:{p:[0.3,0.6],s:[0.25,0.25]}, rdy:{p:[0.4,0.5],s:[0.05,0.15]}, aim:{p:[0.45,0.4],s:[-0.05,0.05]} };
 /* ---------------- entrada: do jogo ou falsa (teste) ---------------- */
 function svTpWeapon(){ const fk=SVTP.fake; if(fk&&fk.w!=null) return fk.w; if(P.down===1){ const s=curSlot&&curSlot(); return s&&svTpCls(s.id)==='pistol'?s.id:'fists'; }
   const un=typeof svUnarmed==='function'&&svUnarmed(); if(un||Wp.knifeOut){ const m=typeof SVB!=='undefined'&&SVB.melee; return m?'mel:'+m.id:(Wp.knifeOut?'mel:faca':'fists'); }
@@ -129,6 +135,8 @@ function svTpClav(arm,fwd,up){ const U=arm.userData; if(!U||!U.piv||!U.shR) retu
 function svTpArm(arm,pitch,out,tw,elb){ const sx=Math.sign(arm.position.x)||1; arm.rotation.set(pitch,-sx*tw,sx*out); const fo=arm.userData.fo; if(fo) fo.rotation.set(-elb,0,0); }
 function svTpFing(arm,c){ const U=arm.userData; if(!U) return; U.fc=U.fc||[0,0,0,0,0]; for(let i=0;i<5;i++) U.fc[i]=c[i]; }
 
+/* desvio do peito que aparece em relação ao peito do AP (B0: o quadril da captura sobe/desce o tronco) */
+function svTpDG(){ return typeof SVMC!=='undefined'&&SVMC.on&&SVMC.dG&&SVMC.wL>0.003?SVMC.dG:null; }
 /* ---------------- arma: cabo, guarda-mão, coronha (no espaço do gunH) ---------------- */
 function svTpGrip(rp){ for(const c of rp.gunH.children){ if(!c.userData._svSc){ c.userData._svSc=1; c.scale.multiplyScalar(0.85); rp._svGK=null; } }
   const k=rp.w+':'+(rp.gunH.children.length); if(rp._svGK===k&&rp._svG!==undefined) return rp._svG; rp._svGK=k;
@@ -399,7 +407,7 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
   const poseOf=(ps)=>{ if(!ps) return null; if(ps.hand) return svTpHandPose(rp,aP,G,mir); const p=new THREE.Vector3(-mir*ps.p[0],ps.p[1],ps.p[2]).applyMatrix4(upM);
     const q=new THREE.Quaternion();
     if(ps.o==='a'){ const conv=mir*0.012; q.setFromEuler(SVTPV.eu.set(-pitch,conv,0,'YXZ')); }
-    else { q.setFromEuler(SVTPV.eu.set(-(ps.r[0]),mir*ps.r[1],mir*ps.r[2],'YXZ')); q.premultiply(upQ); }
+    else { q.setFromEuler(SVTPV.eu.set(-(ps.r[0]+cr*(ps.crU!=null?ps.crU:0.3)),mir*ps.r[1],mir*ps.r[2],'YXZ')); q.premultiply(ps.cf!=null&&ps.cf<1?SVTPV.q2.identity().slerp(upQ,ps.cf):upQ); }
     const an=ps.a==='s'?G.S:G.R; const loc=new THREE.Vector3(an[0],an[1],an[2]).applyQuaternion(q); p.sub(loc); return {p,q}; };
   const blendP=(a,b,w)=>{ if(!b||w<=0.001) return a; if(!a||w>=0.999) return {p:b.p.clone(),q:b.q.clone()}; return {p:a.p.clone().lerp(b.p,w),q:a.q.clone().slerp(b.q,w)}; };
   const sprW=J('sprw',run*(1-cmbK)*(S.air?0.4:1)*(1-(SVTP.slS||0)),6), rdyW=Math.max(cmbK,(SVTP.slS||0)*0.7), aimW=ads;
@@ -409,7 +417,12 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
   const gb=(lerp(0.012,0.03,trot)*(1-cmbK*0.7)+run*0.03)*mv;
   const off=new THREE.Vector3(-mir*stepS*gb*0.6,-Math.abs(step)*gb+breath*0.004*idle-landS*0.06-airK*0.03*(1-cmbK),0);
   const sw=S.swap; if(sw>0){ const k=Math.sin(Math.PI*sw); off.y-=0.22*k; off.x+=mir*0.08*k; }
-  pose.p.add(off);
+  pose.p.add(off); { const dG=svTpDG(); if(dG) pose.p.add(dG); }
+  /* inércia: ao girar o corpo a arma atrasa um pouco e volta por mola (mais nas armas pesadas) */
+  { const yw=S.yaw||0; let yr=SVTP._gyw!=null?svTpWrap(yw-SVTP._gyw)/Math.max(dt,1e-3):0; SVTP._gyw=yw; yr=clamp(yr,-8,8);
+    const mass=cls==='heavy'?1.6:cls==='pistol'?0.6:1, lag=svTpM('gyl',yr*0.022*mass*(1-aimW*0.7),dt,9,0.55);
+    const pv=S.vy||0, lagP=svTpM('gpl',clamp(-pv*0.012,-0.06,0.06)*mass,dt,10,0.5);
+    if(Math.abs(lag)>1e-4||Math.abs(lagP)>1e-4) pose.q.multiply(SVTPV.q2.setFromEuler(SVTPV.eu.set(lagP,lag,mir*lag*0.5,'YXZ'))); }
   /* recuo (mola) */
   SVTP.rk=svTpM('rk',0,dt,22,0.55); SVTP.rkR=svTpM('rkr',0,dt,18,0.5);
   const rk=SVTP.J.rk?SVTP.J.rk.x:0, rkr=SVTP.J.rkr?SVTP.J.rkr.x:0;
@@ -429,7 +442,10 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
   /* mãos: primária no cabo, apoio no guarda-mão; troca de ombro desliza as mãos ao longo da arma */
   const sideV=new THREE.Vector3(1,0,0).transformDirection(rp.g.matrixWorld), back=new THREE.Vector3(0,0,-1).transformDirection(rp.g.matrixWorld), down=new THREE.Vector3(0,-1,0);
   const sxP=Math.sign(aP.position.x)||1, sxS=-sxP;
-  const poleP=down.clone().addScaledVector(sideV,0.85*sxP).addScaledVector(back,0.3), poleS=down.clone().addScaledVector(sideV,0.45*sxS).addScaledVector(back,0.1);
+  /* polos dos cotovelos por postura ([lado, trás]): cotovelo de apoio para baixo, primário só um pouco aberto */
+  const PL=SVTP_PL[cls]||SVTP_PL.rifle, plB=(k)=>{ let x=PL.car[k][0], y=PL.car[k][1]; const mix=(q,w)=>{ if(!q||w<=0.001) return; x=lerp(x,q[k][0],w); y=lerp(y,q[k][1],w); }; mix(PL.spr,sprW); mix(PL.rdy,rdyW*(1-aimW)); mix(PL.aim,aimW); return [x,y]; };
+  const pP=plB('p'), pS=plB('s');
+  const poleP=down.clone().addScaledVector(sideV,pP[0]*sxP).addScaledVector(back,pP[1]), poleS=down.clone().addScaledVector(sideV,pS[0]*sxS).addScaledVector(back,pS[1]);
   const tr=1-Math.abs(A.hsC); /* 0 parado, 1 no meio da troca */
   const gp=new THREE.Vector3(G.R[0],G.R[1],G.R[2]), lp=new THREE.Vector3(G.L[0],G.L[1],G.L[2]);
   const tP=gp.clone(), tS=lp.clone(); if(tr>0.02){ tP.lerp(lp,tr*0.5); tS.lerp(gp,tr*0.5); tP.y+=0.05*tr; tS.y-=0.03*tr; }
@@ -454,12 +470,13 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
   if(cls==='pistol'&&supW>0.5) svTpFing(aS,[0.6,0.9,0.95,1,1]); }
 /* pistola na mão (braço por ângulos): a arma sai da mão */
 function svTpHandPose(rp,arm,G,mir){ const S=SVTP.S, mv=SVTP.mv, run=SVTP.run; const J=(k,t,r)=>svTpJ(k,t,1/60,r);
-  const legSw=SVTP.legSw||0, sgn=(arm===rp.parts.armL)?1:-1, s=(sgn>0?legSw:-legSw)*lerp(0.12,0.3,SVTP.trot)*mv;
-  svTpArm(arm,-0.22+s*0.6,0.12,0,0.45+0.25*SVTP.trot*mv);
+  const legSw=SVTP.legSw||0, sgn=(arm===rp.parts.armL)?1:-1, rn=(run||0)*mv, s=(sgn>0?legSw:-legSw)*lerp(lerp(0.12,0.3,SVTP.trot),0.55,rn)*mv;
+  /* pistola numa mão: cano para baixo e para a frente, junto da coxa; correndo o braço bombeia com o cotovelo dobrado */
+  svTpArm(arm,-0.22-0.1*rn+s*0.6,0.12+0.04*rn,0.1*rn,0.45+0.25*SVTP.trot*mv+0.75*rn+Math.max(0,-s)*0.5*rn);
   rp.g.updateMatrixWorld(true); const hd=arm.userData.hand; const m=new THREE.Matrix4().multiplyMatrices(SVTPV.o,hd.matrixWorld);
   const pp=new THREE.Vector3(), q=new THREE.Quaternion(), sc=new THREE.Vector3(); m.decompose(pp,q,sc);
   const palm=new THREE.Vector3(0,-0.075,0.01).applyQuaternion(q).add(pp);
-  q.multiply(new THREE.Quaternion().setFromEuler(SVTPV.eu.set(0.75,0,0,'YXZ')));
+  q.multiply(new THREE.Quaternion().setFromEuler(SVTPV.eu.set(0.75+1.5*rn,0,0,'YXZ')));
   const loc=new THREE.Vector3(G.R[0],G.R[1],G.R[2]).applyQuaternion(q); return {p:palm.sub(loc),q}; }
 /* recarga por tipo: alvo da mão de apoio (e às vezes da primária), no espaço da arma */
 function svTpReloadHands(kind,k,G,cls,mir,T){ const V=(x,y,z)=>new THREE.Vector3(x,y,z), R=G.R, L=G.L, kOf=(a,b,x)=>clamp((x-a)/(b-a),0,1), ez=svTpEase;
@@ -488,13 +505,13 @@ function svTpPropFor(rp,id){ if(SVTP.propId===id&&SVTP.prop) return SVTP.prop; i
 /* arma branca presa na mão (uma mão): cabo atravessando o punho; rx inclina a ponta (0 = para a frente) */
 function svTpPropHand(rp,pr,arm,rx,rz){ if(pr.parent!==rp.g) rp.g.add(pr); rp.g.updateMatrixWorld(true); const hd=arm.userData.hand, M=SVTPV.m;
   M.copy(rp.g.matrixWorld).invert().multiply(hd.matrixWorld); const loc=SVTPV.n.compose(SVTPV.e.set(0,-0.075,0.02),SVTPV.q.setFromEuler(SVTPV.eu.set(Math.PI/2+rx,0,rz||0)),SVTPV.f.set(1,1,1));
-  M.multiply(loc); M.decompose(pr.position,pr.quaternion,pr.scale); pr.updateMatrixWorld(true); }
+  M.multiply(loc); M.decompose(pr.position,pr.quaternion,pr.scale); { const dG=svTpDG(); if(dG) pr.position.add(dG); } pr.updateMatrixWorld(true); }
 /* arma de duas mãos por postura: g cabo (no peito), d direção do cabo, e para onde o fio aponta */
 function svTpPropPose(rp,pr,upM,upQ,mir,g,d,e){ if(pr.parent!==rp.g) rp.g.add(pr);
   pr.position.set(-mir*g[0],g[1],g[2]).applyMatrix4(upM);
   const Y=SVTPV.a.set(-mir*d[0],d[1],d[2]).normalize().applyQuaternion(upQ), E=SVTPV.b.set(-mir*e[0],e[1],e[2]).applyQuaternion(upQ);
   const X=E.addScaledVector(Y,-E.dot(Y)); if(X.lengthSq()<1e-6) X.set(1,0,0); X.normalize(); const Z=SVTPV.c.crossVectors(X,Y);
-  pr.quaternion.setFromRotationMatrix(SVTPV.o.makeBasis(X,Y,Z)); pr.scale.set(1,1,1); pr.updateMatrixWorld(true); }
+  pr.quaternion.setFromRotationMatrix(SVTPV.o.makeBasis(X,Y,Z)); pr.scale.set(1,1,1); { const dG=svTpDG(); if(dG) pr.position.add(dG); } pr.updateMatrixWorld(true); }
 const SVTP_M2={ rest:{g:[0.11,1.17,0.2],d:[0.22,0.6,-0.77],e:[1,0.2,0]}, run:{g:[0.15,1.0,0.25],d:[-0.62,0.74,0.12],e:[0,0,1]}, guard:{g:[0.12,1.3,0.12],d:[0.25,0.72,-0.6],e:[0,0.5,0.8]},
   /* tacada: do lado da arma para o outro (back = ao contrário) */
   gW:{g:[0.3,1.28,-0.05],d:[0.35,0.55,-0.75],e:[-0.3,0,1]}, gH:{g:[0.02,1.12,0.38],d:[-0.25,0.08,1],e:[-1,0,0.1]}, gF:{g:[-0.25,1.22,0.12],d:[-0.8,0.35,-0.45],e:[0,0,-1]},

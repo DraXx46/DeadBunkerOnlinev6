@@ -530,7 +530,7 @@ function svKfEngineFrame(D,F,dt){ const sp=F.sp, S2=svKfS(D), x=F.rpm/sp.red, sv
 
 /* ---------------- o quadro todo ---------------- */
 function svKfFrame(dt){ if(CUR!=='surv'){ if(SVKFA.A) svKfAudioOff(true); return; } dt=Math.min(dt||0.016,0.05); const Dr=SVCAR.drive;
-  const list=[]; for(const D of SVCAR.dyn){ if(!D._fx) continue; if(D===Dr||!D._fx.sleep) list.push(D); }
+  const list=[]; for(const D of SVCAR.dyn){ if(!D._fx||(D.rem&&D!==Dr)) continue; if(D===Dr||!D._fx.sleep) list.push(D); }   /* D.rem = amigo dirige (B2) */
   if(Dr&&!Dr._fx) svKfInit(Dr);
   /* corrige se alguém mexeu na posição de fora */
   for(const D of list){ const F=D._fx, s=Math.sin(D.h), c=Math.cos(D.h); if(Math.abs(D.x-(F.cx-s*F.cgZ))>0.02||Math.abs(D.z-(F.cz-c*F.cgZ))>0.02){ F.cx=D.x+s*F.cgZ; F.cz=D.z+c*F.cgZ; } }

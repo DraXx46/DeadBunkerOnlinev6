@@ -47,8 +47,8 @@ V9HS.set.sv=o=>{ if(NET.mode!=='client') return; if(o===1){ SVCO.lob=true; retur
 /* o cooperativo não salva e não apaga a campanha solo */
 { const s0=svSave; svSave=function(){ if(NET.mode&&!(NET.mode==='host'&&typeof SVMW!=='undefined'&&SVMW.online)) return false; return s0.apply(this,arguments); }; }   /* AJ: o anfitrião salva o mundo online dele */
 { const d0=svSaveDel; svSaveDel=function(){ if(NET.mode&&!(NET.mode==='host'&&typeof SVMW!=='undefined'&&SVMW.online)) return; return d0.apply(this,arguments); }; }
-/* ainda não: dirigir e dormir */
-{ const ce=svCarEnter; svCarEnter=function(){ if(svCo()){ try{ Snd.ui('deny'); }catch(e){} toast('No cooperativo ainda não dá para dirigir.',{bad:true}); return; } return ce.apply(this,arguments); }; }
+/* ainda não: dormir */
+/* dirigir no cooperativo: B2 */
 if(typeof svSleep==='function'){ const sl=svSleep; svSleep=function(){ if(svCo()){ try{ Snd.ui('deny'); }catch(e){} toast('No cooperativo ainda não dá para dormir.',{bad:true}); return; } return sl.apply(this,arguments); }; }
 
 /* ---------------- zumbis do anfitrião olham todos os jogadores ---------------- */

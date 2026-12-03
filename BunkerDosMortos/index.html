@@ -29466,7 +29466,11 @@ Object.assign(SVIT,{
   mapa_c:{n:'Mapa rabiscado',cat:'util',kg:0.05,st:1,d:'Desenhado a lápis num papel velho, de memória. M segura na mão. Mostra o mesmo que o mapa turístico, mas sem a legenda bonita.'} });
 try{ SVRC.push({id:'mapa_c',cat:'Ferramentas',out:['mapa_c',1],need:[[['lixo','jornal'],2]],t:4,n:'Mapa rabiscado',d:'Um mapa a lápis feito de memória num papel amassado ou jornal. Serve no lugar do mapa turístico.'}); }catch(e){}
 { const add=(t,e)=>{ if(SVLT[t]) SVLT[t].L.push(e); }; add('balcao',['mapa',0.5]); add('mesa',['mapa',0.25]); add('porta_malas',['mapa',0.45]); add('arquivo',['mapa',0.2]); }
-{ const b0=svBegin; svBegin=function(){ const loading=typeof SVSV!=='undefined'&&!!SVSV.pend; if(!loading) SVMP.pins=[]; const r=b0.apply(this,arguments); try{ if(!loading) svBagAdd({id:'mapa',q:1}); }catch(e){} svMpClose(true); SVMP.base=null; return r; }; }
+/* o mapa entra no finally: se algum embrulho de dentro do svBegin der erro, a campanha começava sem mapa (e sem minimapa) */
+{ const b0=svBegin; svBegin=function(){ const loading=typeof SVSV!=='undefined'&&!!SVSV.pend; if(!loading) SVMP.pins=[]; svMpReset();
+    try{ return b0.apply(this,arguments); }
+    finally{ try{ if(!loading&&!svMpHave()) svBagAdd({id:'mapa',q:1}); }catch(e){ console.warn('[Bunker] mapa inicial',e); } SVMP.base=null; } }; }
+function svMpReset(){ SVMP.on=false; SVMP.k=0; SVMP.fly=-1; SVMP.gustAt=-1; if(SVMP.pg){ SVMP.pg.position.set(0,0,0); SVMP.pg.rotation.set(0,0,0); } for(const h of SVMP.hands) h.visible=true; if(SVMP.g) SVMP.g.visible=false; }
 { const ic=svIcon; svIcon=function(it){ const id=it&&(Array.isArray(it.id)?it.id[0]:it.id); if(id==='mapa'||id==='mapa_c'){ const c=id==='mapa';
     return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12l10-4 12 4 10-4v28l-10 4-12-4-10 4z" fill="${c?'#efe3c4':'#c8c4b4'}" stroke="#1a1612" stroke-width="2"/><path d="M18 8v28M30 12v28" stroke="#8a7a5a" stroke-width="1.5"/><path d="M11 26q6-6 11 0t15-4" stroke="${c?'#3a8ad0':'#4a4a44'}" stroke-width="2"/><circle cx="25" cy="19" r="3" fill="#c8302a"/></svg>`; }
     return ic.apply(this,arguments); }; }
@@ -29489,7 +29493,7 @@ function svMpBase(){ if(SVMP.base&&SVMP.seed===SV.seed) return SVMP.base; const 
   c.putImageData(img,0,0);
   /* árvores: bolinhas; rio: margem um pouco mais escura */
   c.fillStyle='rgba(110,160,80,.55)'; for(let v=0;v<H;v++) for(let u=0;u<W;u++){ const k=v*W+u; if(SV.SK[k]===SVS.tree){ c.beginPath(); c.arc(u*px+px/2,v*px+px/2,px*0.7,0,7); c.fill(); } }
-  SVMP.base=cv; SVMP.seed=SV.seed; svMpFogRebuild(); return cv; }
+  SVMP.base=cv; SVMP.seed=SV.seed; SV.gen&&svMpFogRebuild(); return cv; }
 function svMpFogTex(c,w,h){ c.fillStyle='#e6dcc2'; c.fillRect(0,0,w,h); c.strokeStyle='rgba(120,100,70,.18)'; c.lineWidth=1.2;
   for(let i=-h;i<w;i+=9){ c.beginPath(); c.moveTo(i,0); c.lineTo(i+h,h); c.stroke(); }
   for(let i=0;i<5000;i++){ c.globalAlpha=Math.random()*0.08; c.fillStyle=Math.random()<0.5?'#8a7a5a':'#fff'; c.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,2+Math.random()*5); } c.globalAlpha=1; }
@@ -29524,11 +29528,11 @@ function svMpView(){ const full=SV.CW*SVMPPX, R=SVMPR, vw=full/SVMP.zoom, vh=vw*
 function svMpW2C(x,z){ const V=SVMP.view; return [V.R.x+((x/S-SV.OX)*SVMPPX-V.sx)*V.k, V.R.y+((z/S)*SVMPPX-V.sy)*V.k]; }
 function svMpC2W(cx,cy){ const V=SVMP.view; return [((cx-V.R.x)/V.k+V.sx)/SVMPPX*S+SV.OX*S, ((cy-V.R.y)/V.k+V.sy)/SVMPPX*S]; }
 function svMpDraw(){ if(!SVMP.cx) return; const c=SVMP.cx, W=SVMPW, H=SVMPH, R=SVMPR, kind=SVMP.id||'mapa', tour=kind==='mapa'; svMpBase(); const V=svMpView();
-  c.globalAlpha=1; c.filter='none'; c.drawImage(svMpPaperBg(kind),0,0);
+  if(!SVMP.fog) svMpFogRebuild(); c.globalAlpha=1; c.filter='none'; c.drawImage(svMpPaperBg(kind),0,0);
   c.save(); c.beginPath(); c.rect(R.x,R.y,R.w,R.h); c.clip();
   if(!tour){ c.filter='grayscale(1) contrast(1.35) brightness(1.05)'; c.globalAlpha=0.55; c.globalCompositeOperation='multiply'; }
   c.imageSmoothingEnabled=true; c.drawImage(SVMP.base,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); c.filter='none'; c.globalAlpha=1; c.globalCompositeOperation='source-over';
-  if(tour) c.drawImage(SVMP.fog,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); else { c.globalAlpha=0.92; c.drawImage(SVMP.fog,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); c.globalAlpha=1; }
+  if(SVMP.fog){ if(!tour) c.globalAlpha=0.92; c.drawImage(SVMP.fog,V.sx,V.sy,V.vw,V.vh,R.x,R.y,R.w,R.h); c.globalAlpha=1; }
   /* "?" só nos lugares que têm algo (prédios com placa: bombeiros, igreja, delegacia...) que ainda não viu; o resto fica só na névoa */
   { const fs=Math.round(15+V.k*4); c.textAlign='center'; c.textBaseline='middle'; const done=[];
     for(const b of SV.bld){ const Tt=SVT[b.type]; if(!Tt||!Tt.n) continue; const cu=Math.floor((b.x0+b.x1)/2), cv=Math.floor((b.z0+b.z1)/2);
@@ -29597,19 +29601,29 @@ function svMpFrame(dt){ const g=SVMP.g; if(!g) return; const want=SVMP.on&&SVMP.
   put(SVMP.cursor,SVMP.cur.x,SVMP.cur.y,0.002); }
 
 /* ---------------- abrir, guardar e o vento ---------------- */
-function svMpOpen(){ if(CUR!=='surv'||SVMP.on||SVMP.fly>=0) return; const id=svMpHave(); if(!id){ toast('Você não tem mapa. Faça um com 2 papéis amassados ou jornais (K).',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return; }
-  if((typeof SVU!=='undefined'&&SVU.it)||P.down||(typeof CAR!=='undefined'&&CAR.seated)) return; try{ if(SVI.open) svInvClose(); }catch(e){}
-  svMpBuild(); SVMP.id=id; SVMP.on=true; SVMP.dirty=true; SVMP.drawT=0; SVMP.lastKey=''; SVMP.cur={x:SVMPR.x+SVMPR.w/2,y:SVMPR.y+SVMPR.h/2}; try{ svReveal(true); }catch(e){} svMpDraw();
-  const [ax,ay]=svMpW2C(P.pos.x,P.pos.z); SVMP.cur={x:ax+40,y:ay-30}; SVMP.gustAt=Math.random()<0.02?0.9+Math.random()*1.5:-1; SVMP.t=0;
+function svMpOpen(){ if(CUR!=='surv'||SVMP.on||G.state!=='playing') return; if(SVMP.fly>=0){ if(SVMP.fly<2) return; svMpReset(); } const id=svMpHave(); if(!id){ toast('Você não tem mapa. Faça um com 2 papéis amassados ou jornais (K).',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return; }
+  /* antes voltava calado: o jogador apertava M e nada acontecia */
+  const why=P.down?'Caído não dá para abrir o mapa.':(typeof SVU!=='undefined'&&SVU.it)?'Termine de usar o item antes de abrir o mapa.':(typeof CAR!=='undefined'&&CAR.seated)?'Pare o carro e saia para abrir o mapa.':'';
+  if(why){ try{ toast(why,{bad:true}); Snd.ui('deny'); }catch(e){} return; } try{ if(SVI.open) svInvClose(); }catch(e){}
+  try{ svMpBuild(); }catch(e){ console.warn('[Bunker] mapa: montar',e); return; }
+  SVMP.id=id; SVMP.on=true; SVMP.k=Math.max(SVMP.k,0); SVMP.dirty=true; SVMP.drawT=0; SVMP.lastKey=''; SVMP.cur={x:SVMPR.x+SVMPR.w/2,y:SVMPR.y+SVMPR.h/2}; try{ svReveal(true); }catch(e){}
+  try{ svMpDraw(); }catch(e){ console.warn('[Bunker] mapa: desenho',e); SVMP.dirty=true; }
+  if(SVMP.view){ const [ax,ay]=svMpW2C(P.pos.x,P.pos.z); SVMP.cur={x:ax+40,y:ay-30}; }
+  /* rajada: só na rua (dentro de casa não venta) e o papel cai alguns metros adiante, dá para buscar */
+  const out=typeof isOutside!=='function'||isOutside(P.pos.x,P.pos.z); SVMP.gustAt=out&&Math.random()<0.02?0.9+Math.random()*1.5:-1; SVMP.t=0;
   IN.ads=false; try{ Snd.sample('cloth',{vol:0.5,rate:1.3})||svAnSnd('pacote'); }catch(e){ try{ svAnSnd('pacote'); }catch(_){} } }
 function svMpClose(quiet){ if(!SVMP.on) return; SVMP.on=false; if(!quiet) try{ svAnSnd('amassa'); }catch(e){} }
-function svMpGust(){ SVMP.fly=0; SVMP.gustAt=-1; const id=SVMP.id; try{ svTakeMat(id,1); }catch(e){} try{ if(SVI.open) svInvDraw(); }catch(e){}
-  banner('O vento levou o mapa!','Faça outro com papel amassado ou jornal (K)','red');
+function svMpGust(){ SVMP.fly=0; SVMP.gustAt=-1; const id=SVMP.id; let took=false; try{ const h0=svHave(id); svTakeMat(id,1); took=svHave(id)<h0; }catch(e){} try{ if(SVI.open) svInvDraw(); }catch(e){}
+  const at=took?svMpLandSpot():null; if(at) try{ const p=svPileAt(at[0],at[1],'chao'); svStackIn(p.items,{id,q:1}); }catch(e){ console.warn('[Bunker] mapa: vento',e); }
+  banner('O vento levou o mapa!',at?'Caiu ali na frente, uns '+Math.round(Math.hypot(at[0]-P.pos.x,at[1]-P.pos.z))+' m: vá buscar':'Faça outro com papel amassado ou jornal (K)','red');
   try{ const o=Snd.out(0.8,0,0.2,null); if(o){ const t=Snd.now; Snd.burstTo(o,{t,type:'bandpass',freq:500,q:0.6,dur:1.6,gain:0.5,attack:0.25}); Snd.burstTo(o,{t:t+0.1,type:'highpass',freq:2500,dur:1.0,gain:0.18,attack:0.15}); } svAnSnd('amassa'); }catch(e){} }
+/* onde o papel cai: 4–9 m para frente/lado, numa célula livre e na rua */
+function svMpLandSpot(){ for(let i=0;i<24;i++){ const a=P.yaw+Math.PI+(Math.random()-0.5)*1.6, d=4+Math.random()*5, x=P.pos.x-Math.sin(a)*d, z=P.pos.z-Math.cos(a)*d, gx=Math.floor(x/S), gz=Math.floor(z/S);
+    if(!grid[gz]||grid[gz][gx]!=='.') continue; if(typeof isOutside==='function'&&!isOutside(x,z)) continue; return [x,z]; } return null; }
 { const o0=svMapOpen; svMapOpen=function(){ if(CUR==='surv'){ SVMP.on?svMpClose():svMpOpen(); return; } return o0.apply(this,arguments); }; }
 { const c0=svMapClose; svMapClose=function(){ svMpClose(true); return c0.apply(this,arguments); }; }
 { const us=svUseStart; svUseStart=function(it){ if(it&&(it.id==='mapa'||it.id==='mapa_c')){ try{ svInvClose(); }catch(e){} SVMP.on=false; svMpOpen(); return; } return us.apply(this,arguments); }; }
-v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVMP.on) svMpClose(true); if(SVMP.g) SVMP.g.visible=false; return; } dt=Math.min(dt||0.016,0.05);
+v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVMP.on||SVMP.fly>=0) svMpReset(); else if(SVMP.g) SVMP.g.visible=false; return; } dt=Math.min(dt||0.016,0.05);
   if(SVMP.on&&(!svMpHave()||P.down||G.state!=='playing'&&G.state!=='paused'||(typeof SVU!=='undefined'&&SVU.it))) svMpClose(true);
   if(SVMP.on&&SVMP.gustAt>0&&SVMP.t>=SVMP.gustAt) svMpGust();
   if(SVMP.on&&IN.edges&&IN.edges.has('use')){ IN.edges.delete('use'); svMpClose(); }
@@ -29646,7 +29660,7 @@ function svMpMini(){ const id=svMpHave(); let el=SVMP.mini; if(!el){ el=document
   const on=CUR==='surv'&&G.state==='playing'&&!!id&&!SVMP.on&&!(typeof SVI!=='undefined'&&SVI.open)&&!(typeof tpsLive==='function'&&tpsLive()&&false); el.classList.toggle('sv-on',on); if(!on||!SV.gen||!SVMAP.rev) return;
   svMpBase(); const c=el.getContext('2d'), N=168, cell=1.6, px=SVMPPX, pu=(P.pos.x/S-SV.OX)*px, pv=(P.pos.z/S)*px, span=N/cell*px;
   c.save(); c.clearRect(0,0,N,N); c.beginPath(); c.arc(N/2,N/2,N/2,0,7); c.clip(); c.fillStyle='#e6dcc2'; c.fillRect(0,0,N,N);
-  if(id==='mapa_c') c.filter='grayscale(1) contrast(1.2)'; c.drawImage(SVMP.base,pu-span/2,pv-span/2,span,span,0,0,N,N); c.filter='none'; c.drawImage(SVMP.fog,pu-span/2,pv-span/2,span,span,0,0,N,N);
+  if(id==='mapa_c') c.filter='grayscale(1) contrast(1.2)'; c.drawImage(SVMP.base,pu-span/2,pv-span/2,span,span,0,0,N,N); c.filter='none'; if(!SVMP.fog) svMpFogRebuild(); if(SVMP.fog) c.drawImage(SVMP.fog,pu-span/2,pv-span/2,span,span,0,0,N,N);
   const k=N/span; for(const q of SVMP.pins){ let x=((q.x/S-SV.OX)*px-pu)*k+N/2, y=((q.z/S)*px-pv)*k+N/2; const dx=x-N/2, dy=y-N/2, d=Math.hypot(dx,dy); if(d>N/2-10){ x=N/2+dx/d*(N/2-10); y=N/2+dy/d*(N/2-10); }
     c.fillStyle='#e0281e'; c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); c.stroke(); }
   c.translate(N/2,N/2); c.rotate(-P.yaw); c.fillStyle='#e8302a'; c.strokeStyle='#fff'; c.lineWidth=1.5; c.beginPath(); c.moveTo(0,-9); c.lineTo(6,7); c.lineTo(0,3); c.lineTo(-6,7); c.closePath(); c.fill(); c.stroke(); c.restore();

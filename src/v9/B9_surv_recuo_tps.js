@@ -8,7 +8,7 @@
    nem na câmera: é só a animação do personagem. Vale para o próprio jogador e para os amigos no cooperativo (pelo
    rp.recoilT que o jogo já marca quando o amigo atira). As molas ficam no SVTP.J de cada avatar (o B1 troca por avatar). */
 
-const SVK9={pend:0,on:true,last:0};
+const SVK9={pend:0,on:true,last:0,g:1.65};   /* g = força geral (04/12: "mais recuo dos braços") */
 /* kb m · cl rad · yw rad · rl rad · ch rad · tw rad · hd rad · ac rad por tiro (rajada) */
 const SVK9_P={
   pistol:{kb:.045,cl:.20,yw:.035,rl:.06,ch:.022,tw:.035,hd:.03,ac:0},
@@ -20,7 +20,7 @@ const SVK9_ID={python:{m:1.45},db:{m:1.25},kar98k:{kb:.07,cl:.16,yw:.02,rl:.03,c
   mg42:{kb:.05,cl:.075,yw:.035,rl:.02,ch:.035,tw:.03,hd:.02,ac:.012},xbow:{kb:.02,cl:.05,yw:.01,rl:.01,ch:.01,tw:.01,hd:.01,ac:0}};
 function svK9Prof(w,cls){ const b=SVK9_P[cls]||SVK9_P.rifle, o=SVK9_ID[w]; if(!o) return b; if(o.m){ const r={}; for(const k in b) r[k]=b[k]*(k==='ac'?1:o.m); return r; } return Object.assign({},b,o); }
 /* mola: o AP integra (svTpM) para o alvo; aqui só soma velocidade. Pico ≈ 0,52·v/w (amortecimento ~0,5) */
-function svK9Kick(key,peak,w){ const J=SVTP.J; const s=J[key]||(J[key]={x:0,v:0}); s.v+=peak*w/0.52; }
+function svK9Kick(key,peak,w){ const J=SVTP.J; const s=J[key]||(J[key]={x:0,v:0}); s.v+=peak*(SVK9.g||1)*w/0.52; }
 const SVK9_W={b:30,c:15,y:16,z:16,ch:17,tw:15,hd:18};
 function svK9Shot(rp,w,cls){ const P=svK9Prof(w,cls), S=SVTP.fake||{}, ads=(rp&&rp._k9ads)||0, cr=(rp&&rp._k9cr)||0, mv=(rp&&rp._k9mv)||0;
   const kc=(1-0.35*ads)*(1-0.25*cr)*(1+0.12*mv), kb=(1-0.2*ads)*(1-0.15*cr), rs=Math.random()<0.5?-1:1, r1=0.55+Math.random()*0.45;

@@ -456,7 +456,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
       if(b&&b.type==='casa'&&R()<0.6){ const sc=[0x3a5a3a,0x5a3a2a,0x2a3a5a,0x6a5a3a][(b.n*7)%4]; for(const sd of [-1,1]) wood.push([x+ox*(S/2+0.06)+(alongX?sd*(S/2+0.25):0),1.65,z+oz*(S/2+0.06)+(alongX?0:sd*(S/2+0.25)),alongX?0.48:0.05,1.6,alongX?0.05:0.48,0,sc]); } }   // venezianas
     else if(s===SVS.fence){ const chain=SV.GK[k]===SVG.conc||SV.GK[k]===SVG.road;
       /* cerca liga com as vizinhas (cantos e encontros em T fechados; antes o canto ficava com um lado só) */
-      const fc=(a,c)=>inC(u+a,v+c)&&(SV.SK[K(u+a,v+c)]===SVS.fence||SV.SK[K(u+a,v+c)]===SVS.wall||SV.SK[K(u+a,v+c)]===SVS.win);
+      const fc=(a,c)=>(inC(u+a,v+c)&&(SV.SK[K(u+a,v+c)]===SVS.fence||SV.SK[K(u+a,v+c)]===SVS.wall||SV.SK[K(u+a,v+c)]===SVS.win))||svBbCityExt(u,v,a,c);   /* BB: liga também com a peça construída do lado */
       let arms=NB.filter(([a,c])=>fc(a,c)); if(!arms.length) arms=SV.WD[k]===2?[[0,1],[0,-1]]:[[1,0],[-1,0]];
       if(chain){ metal.push([x,0.68,z,0.07,1.36,0.07,0]);
         for(const [a,c] of arms){ const hx=x+a*S/4, hz=z+c*S/4; metal.push([hx,1.33,hz,a?S/2:0.04,0.04,a?0.04:S/2,0]); net.push([hx,0.68,hz,a?S/2:0.01,1.3,a?0.01:S/2,0]); } }
@@ -525,7 +525,7 @@ function svBuildChunk(ci,cj){ const M=svMats(), n=SV.CK, u0=ci*n, v0=cj*n, W=SV.
 /* caixa de colisão de uma célula da cidade (undefined = sem caixa fina: célula livre ou cheia, conforme a grade). O A6 usa ao derrubar e devolver paredes */
 function svCellBoxOne(u,v){ const W=SV.CW, H=SV.CH, k=v*W+u, s=SV.SK[k]; if((s===SVS.wall||s===SVS.win)&&SV.BI[k]>=0){ const q=svWallBoxes(u,v); return q?(q.length===1?q[0]:q):undefined; }   /* parede fina: uma ou mais caixas (cantos e encontros em T) */
   if(s!==SVS.fence&&s!==SVS.tree&&s!==SVS.car&&s!==SVS.pump) return undefined; const x=u+SV.OX, X0=x*S, Z0=v*S, cx=X0+S/2, cz=Z0+S/2;
-  if(s===SVS.fence){ const fc=(a,c)=>{ const uu=u+a, vv=v+c; if(uu<0||vv<0||uu>=W||vv>=H) return false; const q=SV.SK[vv*W+uu]; return q===SVS.fence||q===SVS.wall||q===SVS.win; };
+  if(s===SVS.fence){ const fc=(a,c)=>{ const uu=u+a, vv=v+c; if(uu<0||vv<0||uu>=W||vv>=H) return false; const q=SV.SK[vv*W+uu]; return q===SVS.fence||q===SVS.wall||q===SVS.win||svBbCityExt(u,v,a,c); };
     const E=fc(1,0), Wn=fc(-1,0), N=fc(0,-1), So=fc(0,1), L=[];
     if(E||Wn) L.push([Wn?X0:cx-0.1,cz-0.1,E?X0+S:cx+0.1,cz+0.1]); if(N||So) L.push([cx-0.1,N?Z0:cz-0.1,cx+0.1,So?Z0+S:cz+0.1]);
     if(!L.length){ const alongX=SV.WD[k]!==2; L.push(alongX?[X0,cz-0.1,X0+S,cz+0.1]:[cx-0.1,Z0,cx+0.1,Z0+S]); }

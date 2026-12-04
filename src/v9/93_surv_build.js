@@ -119,7 +119,7 @@ v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVBM.on) svBuildToggle(false); return; }
   if(!SVBM.on||G.state!=='playing'){ if(SVBM.ghost) SVBM.ghost.visible=false; return; }
   Wp.swapT=Math.max(Wp.swapT,0.12);   // arma abaixada enquanto constrói
   const A=svAim(), t=SVBSLOT[SVBM.sel], gh=svGhost(); SVBM.tgt=A; let info='';
-  if(t==='demo'){ gh.visible=false; const h=A.hit; let what=null, tool=null, time=0, own=null;
+  if(t==='demo'){ gh.visible=false; SVBM.act=null; const h=A.hit; let what=null, tool=null, time=0, own=null;
     if(h&&h.kind==='piece'){ own=h.p; what=SVPC[own.t].n.toLowerCase()+' (sua)'; tool=['martelo','marreta','pe_de_cabra','machado']; time=1.5; }
     else { const o=svCityDemo(h); if(o){ what=o.n+' da cidade'; tool=o.tool; time=o.t; SVBM.demoCity=o; } }
     if(!what){ SVBM.hold=0; info='Mire numa cerca, parede ou janela da cidade, ou numa peça sua'; }
@@ -128,7 +128,8 @@ v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVBM.on) svBuildToggle(false); return; }
       info=`Segure o clique para demolir ${what}`+(SVBM.hold>0?` · ${Math.min(99,Math.round(SVBM.hold/time*100))}%`:'');
       if(SVBM.hold>=time){ SVBM.hold=0; svToolUse(tool); try{ svNoise(P.pos.x,P.pos.z,14); }catch(e){}
         if(own) svRemovePiece(own,true); else { const o=SVBM.demoCity; svCityRemove(o); for(const [id,q] of o.gives) svStackIn(SVB.items,{id,q}); toast('Demoliu: '+o.n+' · '+o.gives.map(([id,q])=>q+' '+SVIT[id].n.toLowerCase()).join(', ')); } } } }
-  else if(t==='roof'&&typeof svRfFrame==='function'){ gh.visible=false; info=svRfFrame(A); }   /* A9: teto (mira para cima) */
+  else if(t==='roof'&&typeof svRfFrame==='function'){ gh.visible=false; info=svRfFrame(A); }
+  else if(typeof SVBBF!=='undefined'&&SVBBF[t]){ info=SVBBF[t](A,gh); }   /* BB: piso e escada (mira e fantasma próprios) */   /* A9: teto (mira para cima) */
   else { const D=SVPC[t]; const h=A.hit;
     if(h&&h.kind==='piece'&&h.d<3){ gh.visible=false; const p=h.p, C=SVPC[p.t];
       if(p.hp<p.max-1){ const cost=C.cost[p.tier].map(([id,q])=>[id,Math.max(1,Math.ceil(q/2))]); info=`${C.n} de ${SVTIER[p.tier]} · ${Math.ceil(p.hp)}/${p.max} · E: consertar (${svCostTxt(cost)})`; SVBM.act={k:'fix',p,cost}; }
@@ -138,6 +139,7 @@ v9On('frame',dt=>{ if(CUR!=='surv'){ if(SVBM.on) svBuildToggle(false); return; }
       gh.visible=true; if(D.gh) gh.scale.set(ax?D.gh[0]:D.gh[2],hgt,ax?D.gh[2]:D.gh[0]); else gh.scale.set(t==='box'?1.2:ax?S:0.3,hgt,t==='box'?0.8:ax?0.3:S); gh.position.set((A.bx+0.5)*S,hgt/2,(A.bz+0.5)*S); gh.material.color.setHex(ok?0x6aff8a:0xff5a4a);   /* A9: D.gh = tamanho do fantasma [ao longo, altura, de lado] */
       info=`${D.pn||D.n+' de madeira'} · ${svCostTxt(D.cost[0])}`+(svCanPlace(A.bx,A.bz)?'':' · sem espaço aqui')+(tl?'':` · precisa de ${D.tool.map(k=>SVIT[k]?SVIT[k].n.toLowerCase():k).join(' ou ')}`);
       if(IN.edges.has('fire')){ if(ok&&svHasTool(['martelo'])){ svCostTake(D.cost[0]); svToolUse(['martelo']); if(D.tool) svToolUse(D.tool); svPlace(t,A.bx,A.bz,A.ax); try{ svNoise(P.pos.x,P.pos.z,10); }catch(e){} } else try{ Snd.ui('deny'); }catch(e){} } } }
+  if(typeof svBbInfo==='function') info=svBbInfo(t,A,info);   /* BB: consertar/restaurar parede da cidade, tirar piso */
   if(info!==SVBM.info){ SVBM.info=info; svBuildHud(); } });
 function svBuildAct(){ const a=SVBM.act; if(!a) return false; if(!svCostOk(a.cost)){ toast('Falta material.',{bad:true}); return true; } if(!svHasTool(['martelo'])){ toast('Precisa de um martelo.',{bad:true}); return true; }
   svCostTake(a.cost); svToolUse(['martelo']); const p=a.p; if(a.k==='fix') p.hp=p.max; else { p.tier++; p.max=SVPC[p.t].hp[p.tier]; p.hp=p.max; svPieceRedraw(p); svPieceGrid(p,true); }

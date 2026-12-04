@@ -115,7 +115,7 @@ function svTrFrame(dt){ for(const F of SVTR.fall.slice()){ F.t+=dt;
 
 /* ---------------- toco desenhado no pedaço ---------------- */
 { const bc=svBuildChunk; svBuildChunk=function(ci,cj){ const g=bc.apply(this,arguments); try{ if(SVTR.gone.size){ const n=SV.CK, u0=ci*n, v0=cj*n, M=svMats(), st=[], top=[];
-      for(const q of SVTR.gone.values()){ const u=q.k%SV.CW, v=(q.k/SV.CW)|0; if(u<u0||u>=u0+n||v<v0||v>=v0+n) continue; const x=(u+SV.OX+0.5)*S, z=(v+0.5)*S, ry=(q.k*0.37)%6.28;
+      for(const q of SVTR.gone.values()){ if(q.cl) continue; const u=q.k%SV.CW, v=(q.k/SV.CW)|0; if(u<u0||u>=u0+n||v<v0||v>=v0+n) continue; const x=(u+SV.OX+0.5)*S, z=(v+0.5)*S, ry=(q.k*0.37)%6.28;   /* BD: toco arrancado não volta */
         st.push([x,0.22,z,1.05,0.45,1.05,ry]); top.push([x,0.452,z,0.82,0.012,0.82,ry,0xb48e5e]); }
       for(const [geo,mat,L] of [[M.cyl,M.trunk,st],[M.cyl,M.woodT,top]]){ const m=svInst(geo,mat,L,g); if(m) m.frustumCulled=false; } } }catch(e){ console.warn('[Bunker] toco',e); } return g; }; }
 

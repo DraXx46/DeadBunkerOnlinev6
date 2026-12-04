@@ -112,7 +112,7 @@ function svBbGrid(p,on){ const i=p.gz*MW+p.gx, cx=(p.gx+0.5)*S, cz=(p.gz+0.5)*S;
     const x0=d[0]?cx+d[0]*Math.min(a,b)*1:cx-w, x1=d[0]?cx+d[0]*Math.max(a,b):cx+w, z0=d[1]?cz+d[1]*Math.min(a,b):cz-w, z1=d[1]?cz+d[1]*Math.max(a,b):cz+w;
     p.box={x0:Math.min(x0,x1),x1:Math.max(x0,x1),z0:Math.min(z0,z1),z1:Math.max(z0,z1),on:true,svLad:1}; propBoxes.push(p.box); } }
 { const pm=svPieceMesh; svPieceMesh=function(p){ if(p&&p.t==='pillar') return svBbPillarMesh(p); if(p&&p.t==='ladder') return svBbLadderMesh(p);
-    const g=pm.apply(this,arguments); try{ if(p&&g&&svBbIsCon(p)&&CUR==='surv') svBbArmsMesh(p,g); }catch(e){ console.warn('[Bunker] base: braço',e); } return g; }; }
+    const g=pm.apply(this,arguments); try{ if(p&&g&&svBbIsCon(p)&&!p.bpHolo&&CUR==='surv') svBbArmsMesh(p,g); }catch(e){ console.warn('[Bunker] base: braço',e); } return g; }; }
 { const pg=svPieceGrid; svPieceGrid=function(p,on){ if(p&&(p.t==='pillar'||p.t==='ladder')) return svBbGrid(p,on);
     const r=pg.apply(this,arguments); try{ if(p&&svBbIsCon(p)&&CUR==='surv'){ if(on) svBbArmBoxes(p); else if(p._ab) svBbArmBoxes(p); } }catch(e){ console.warn('[Bunker] base: colisão',e); } return r; }; }
 /* pilar segura teto na célula dele e nas 4 do lado */
@@ -263,7 +263,7 @@ function svBbRepairCity(k,net){ if(!SVWD.hp.has(k)) return false; SVWD.hp.delete
 function svBbInfo(t,A,info){ if(CUR!=='surv'||SVBB.up) return info;
   if(t==='demo'){ if(SVBM.hold>0) return info; const h=A.hit; if(h&&h.d<3.2) return info; const c=svBbGroundCell(A), f=c&&SVBB.fl.get(svCellKey(c.x,c.z)); if(!f) return info;
     SVBM.act={k:'flrm',f,cost:[]}; return `Piso de ${['madeira','chapa','concreto'][f.tier]} · E: tirar (devolve metade)`; }
-  if(t==='floor'||t==='ladder'||t==='roof') return info;
+  if(t==='floor'||t==='ladder'||t==='roof'||t==='clean'||t==='bp') return info;
   if(SVBM.act) return info;   /* mirando numa peça sua: consertar/melhorar continua */
   const pre=svWdAim(3.4); if(pre&&SVWD.hp.has(pre.k)){ const mx=svWdMax(pre.k), hp=SVWD.hp.get(pre.k), miss=clamp(1-hp/mx,0,1); if(miss>0.01){ svBbGhostCity(null);
       const q={kd:pre.kd,s:SV.SK[pre.k]}, cost=svBbRc(q).slice(0,1).map(([id,n])=>[id,Math.max(1,Math.ceil(n*miss))]); SVBM.act={k:'cfix',ck:pre.k,cost};

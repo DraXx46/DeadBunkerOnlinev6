@@ -420,7 +420,8 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
   if(!gunOn){ svTpMelee(rp,dt,S,R,A); return; }
   /* ---------- arma de fogo ---------- */
   const G=svTpGrip(rp); if(!G) return;
-  const up=svTpRig(rp).up; up.updateMatrixWorld(true); rp.g.updateMatrixWorld(true);
+  const up=svTpRig(rp).up; if(typeof svK9Chest==='function') svK9Chest(rp,up,h,cls,dt,A);   /* B9: recuo no tronco antes de medir o peito */
+  up.updateMatrixWorld(true); rp.g.updateMatrixWorld(true);
   const gInv=SVTPV.o.copy(rp.g.matrixWorld).invert(), upM=SVTPV.m.multiplyMatrices(gInv,up.matrixWorld);
   const upQ=SVTPV.q3.setFromRotationMatrix(SVTPV.n.extractRotation(upM));
   const mir=h;   /* lado */
@@ -444,10 +445,7 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
     const pv=S.vy||0, lagP=svTpM('gpl',clamp(-pv*0.012,-0.06,0.06)*mass,dt,10,0.5);
     if(Math.abs(lag)>1e-4||Math.abs(lagP)>1e-4) pose.q.multiply(SVTPV.q2.setFromEuler(SVTPV.eu.set(lagP,lag,mir*lag*0.5,'YXZ'))); }
   /* recuo (mola) */
-  SVTP.rk=svTpM('rk',0,dt,22,0.55); SVTP.rkR=svTpM('rkr',0,dt,18,0.5);
-  const rk=SVTP.J.rk?SVTP.J.rk.x:0, rkr=SVTP.J.rkr?SVTP.J.rkr.x:0;
-  const fwdG=new THREE.Vector3(0,0,1).applyQuaternion(pose.q); pose.p.addScaledVector(fwdG,-rk*0.06);
-  const qk=new THREE.Quaternion().setFromEuler(SVTPV.eu.set(-rkr*0.12,0,mir*rkr*0.03,'YXZ')); pose.q.multiply(qk);
+  if(typeof svK9Gun==='function') svK9Gun(pose,mir,dt);   /* B9: arma para trás, cano sobe e desvia */
   /* recarga: inclina a arma */
   const rl=S.rel, rlk=rl>=0?svTpRlKind(rp.w):''; let rlTilt=0; if(rl>=0) rlTilt=Math.sin(Math.PI*clamp(rl,0,1))*(cls==='pistol'?0.6:1);
   if(rlTilt>0){ pose.q.multiply(new THREE.Quaternion().setFromEuler(SVTPV.eu.set(-0.25*rlTilt*(rlk==='rev'?0.3:1),mir*-0.2*rlTilt,mir*(rlk==='rev'?0.9:0.55)*rlTilt,'YXZ'))); pose.p.y-=0.04*rlTilt; pose.p.x+=mir*0.03*rlTilt; }
@@ -689,7 +687,7 @@ function svTpVaultArms(rp,parts,O,gunOn,aS){ rp.g.updateMatrixWorld(true); const
 /* ---------------- tiro: recuo por classe, bomba e ferrolho ---------------- */
 const SVTP_RK={pistol:[1.0,0.9],smg:[0.45,0.35],rifle:[0.8,0.6],shotgun:[1.7,1.4],heavy:[1.0,0.7]};
 v9On('fire',()=>{ if(!(typeof tpsLive==='function'&&tpsLive())||!SVTP.on) return; const s=curSlot&&curSlot(); const id=s&&s.id; const c=svTpCls(id), r=SVTP_RK[c]||[0.8,0.6];
-  const big=id==='ptrs'?1.6:id==='python'?1.4:1; const J=SVTP.J; J.rk=J.rk||{x:0,v:0}; J.rkr=J.rkr||{x:0,v:0}; J.rk.v+=r[0]*big*6; J.rkr.v+=r[1]*big*7;
+  /* o recuo em si ficou no B9 (svK9Shot); aqui só a bomba e o ferrolho */
   if(id==='trench'){ SVTP.act=0.55; SVTP.actK='pump'; } else if(id==='kar98k'){ SVTP.act=0.55; SVTP.actK='bolt'; } });
 
 /* ---------------- troca de ombro (X) ---------------- */
@@ -742,7 +740,7 @@ function svTpSheetTile(sc){ const s=sc.s||{}; TPS.on=true; const rp=tpsAvatar();
   const dt=1/60, n=Math.round((sc.sec||1.2)/dt); const oy=s.y||0;
   for(let i=0;i<n;i++){ if(s.jump){ const tt=i*dt; SVTP.fake.y=Math.max(0,4.6*tt-9.8*tt*tt*0.5*1.15); SVTP.fake.vy=4.6-9.8*1.15*tt; if(SVTP.fake.y<=0&&tt>0.1){ SVTP.fake.y=0; SVTP.fake.vy=0; } }
     if(s.relSweep) SVTP.fake.rel=i/n; if(s.melSweep) SVTP.fake.mel={k:Math.min(1,(s.melK!=null?s.melK:1)*i/n),hk:0.45,st:s.melSweep,back:!!s.back};
-    if(sc.fireAt!=null&&i===Math.round(sc.fireAt/dt)){ const J=SVTP.J; J.rk=J.rk||{x:0,v:0}; J.rkr=J.rkr||{x:0,v:0}; J.rk.v+=6; J.rkr.v+=6; }
+    if(sc.fireAt!=null&&i===Math.round(sc.fireAt/dt)){ try{ svK9Shot(rp,SVTP.fake.w,svTpCls(SVTP.fake.w)); }catch(e){} }
     svTpBody(dt); }
   /* fase exata do ciclo (phT 0..1): continua andando até chegar nela */
   if(sc.phT!=null){ const fr=()=>((SVTP.ph/(Math.PI*2))%1+1)%1; for(let i=0;i<600;i++){ const a=fr(); svTpBody(dt); const b=fr(); const d=(sc.phT-a+1)%1, e=(b-a+1)%1; if(e>=d&&e<0.5) break; } }

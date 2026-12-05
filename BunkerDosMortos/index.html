@@ -37065,6 +37065,275 @@ zm3dLoad();
 
 CMDS.sv_zmodelo={d:'sv_zmodelo [0|1] · zumbis da Sobrevivência com o modelo 3D novo (vale para os que nascerem depois)',f:a=>{ ZM3D.on=a[0]==null?!ZM3D.on:a[0]!=='0'; cprint('Modelo 3D dos zumbis: '+(ZM3D.on?'ligado':'desligado')+(ZM3D.data?'':' (ainda carregando)')); }};
 
+/* ---- BG_surv_coop_dormir_fogo.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · COOPERATIVO 3: DORMIR JUNTO E FOGO AMIGO =================
+   Dormir junto (`SVZZ`):
+   · no cooperativo, E na cama deita (câmera deitada olhando o teto, mãos somem, não anda; o mouse olha em volta). O sono só
+     começa quando TODOS os jogadores da sala estão deitados numa cama. Quem está deitado vê "1/2 na cama"; quem está de pé
+     recebe o aviso de que o parceiro está esperando
+   · levanta com E, ao levar dano, ao cair, com zumbi chegando perto (mesma regra do `svSleepWhy`) ou se a sala acabar
+   · rede: o convidado manda 'svzz' 1/0; o anfitrião conta quem está na cama, mostra a contagem pelo estado (`V9HS.svzz`) e,
+     com todos deitados, manda 'svzs' (horas dormidas) e dorme junto. A hora continua vindo do anfitrião: no convidado o
+     `svSleepFrame` faz a fome/sede/vida/fogueira, mas devolve o relógio (o estado do anfitrião traz a hora nova)
+   Fogo amigo (`SVFF`):
+   · tiro: os amigos ganham caixas de acerto próprias (cabeça/tronco/pernas pela posição do avatar, agachado mais baixo) dentro
+     do `hitTargets`; o `fire` do jogo já sabe tratar caixa `userData.pvp` (manda 'x1h' como no X1). Dano do X1 × 0,7
+   · golpe corpo a corpo e soco: o amigo na frente, mais perto que qualquer zumbi, leva o golpe
+   · explosão sua (granada, bomba, botijão): o amigo a até 3,5 m leva o mesmo dano que você levaria
+   · quem leva: `x1Hurt` no Sobrevivência vira `svFfHurt` (dano pelo `hurtPlayer`, seta de direção, às vezes ferimento de
+     bala/corte que sangra; cabeça dói muito). Ligado por padrão; o anfitrião decide (`sv_fogo_amigo 0|1`, salvo em
+     `bdm_sv_ff`) e a escolha vai para todos pelo `V9HS.svff`
+   Console: sv_dormir_junto, sv_fogo_amigo [0|1] */
+
+/* ---------------- dormir junto ---------------- */
+const SVZZ={me:null,peers:new Map(),cnt:[0,0],cnt0:0,cool:0,el:null,chk:0,tick:0,prevCam:null,prevVm:false};
+function svZzTotal(){ let n=1; for(const rp of NET.players.values()) if(rp.has) n++; return n; }
+function svZzCap(s){ return s?s.charAt(0).toUpperCase()+s.slice(1):s; }
+v9Css(`#svzz{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:35;pointer-events:none;text-align:center;font:600 15px Rajdhani,"Special Elite",sans-serif;color:#d8d0bc;letter-spacing:.08em;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .5s ease}
+#svzz.on{opacity:1}#svzz b{display:block;font-size:22px;letter-spacing:.32em;color:#efe6d0;margin-bottom:4px}#svzz .k{display:inline-block;border:1px solid #d8d0bc88;border-radius:3px;padding:0 6px;margin:0 3px;font-size:13px}
+#svzz .n{display:flex;gap:8px;justify-content:center;margin:8px 0 6px}#svzz .n i{width:26px;height:10px;border-radius:2px;background:#ffffff22;border:1px solid #ffffff44}#svzz .n i.f{background:#c8a24a;border-color:#efd08a;box-shadow:0 0 8px #c8a24a88}
+body.svzz-on #cross,body.svzz-on #svkr,body.svzz-on #svhint{display:none!important}
+#svzzv{position:fixed;inset:0;z-index:34;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(0,0,0,.72) 100%)}#svzzv.on{opacity:1}`);
+function svZzHud(){ let el=SVZZ.el; if(!el||!el.isConnected){ el=SVZZ.el=v9El('div',''); el.id='svzz'; document.body.appendChild(el); const v=v9El('div',''); v.id='svzzv'; document.body.appendChild(v); SVZZ.vg=v; }
+  const on=!!SVZZ.me&&!SV9.sleep; el.classList.toggle('on',on); document.body.classList.toggle('svzz-on',!!SVZZ.me); if(SVZZ.vg) SVZZ.vg.classList.toggle('on',!!SVZZ.me); if(!on) return;
+  const [n,t]=SVZZ.cnt, tot=Math.max(t,1), inb=Math.max(1,Math.min(n,tot));
+  let bars=''; for(let i=0;i<tot;i++) bars+=`<i class="${i<inb?'f':''}"></i>`;
+  const msg=inb>=tot?'Todos na cama · adormecendo…':(tot-inb===1?'Esperando o parceiro deitar':`Esperando mais ${tot-inb} deitarem`);
+  const h=`<b>DEITADO</b>${msg}<div class="n">${bars}</div><span class="k">E</span> levantar`;
+  if(el.innerHTML!==h) el.innerHTML=h; }
+function svZzSend(v){ if(!svCo()) return; if(NET.mode==='client') try{ netAct(['svzz',v?1:0]); }catch(e){} }
+function svZzLie(p){ if(SVZZ.me){ svZzUp(''); return; } if(SV9.sleep||P.down) return;
+  const why=svSleepWhy(p); if(why){ toast(svZzCap(why)+'.',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return; }
+  if(SVZZ.cool>0){ try{ Snd.ui('deny'); }catch(e){} return; }
+  SVZZ.me={p,x:P.pos.x,z:P.pos.z,t:0,slept:false};
+  SVZZ.prevVm=!!CINEMA.noVm; CINEMA.noVm=true; SVZZ.prevCam=V9CAM.fn; V9CAM.fn=svZzCam; P.pitch=0.95; IN.ads=false; IN.fire=false;
+  if(NET.mode==='host'){ SVZZ.cnt=[svZzCountHost(),svZzTotal()]; } else SVZZ.cnt=[Math.max(1,SVZZ.cnt[0]+1),Math.max(2,SVZZ.cnt[1]||2)];
+  svZzSend(1); svZzHud(); try{ Snd.sample('cloth',{vol:0.5})||Snd.ui('back'); }catch(e){} }
+function svZzUp(msg){ const Z=SVZZ.me; if(!Z) return; SVZZ.me=null;
+  if(V9CAM.fn===svZzCam) V9CAM.fn=SVZZ.prevCam||null; SVZZ.prevCam=null; CINEMA.noVm=SVZZ.prevVm; P.pitch=0; P.vx=P.vz=0;
+  svZzSend(0); svZzHud(); if(msg) toast(msg,{bad:true}); }
+const _zzE=new THREE.Euler(0,0,0,'YXZ');
+function svZzCam(dt){ const Z=SVZZ.me; if(!Z) return; const p=Z.p, cx=(p.gx+0.5)*S, cz=(p.gz+0.5)*S; Z.t+=Math.min(dt||0.016,0.1);
+  P.pitch=clamp(P.pitch,-0.15,1.45); const br=Math.sin(Z.t*1.55)*0.01, rise=Math.min(1,Z.t*2.2);
+  camera.position.set(lerp(Z.x,cx,rise),lerp(1.6,0.74,rise)+br,lerp(Z.z,cz,rise));
+  _zzE.set(P.pitch+br*0.6,P.yaw,0.04); camera.quaternion.setFromEuler(_zzE); }
+/* deitado: não anda, não atira, E levanta, terceira pessoa desliga */
+{ const u0=updatePlayer; updatePlayer=function(dt){ const Z=SVZZ.me; if(!Z||CUR!=='surv') return u0.apply(this,arguments);
+    const ks=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyC','ControlLeft','ControlRight'], sv={};
+    for(const k of ks){ sv[k]=keys[k]; keys[k]=false; } IN.edges.delete('jump');
+    try{ return u0.apply(this,arguments); } finally { for(const k of ks) keys[k]=sv[k]; P.pos.x=Z.x; P.pos.z=Z.z; P.vx=P.vz=0; P.y=0; P.vy=0; P.moveAmt=0; P.sprinting=false; P.crouch=0; IN.fire=false; IN.ads=false; } }; }
+{ const w0=updateWeapons; updateWeapons=function(dt){ if(SVZZ.me&&CUR==='surv'){ try{ worldFlash.intensity=Math.max(0,worldFlash.intensity-dt*40); }catch(e){} return; } return w0.apply(this,arguments); }; }
+{ const i0=updateInteract; updateInteract=function(dt){ if(SVZZ.me&&CUR==='surv'){ curInteract=null; setPrompt(''); if(IN.edges.has('use')&&!SV9.sleep&&SVZZ.me.t>0.4) svZzUp(''); return; } return i0.apply(this,arguments); }; }
+{ const t0=tpsLive; tpsLive=function(){ if(SVZZ.me&&CUR==='surv') return false; return t0.apply(this,arguments); }; }
+{ const h0=hurtPlayer; hurtPlayer=function(amt){ if(SVZZ.me&&amt>0&&!SV9.sleep) svZzUp('Você foi atacado e levantou da cama!'); return h0.apply(this,arguments); }; }
+/* E na cama: no cooperativo deita em vez de dormir sozinho (o AB recusava) */
+{ const sl=svSleep; svSleep=function(p){ if(svCo()) return svZzLie(p); return sl.apply(this,arguments); }; }
+/* o anfitrião conta quem está deitado */
+function svZzCountHost(){ let n=SVZZ.me?1:0; for(const rp of NET.players.values()){ if(!rp.has||rp.down) continue; if(SVZZ.peers.get(String(rp.peer))) n++; } return n; }
+V9NET.act.svzz=(peer,a)=>{ if(!svCo()||NET.mode!=='host') return; const on=(+a[2]|0)===1; SVZZ.peers.set(String(peer),on?1:0);
+  if(on&&!SVZZ.me){ try{ toast(`${nameOf(peer)} deitou na cama e está esperando você (${svZzCountHost()}/${svZzTotal()}).`); }catch(e){} } };
+V9HS.get.svzz=()=>(NET.mode==='host'&&CUR==='surv'&&G.state==='playing')?SVZZ.cnt.slice():0;
+V9HS.set.svzz=o=>{ if(NET.mode!=='client') return; if(!Array.isArray(o)){ SVZZ.cnt=[0,0]; return; } const n=o[0]|0, t=o[1]|0;
+  if(n>SVZZ.cnt0&&!SVZZ.me&&n<t&&CUR==='surv'&&G.state==='playing') try{ toast(`Seu parceiro deitou na cama e está esperando você (${n}/${t}).`); }catch(e){}
+  SVZZ.cnt0=n; SVZZ.cnt=[n,t]; };
+/* horas de sono: as mesmas do svSleep */
+function svZzHours(){ const h=SVDN.h; return (h>=19||h<5)?Math.round(((7-h+24)%24)*2)/2||8:4; }
+function svZzDo(H){ const Z=SVZZ.me; if(!Z) return; Z.slept=true; SV9.sleep={t:0,H,done:false,p:Z.p,zz:1};
+  let el=SV9.el; if(!el){ el=SV9.el=v9El('div','','dormindo…'); el.id='svsleep'; document.body.appendChild(el); } el.style.display='flex'; requestAnimationFrame(()=>{ el.style.opacity='1'; }); svZzHud(); }
+V9NET.ev.svzs=e=>{ if(!svCo()||NET.mode!=='client') return; const H=clamp(+e[3]||4,1,12); if(SVZZ.me) svZzDo(H); SVZZ.cool=6; };
+/* convidado: o relógio é do anfitrião (sem isto o dia andava duas vezes e voltava) */
+{ const sf=svSleepFrame; svSleepFrame=function(dt){ const Z=SV9.sleep; if(!(Z&&Z.zz&&NET.mode==='client'&&svCo())) return sf.apply(this,arguments);
+    const h=SVDN.h, d=SVDN.day, was=Z.done; const r=sf.apply(this,arguments); if(!was&&Z.done){ SVDN.h=h; SVDN.day=d; } return r; }; }
+v9On('frame',dt=>{ dt=Math.min(dt||0.016,0.1); if(SVZZ.cool>0) SVZZ.cool-=dt;
+  if(CUR!=='surv'||!NET.mode){ if(SVZZ.me) svZzUp(''); SVZZ.peers.clear(); SVZZ.cnt=[0,0]; SVZZ.cnt0=0; return; }
+  const Z=SVZZ.me;
+  if(Z){ if(Z.slept&&!SV9.sleep){ svZzUp(''); return; }
+    if(P.down||G.state==='dying'){ svZzUp(''); return; }
+    SVZZ.chk-=dt; if(SVZZ.chk<=0&&!Z.slept){ SVZZ.chk=0.5;
+      for(const z of zombies){ if(z.dead) continue; const d=Math.hypot(z.pos.x-P.pos.x,z.pos.z-P.pos.z); if(d<12||(d<30&&!z.svIdle)){ svZzUp('Um zumbi chegou perto: você levantou.'); return; } }
+      if(typeof SVW!=='undefined'&&SVW.wounds&&SVW.wounds.length){ svZzUp('Você está sangrando: trate os ferimentos antes.'); return; } } }
+  if(NET.mode==='host'&&G.state==='playing'){ SVZZ.tick-=dt; if(SVZZ.tick<=0){ SVZZ.tick=0.3;
+      for(const k of Array.from(SVZZ.peers.keys())) if(!NET.players.has(k)&&!Array.from(NET.players.values()).some(rp=>String(rp.peer)===k)) SVZZ.peers.delete(k);
+      const n=svZzCountHost(), t=svZzTotal(); SVZZ.cnt=[n,t];
+      if(SVZZ.me&&!SVZZ.me.slept&&!SV9.sleep&&n>=t&&SVZZ.cool<=0&&SVZZ.me.t>1.2){ const H=svZzHours(); try{ pushEv(['svzs','',H]); }catch(e){} svZzDo(H); SVZZ.peers.clear(); SVZZ.cool=6; } } }
+  svZzHud(); });
+v9On('reset',()=>{ if(SVZZ.me) svZzUp(''); SVZZ.peers.clear(); SVZZ.cnt=[0,0]; });
+CMDS.sv_dormir_junto={d:'sv_dormir_junto · cooperativo: quem está deitado',f:()=>{ cprint(`deitado: ${SVZZ.me?'sim':'não'} · na cama ${SVZZ.cnt[0]}/${SVZZ.cnt[1]} · anfitrião vê: ${Array.from(SVZZ.peers.entries()).map(([k,v])=>k+'='+v).join(', ')||'ninguém'}`,'ok'); }};
+
+/* ---------------- fogo amigo ---------------- */
+const SVFF={on:true,hb:new Map(),msgT:0,hitT:0};
+try{ const v=localStorage.getItem('bdm_sv_ff'); if(v!=null) SVFF.on=v!=='0'; }catch(e){}
+function svFf(){ return svCo()&&SVFF.on; }
+V9HS.get.svff=()=>(NET.mode==='host'&&CUR==='surv')?(SVFF.on?1:2):0;
+V9HS.set.svff=o=>{ if(NET.mode!=='client') return; if(o===1) SVFF.on=true; else if(o===2) SVFF.on=false; };
+/* ferimentos de arma: sangram como os do zumbi (sem infecção) */
+try{ Object.assign(SVWK,{bal:{n:'Ferimento de bala',bleed:0.7},cor:{n:'Corte',bleed:0.45}}); }catch(e){}
+const SVFF_M=new THREE.MeshBasicMaterial({visible:false});
+function svFfBoxes(rp){ let H=SVFF.hb.get(rp);
+  if(!H){ const mk=(geo,part)=>{ const m=new THREE.Mesh(geo,SVFF_M); m.userData.pvp=rp; m.userData.part=part; m.userData.svff=1; m.frustumCulled=false; scene.add(m); return m; };
+    H={head:mk(new THREE.SphereGeometry(0.14,8,6),'head'),body:mk(new THREE.BoxGeometry(0.5,0.62,0.34),'body'),legs:mk(new THREE.BoxGeometry(0.42,0.82,0.3),'legs')}; SVFF.hb.set(rp,H); }
+  const g=rp.g, y=g?g.position.y:0, ry=g?g.rotation.y:0, cr=rp.crouch?0.72:1, x=rp.x, z=rp.z;
+  H.legs.position.set(x,y+0.41*cr,z); H.legs.scale.set(1,cr,1); H.body.position.set(x,y+(0.82+0.31)*cr,z); H.head.position.set(x,y+1.55*cr+(rp.crouch?0.08:0),z);
+  for(const k of ['head','body','legs']){ const m=H[k]; m.rotation.set(0,ry,0); m.updateMatrixWorld(true); }
+  return H; }
+function svFfClean(){ for(const [rp,H] of SVFF.hb){ let live=false; for(const q of NET.players.values()) if(q===rp){ live=true; break; } if(live&&CUR==='surv'&&NET.mode) continue;
+    for(const k of ['head','body','legs']){ scene.remove(H[k]); H[k].geometry.dispose(); } SVFF.hb.delete(rp); } }
+function svFfCan(rp){ return rp&&rp.has&&rp.x!=null&&!rp.down&&rp.g&&rp.g.visible; }
+{ const h0=hitTargets; hitTargets=function(){ const a=h0.apply(this,arguments); if(SVFF.hb.size) try{ svFfClean(); }catch(e){} if(!svFf()||G.state!=='playing') return a;
+    try{ for(const rp of NET.players.values()){ if(!svFfCan(rp)) continue; const H=svFfBoxes(rp); a.push(H.head,H.body,H.legs); } }catch(e){ console.warn('[Bunker] fogo amigo',e); }
+    return a; }; }
+/* quem atira fica sabendo */
+{ const s0=x1SendHit; x1SendHit=function(peer,dmg,part){ if(CUR==='surv'&&NET.mode){ if(!SVFF.on) return; const now=performance.now(); if(now-SVFF.msgT>2500){ SVFF.msgT=now; try{ toast(`Fogo amigo! Você acertou ${nameOf(peer)}${part==='head'?' na cabeça':''}.`,{bad:true}); }catch(e){} } }
+    return s0.apply(this,arguments); }; }
+/* quem leva */
+function svFfHurt(dmg,part,from){ if(!SVFF.on||CUR!=='surv'||G.state!=='playing'||P.down) return;
+  dmg=Math.max(0,+dmg||0)*0.7; if(dmg<=0) return; const before=P.hp; hurtPlayer(dmg,null);
+  if(P.hp<before&&P.hp>0&&!P.down&&typeof SVW!=='undefined'&&part!=='head'&&Math.random()<0.55){ SVW.wounds.push(dmg>=16?'bal':'cor'); try{ svWoundHud(); }catch(e){} }
+  let rp=null; for(const q of NET.players.values()) if(String(q.peer)===String(from)) rp=q;
+  if(rp&&rp.x!=null) try{ svxDmgDir(rp.x,rp.z); }catch(e){}
+  const now=performance.now(); if(now-SVFF.hitT>2200){ SVFF.hitT=now; try{ toast(`Fogo amigo: ${nameOf(from)} te acertou${part==='head'?' na cabeça':''}!`,{bad:true}); }catch(e){} }
+  if(part==='head') try{ v9Flash('#600',0.35,0.5); }catch(e){} }
+{ const xh=x1Hurt; x1Hurt=function(dmg,part,from){ if(CUR==='surv'&&NET.mode) return svFfHurt(dmg,part,from); return xh.apply(this,arguments); }; }
+/* golpe: o amigo na frente, mais perto que qualquer zumbi */
+function svFfMeleeTarget(reach){ const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw); let best=null, bd=reach;
+  for(const rp of NET.players.values()){ if(!svFfCan(rp)) continue; const dx=rp.x-P.pos.x, dz=rp.z-P.pos.z, d=Math.hypot(dx,dz); if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.5){ best=rp; bd=d; } }
+  if(!best) return null; for(const z of zlist()){ if(z.dead||z.predDead||z.state==='rise') continue; const dx=z.pos.x-P.pos.x, dz=z.pos.z-P.pos.z, d=Math.hypot(dx,dz); if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.45) return null; }
+  try{ const o=new THREE.Vector3(P.pos.x,1.2,P.pos.z), dir=new THREE.Vector3(best.x-P.pos.x,0,best.z-P.pos.z).normalize(); if(rayWall(o,dir,bd)<bd-0.25) return null; }catch(e){}
+  return best; }
+{ const s0=svStrike; svStrike=function(){ if(!svFf()||SVH.wOnly) return s0.apply(this,arguments);
+    const M=SVB.melee?SVMEL[SVB.melee.id]:null, reach=M?1.75+M.reach:SVPUNCH.reach, rp=svFfMeleeTarget(reach); if(!rp) return s0.apply(this,arguments);
+    const dmg=M?Math.min(45,55*M.dmg*0.4):5; x1SendHit(rp.peer,dmg,'body'); hitmarker(false,false); shake(M?0.12:0.06);
+    try{ M&&(M===SVMEL.facao||M===SVMEL.machado)?Snd.stab(true):Snd.sample('hit_punch',{vol:M?1:0.8,rate:M?0.75:1})||Snd.stab(false); }catch(e){}
+    if(M&&SVB.melee){ SVB.melee.dur-=1; if(SVB.melee.dur<=0){ const n=M.n; SVB.melee=null; banner(n+' quebrou','Voltou para os punhos','red'); } try{ svHandsHud(); }catch(e){} }
+    return true; }; }
+/* explosão sua: o amigo perto leva o mesmo que você levaria */
+{ const e0=explode; explode=function(p,radius,dmg,src,selfDmg,color,shooter){ const r=e0.apply(this,arguments);
+    if(selfDmg&&!shooter&&svFf()&&p) try{ for(const rp of NET.players.values()){ if(!svFfCan(rp)) continue; const dx=rp.x-p.x, dz=rp.z-p.z, d=Math.hypot(dx,dz); if(d>=3.5) continue;
+        const o=new THREE.Vector3(p.x,(p.y||0)+0.3,p.z), dir=new THREE.Vector3(dx,1.1-o.y,dz), L=dir.length()||1; dir.multiplyScalar(1/L); if(rayWall(o,dir,L)<L-0.3) continue;
+        x1SendHit(rp.peer,Math.round((20+45*(1-d/3.5))/0.7),'body'); } }catch(e){ console.warn('[Bunker] fogo amigo explosão',e); }
+    return r; }; }
+v9On('reset',()=>{ try{ svFfClean(); }catch(e){} });
+CMDS.sv_fogo_amigo={d:'sv_fogo_amigo [0|1] · cooperativo: tiro, golpe e explosão machucam o amigo (o anfitrião decide)',f:a=>{
+  if(a&&a[0]!=null){ if(NET.mode==='client'){ cprint('Só o anfitrião muda o fogo amigo.','err'); return; } SVFF.on=a[0]!=='0'; try{ localStorage.setItem('bdm_sv_ff',SVFF.on?'1':'0'); }catch(e){} }
+  cprint('Fogo amigo: '+(SVFF.on?'LIGADO':'desligado')+` · caixas de acerto: ${SVFF.hb.size}`,'ok'); }};
+
+/* ---- BH_surv_itens2.js ---- */
+/* ================= v9 · SOBREVIVÊNCIA · ITENS NOVOS E MAIS FITA (05/12) =================
+   · lembranças (categoria `enfeite`): só ambientação, não servem para nada (foto de família, medalha, baralho, santinho,
+     disco, dente de ouro, cartão-postal, chaveiro, gibi, bola murcha). Medalha e dente de ouro são raros
+   · tralha para desmontar (categoria `lixo`): rádio de pilha, ventilador, telefone de disco, abajur, secador, extensão,
+     encomenda lacrada, guarda-chuva, cinto, controle remoto, relógio de parede, torradeira, caixinha de música, rolo de fita
+     no fim. Desmontar dá sucata, molas, pilhas, pano e, principalmente, FITA
+   · fita: mais itens que já existiam soltam fita ao desmontar (armas brancas e ferramentas feitas com fita, kit, bandagem,
+     brinquedo, bolsa, silenciador; mochila escolar e cano com fita sempre)
+   · onde aparecem: espalhados pelos móveis das casas, lixeiras, caçambas, porta-malas e corpos (pesos baixos para não
+     diluir o loot útil). Ícones em SVG próprio */
+SVCATC.enfeite=['#c8b07a','✧']; try{ SVCATN.enfeite='Lembrança'; }catch(e){}
+Object.assign(SVIT,{
+  /* lembranças: não fazem nada */
+  foto_familia:{n:'Foto de família',cat:'enfeite',kg:0.02,st:3,d:'Uma família sorrindo na praia. Ninguém sorri assim por aqui faz tempo.'},
+  medalha:{n:'Medalha antiga',cat:'enfeite',kg:0.05,st:3,d:'"Honra ao mérito, 1974." Alguém teve orgulho disso.'},
+  baralho:{n:'Baralho',cat:'enfeite',kg:0.1,st:2,d:'Gasto de tanto truco. Falta o ás de copas.'},
+  santinho:{n:'Santinho',cat:'enfeite',kg:0.01,st:5,d:'No verso, à caneta: "proteja a gente".'},
+  disco_vinil:{n:'Disco de vinil',cat:'enfeite',kg:0.2,st:2,d:'Um LP riscado. A capa sumiu.'},
+  dente_ouro:{n:'Dente de ouro',cat:'enfeite',kg:0.01,st:5,d:'Melhor não perguntar de onde saiu.'},
+  cartao_postal:{n:'Cartão-postal',cat:'enfeite',kg:0.01,st:5,d:'"Saudade de vocês. Volto no feriado." Nunca foi enviado.'},
+  chaveiro:{n:'Chaveiro',cat:'enfeite',kg:0.03,st:5,d:'Um bichinho de pelúcia sem as chaves.'},
+  gibi:{n:'Gibi',cat:'enfeite',kg:0.08,st:3,d:'Rasgado e amarelado. Justo a última página falta.'},
+  bola_murcha:{n:'Bola murcha',cat:'enfeite',kg:0.3,st:1,d:'Uma bola de futebol sem ar. Ainda tem lama da última pelada.'},
+  /* tralha que vale desmontar */
+  radio_velho:{n:'Rádio de pilha quebrado',cat:'lixo',kg:0.6,st:1,d:'Só chia. Por dentro tem mola, sucata e, com sorte, pilhas e fita.'},
+  ventilador:{n:'Ventilador quebrado',cat:'lixo',kg:2.2,st:1,d:'O motor queimou. A grade e a base viram sucata; o fio remendado tem fita.'},
+  telefone:{n:'Telefone de disco',cat:'lixo',kg:0.9,st:1,d:'Sem linha há semanas. Desmontado dá molas e sucata.'},
+  abajur:{n:'Abajur',cat:'lixo',kg:1.1,st:1,d:'A cúpula é pano; o pé é metal; o fio tem fita.'},
+  secador:{n:'Secador de cabelo',cat:'lixo',kg:0.5,st:1,d:'O cabo foi consertado com muita fita isolante.'},
+  extensao:{n:'Extensão elétrica',cat:'lixo',kg:0.4,st:2,d:'Cheia de emendas com fita. Desmontando, a fita sai quase inteira.'},
+  encomenda:{n:'Encomenda lacrada',cat:'lixo',kg:0.6,st:2,d:'Uma caixa toda lacrada com fita. Abrir (desmontar) dá a fita e o que tiver dentro.'},
+  guarda_chuva:{n:'Guarda-chuva quebrado',cat:'lixo',kg:0.45,st:1,d:'Varetas tortas. Pano, sucata e uma mola.'},
+  cinto:{n:'Cinto de couro',cat:'lixo',kg:0.25,st:2,d:'Couro rachado e fivela de metal.'},
+  controle_remoto:{n:'Controle remoto',cat:'lixo',kg:0.12,st:3,d:'De uma TV que não liga mais. Às vezes ainda tem pilha.'},
+  relogio_parede:{n:'Relógio de parede',cat:'lixo',kg:0.8,st:1,d:'Parou às 3h17. O mecanismo tem molas boas.'},
+  torradeira:{n:'Torradeira',cat:'lixo',kg:1.2,st:1,d:'Lata e mola. Muita mola.'},
+  caixa_musica:{n:'Caixinha de música',cat:'lixo',kg:0.3,st:1,d:'A bailarina ainda gira se der corda. Desmontada dá molas finas.'},
+  rolo_fita:{n:'Rolo de fita no fim',cat:'lixo',kg:0.05,st:5,d:'Quase acabando, mas desenrolando com cuidado sai um pedaço bom de fita.'}
+});
+Object.assign(SVDES,{
+  radio_velho:{t:3,out:[['sucata',1,2],['molas',1,1,0.6],['pilhas',1,1,0.4],['fita',1,1,0.6]]},
+  ventilador:{t:4,out:[['sucata',2,3],['molas',1,1,0.7],['fita',1,2,0.7]]},
+  telefone:{t:3,out:[['sucata',1,2],['molas',1,1,0.6],['fita',1,1,0.5]]},
+  abajur:{t:3,out:[['sucata',1,1],['pano',1,1],['fita',1,1,0.6]]},
+  secador:{t:2.5,out:[['sucata',1,2],['fita',1,1,0.75]]},
+  extensao:{t:2,out:[['fita',1,2],['sucata',1,1,0.5]],d:'As emendas de fita isolante saem quase inteiras.'},
+  encomenda:{t:2,out:[['fita',1,2],['lixo',1,1],['pilhas',1,1,0.25],['brinquedo',1,1,0.25],['chocolate',1,1,0.2],['bandagem',1,1,0.15]],d:'Abre a caixa: a fita do lacre e o que estiver dentro.'},
+  guarda_chuva:{t:2.5,out:[['pano',1,1],['sucata',1,1],['molas',1,1,0.5]]},
+  cinto:{t:2,out:[['trapos',1,1],['sucata',1,1,0.6]]},
+  controle_remoto:{t:1.5,out:[['sucata',1,1,0.5],['pilhas',1,1,0.55]]},
+  relogio_parede:{t:3,out:[['molas',1,2],['sucata',1,1],['madeira',1,1,0.4]]},
+  torradeira:{t:3,out:[['sucata',2,2],['molas',1,2,0.7]]},
+  caixa_musica:{t:2.5,out:[['molas',1,2],['madeira',1,1,0.5]]},
+  rolo_fita:{t:1.2,out:[['fita',1,1]]},
+  gibi:{t:1,out:[['lixo',2,2]]},
+  disco_vinil:{t:1,out:[['lixo',1,1]]}
+});
+/* mais fita no que já existia (armas e ferramentas feitas com fita devolvem a fita) */
+{ const addF=(id,a,b,p)=>{ const R=SVDES[id]; if(!R) return; const i=R.out.findIndex(o=>o[0]==='fita'); const e=p==null?['fita',a,b]:['fita',a,b,p]; if(i>=0) R.out[i]=e; else R.out.push(e); };
+  addF('m_escolar',1,1); addF('cano_m',1,1); addF('m_trilha',1,2); addF('m_militar',1,2);
+  addF('brinquedo',1,1,0.25); addF('bolsa',1,1,0.3); addF('kit',1,1,0.5); addF('bandagem',1,1,0.25);
+  addF('faca',1,1,0.5); addF('facao',1,1,0.65); addF('machado',1,1,0.5); addF('martelo',1,1,0.5); addF('marreta',1,1,0.5);
+  addF('taco',1,1,0.3); addF('taco_pregos',1,1,0.3); addF('pe_de_cabra',1,1,0.3);
+  if(SVIT.silenciador&&!SVDES.silenciador) SVDES.silenciador={t:3,out:[['cano',1,1],['lata_vazia',1,2],['fita',1,1]]}; }
+/* raridade */
+{ const r0=svRar; svRar=function(it){ const id=it&&it.id; if(id==='medalha'||id==='dente_ouro') return 'raro'; if(id==='caixa_musica'||id==='encomenda'||id==='rolo_fita') return 'incomum';
+    if(id&&SVIT[id]&&SVIT[id].cat==='enfeite') return 'comum'; return r0.apply(this,arguments); }; }
+/* onde aparecem */
+{ const add=(t,...e)=>{ if(SVLT[t]) SVLT[t].L.push(...e); };
+  add('comoda',['foto_familia',0.8],['baralho',0.5],['chaveiro',0.5],['santinho',0.5],['cinto',0.7]);
+  add('guarda_roupa',['cinto',1],['guarda_chuva',0.7],['foto_familia',0.4],['medalha',0.12],['caixa_musica',0.25]);
+  add('criado',['foto_familia',0.9],['santinho',0.7],['baralho',0.5],['controle_remoto',0.7],['radio_velho',0.4],['dente_ouro',0.04]);
+  add('escrivaninha',['telefone',0.6],['abajur',0.5],['cartao_postal',0.7],['gibi',0.6],['extensao',0.6],['rolo_fita',0.6]);
+  add('estante',['disco_vinil',0.8],['gibi',0.9],['caixa_musica',0.25],['radio_velho',0.4],['cartao_postal',0.5]);
+  add('cristaleira',['medalha',0.2],['caixa_musica',0.35],['foto_familia',0.6],['relogio_parede',0.4]);
+  add('caixa_papelao',['encomenda',1],['extensao',0.7],['disco_vinil',0.5],['gibi',0.5],['rolo_fita',0.6],['abajur',0.35],['relogio_parede',0.3]);
+  add('bau_brinq',['bola_murcha',1.4],['gibi',1.1],['chaveiro',0.6],['caixa_musica',0.35]);
+  add('armario_lav',['secador',0.6],['extensao',0.9],['rolo_fita',0.8],['guarda_chuva',0.5]);
+  add('lixeira',['radio_velho',0.35],['ventilador',0.25],['guarda_chuva',0.5],['bola_murcha',0.3],['rolo_fita',0.35],['torradeira',0.25],['controle_remoto',0.35],['extensao',0.3]);
+  add('lixeira_casa',['controle_remoto',0.4],['rolo_fita',0.4],['cartao_postal',0.3]);
+  add('cacamba_lixo',['ventilador',0.7],['torradeira',0.5],['radio_velho',0.5],['extensao',0.6],['telefone',0.35],['relogio_parede',0.3]);
+  add('porta_malas',['guarda_chuva',0.5],['extensao',0.6],['encomenda',0.6],['rolo_fita',0.6]);
+  add('balcao',['telefone',0.5],['controle_remoto',0.4],['rolo_fita',0.5],['encomenda',0.5]);
+  add('mesa',['baralho',0.7],['telefone',0.35],['abajur',0.4],['extensao',0.4]);
+  add('arquivo',['cartao_postal',0.6],['extensao',0.4],['rolo_fita',0.4]);
+  add('pia_coz',['torradeira',0.5],['rolo_fita',0.5]);
+  add('cadaver',['foto_familia',1],['dente_ouro',0.18],['medalha',0.08],['santinho',0.8],['cinto',0.8],['chaveiro',0.5]);
+  add('caixa_ferr',['rolo_fita',1],['extensao',0.6]); add('bancada',['rolo_fita',0.8],['extensao',0.5]); }
+/* ícones */
+{ const ic=svIcon; svIcon=function(it){ const S0='<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">', E='</svg>', K='stroke="#1a1612" stroke-width="2"'; const g={
+    foto_familia:`<rect x="9" y="11" width="30" height="26" fill="#e8e0cc" ${K}/><rect x="13" y="15" width="22" height="16" fill="#6a9ab8"/><rect x="13" y="25" width="22" height="6" fill="#d8c08a"/><circle cx="19" cy="22" r="2.5" fill="#3a2a20"/><circle cx="25" cy="21" r="2.5" fill="#3a2a20"/><circle cx="30" cy="23" r="2" fill="#3a2a20"/>`,
+    medalha:`<path d="M17 8l7 12 7-12" fill="#2a4a8a" ${K}/><path d="M20 8l4 8 4-8" fill="#c83a2a"/><circle cx="24" cy="30" r="9" fill="#d8a83a" ${K}/><path d="M24 25l1.6 3.4 3.6.4-2.7 2.4.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.4 3.6-.4z" fill="#f4d27a" stroke="#8a6a1a" stroke-width="1"/>`,
+    baralho:`<rect x="12" y="12" width="18" height="25" rx="2" fill="#e8e4dc" ${K} transform="rotate(-10 21 24)"/><rect x="18" y="10" width="18" height="25" rx="2" fill="#f4f0e8" ${K}/><path d="M27 18q-3-3-5 0t5 7q7-4 5-7t-5 0z" fill="#c83a2a"/>`,
+    santinho:`<rect x="14" y="9" width="20" height="30" rx="2" fill="#e8dcc0" ${K}/><path d="M24 14l5 6v13H19V20z" fill="#3a5a9a"/><circle cx="24" cy="18" r="3" fill="#e8c8a0"/><path d="M19 14q5-4 10 0" stroke="#d8a83a" stroke-width="1.5"/>`,
+    disco_vinil:`<circle cx="24" cy="24" r="15" fill="#1e1c1a" ${K}/><circle cx="24" cy="24" r="11" stroke="#3a3632" stroke-width="1"/><circle cx="24" cy="24" r="7" stroke="#3a3632" stroke-width="1"/><circle cx="24" cy="24" r="4.5" fill="#c84a2a"/><circle cx="24" cy="24" r="1" fill="#1a1612"/><path d="M14 18l20 10" stroke="#5a5650" stroke-width="1"/>`,
+    dente_ouro:`<path d="M14 16q0-6 10-6t10 6q0 6-2 12l-2 10q-1 2-3 0l-2-8-2 8q-2 2-3 0l-2-10q-2-6-2-12z" fill="#e0b03a" ${K}/><path d="M18 14q4 2 6-1" stroke="#fff3b0" stroke-width="2"/>`,
+    cartao_postal:`<rect x="7" y="13" width="34" height="22" fill="#f0e8d4" ${K}/><path d="M24 15v18" stroke="#8a8274" stroke-width="1.5"/><path d="M11 19h9M11 23h9M11 27h7M27 25h10M27 29h10" stroke="#5a5448" stroke-width="1.5"/><rect x="31" y="16" width="7" height="6" fill="#c83a2a" stroke="#1a1612" stroke-width="1"/>`,
+    chaveiro:`<circle cx="18" cy="14" r="5" stroke="#9a9a96" stroke-width="2.5"/><path d="M20 18l4 6" stroke="#9a9a96" stroke-width="2"/><circle cx="27" cy="31" r="8" fill="#d88a5a" ${K}/><circle cx="21" cy="25" r="3" fill="#d88a5a" ${K}/><circle cx="33" cy="25" r="3" fill="#d88a5a" ${K}/><circle cx="24.5" cy="30" r="1" fill="#1a1612"/><circle cx="29.5" cy="30" r="1" fill="#1a1612"/>`,
+    gibi:`<path d="M10 10h24l4 4v24H10z" fill="#e8c83a" ${K}/><rect x="14" y="16" width="20" height="12" fill="#3a8ad8"/><path d="M14 16l8 12 6-8 6 8" fill="#c83a2a"/><path d="M14 32h16" stroke="#1a1612" stroke-width="2"/><path d="M34 10v4h4" ${K}/>`,
+    bola_murcha:`<path d="M10 28q0-14 14-14t14 12q0 8-14 9t-14-7z" fill="#e8e4dc" ${K}/><path d="M20 20l4 3 4-3-1-4h-6zM14 28l4 2M34 27l-4 2M24 23v5" stroke="#1a1612" stroke-width="1.5" fill="#2a2622"/>`,
+    radio_velho:`<rect x="8" y="16" width="32" height="20" rx="3" fill="#7a5a3a" ${K}/><path d="M14 16l10-8" stroke="#9a9a96" stroke-width="2"/><circle cx="18" cy="26" r="6" fill="#3a3632" stroke="#1a1612" stroke-width="1.5"/><path d="M14 23h8M14 26h8M14 29h8" stroke="#5a5650" stroke-width="1"/><rect x="27" y="21" width="9" height="4" fill="#e8d8a0"/><circle cx="31" cy="30" r="2" fill="#1a1612"/>`,
+    ventilador:`<circle cx="24" cy="19" r="12" fill="rgba(200,210,215,.25)" stroke="#9a9a96" stroke-width="2"/><path d="M24 19q-8-6-2-9 3 3 2 9zM24 19q8 2 6 8-4-1-6-8zM24 19q-2 8-8 4 2-4 8-4z" fill="#6aa8c8" stroke="#1a1612" stroke-width="1.2"/><circle cx="24" cy="19" r="2" fill="#1a1612"/><path d="M24 31v6M16 40h16" ${K}/>`,
+    telefone:`<path d="M10 22q0-8 14-8t14 8v4H10z" fill="#3a2a22" ${K}/><rect x="12" y="26" width="24" height="12" rx="2" fill="#5a3a2a" ${K}/><circle cx="24" cy="32" r="4.5" fill="#d8d0bc" stroke="#1a1612" stroke-width="1"/><circle cx="24" cy="32" r="1.3" fill="#1a1612"/>`,
+    abajur:`<path d="M15 10h18l5 14H10z" fill="#d8c08a" ${K}/><path d="M24 24v12" stroke="#8a8274" stroke-width="3"/><path d="M16 39h16" stroke="#1a1612" stroke-width="3"/><path d="M28 36q6 2 8-3" stroke="#1a1612" stroke-width="1.5"/><rect x="31" y="31" width="5" height="3" fill="#a8a8a0"/>`,
+    secador:`<path d="M10 14h18q6 0 6 6t-6 6H24l-2 14h-6l1-14h-7z" fill="#d84a8a" ${K}/><circle cx="34" cy="20" r="4" fill="#3a3632"/><path d="M19 40q4 2 10-2" stroke="#1a1612" stroke-width="1.5"/><rect x="17" y="31" width="5" height="3" fill="#a8a8a0"/>`,
+    extensao:`<rect x="8" y="28" width="22" height="10" rx="2" fill="#e8e4dc" ${K}/><circle cx="14" cy="33" r="1.5" fill="#1a1612"/><circle cx="20" cy="33" r="1.5" fill="#1a1612"/><circle cx="26" cy="33" r="1.5" fill="#1a1612"/><path d="M30 33q10 0 8-10t-10-12" stroke="#1a1612" stroke-width="2.5"/><rect x="33" y="19" width="6" height="4" fill="#a8a8a0" transform="rotate(-30 36 21)"/><rect x="28" y="10" width="5" height="4" fill="#a8a8a0"/>`,
+    encomenda:`<path d="M8 18l16-7 16 7v16l-16 7-16-7z" fill="#b8895a" ${K}/><path d="M8 18l16 7 16-7M24 25v16" stroke="#1a1612" stroke-width="1.5"/><path d="M16 14.5l16 7v6" stroke="#c8c8c0" stroke-width="4"/><path d="M12 28l8 3" stroke="#5a3a20" stroke-width="1.5"/>`,
+    guarda_chuva:`<path d="M6 22q2-12 18-12t18 12q-3-3-6 0-3-3-6 0-3-3-6 0-3-3-6 0-3-3-6 0-3-3-6 0z" fill="#2a3a5a" ${K}/><path d="M24 22v14q0 4-4 4t-3-3" stroke="#1a1612" stroke-width="2.2"/><path d="M30 13l4 7" stroke="#9a9a96" stroke-width="1.5"/>`,
+    cinto:`<path d="M6 26q8-8 18-6t18-4" stroke="#1a1612" stroke-width="8"/><path d="M6 26q8-8 18-6t18-4" stroke="#6a4424" stroke-width="5.5"/><rect x="16" y="15" width="9" height="10" rx="1.5" stroke="#c8b070" stroke-width="2.5" transform="rotate(-8 20 20)"/><circle cx="33" cy="18" r="1" fill="#1a1612"/><circle cx="37" cy="17" r="1" fill="#1a1612"/>`,
+    controle_remoto:`<rect x="17" y="7" width="14" height="34" rx="4" fill="#2a2826" ${K}/><circle cx="24" cy="13" r="2" fill="#c83a2a"/><path d="M21 19h2M25 19h2M21 23h2M25 23h2M21 27h2M25 27h2M21 31h2M25 31h2" stroke="#8a8680" stroke-width="2"/>`,
+    relogio_parede:`<circle cx="24" cy="24" r="15" fill="#f0e8d4" stroke="#6a4424" stroke-width="3.5"/><circle cx="24" cy="24" r="15" ${K}/><path d="M24 24l6-3M24 24l-2 8" stroke="#1a1612" stroke-width="2.2"/><path d="M24 11v2M37 24h-2M24 37v-2M11 24h2" stroke="#1a1612" stroke-width="1.5"/>`,
+    torradeira:`<path d="M10 20q0-6 6-6h16q6 0 6 6v16H10z" fill="#b8bcc0" ${K}/><path d="M17 14v-4M28 14v-4" stroke="#d8a85a" stroke-width="4"/><path d="M15 20h8M26 20h8" stroke="#3a3632" stroke-width="2.5"/><rect x="36" y="24" width="4" height="7" fill="#3a3632"/>`,
+    caixa_musica:`<rect x="9" y="22" width="30" height="16" rx="2" fill="#a83a5a" ${K}/><path d="M9 22l4-6h22l4 6" fill="#c84a6a" ${K}/><path d="M24 16v-4" stroke="#1a1612" stroke-width="1.5"/><path d="M24 12l-3 2h6z" fill="#f0d8e0" stroke="#1a1612" stroke-width="1"/><circle cx="24" cy="8" r="2" fill="#f0d8e0"/><path d="M13 30h22" stroke="#e0b03a" stroke-width="1.5"/>`,
+    rolo_fita:`<circle cx="24" cy="24" r="10" fill="#a8a8a0" ${K}/><circle cx="24" cy="24" r="7" fill="#8a8a84"/><circle cx="24" cy="24" r="6" fill="#d8c08a" stroke="#1a1612" stroke-width="1.5"/><path d="M33 28l8 6-3 3-7-6" fill="#a8a8a0" stroke="#1a1612" stroke-width="1.5"/>`
+  }[it&&it.id]; if(g) return S0+g+E; return ic.apply(this,arguments); }; }
+
 /* ---- Z9_surv_dev.js ---- */
 /* ================= v9 · SOBREVIVÊNCIA · COMANDOS DE DESENVOLVEDOR =================
    · na Sobrevivência jogando sozinho (offline), os comandos de trapaça não pedem login de administrador

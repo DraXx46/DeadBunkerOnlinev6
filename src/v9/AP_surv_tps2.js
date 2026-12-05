@@ -437,8 +437,9 @@ function svTpArms(rp,dt,S,R,A){ const parts=rp.parts, J=(k,t,r)=>svTpJ(k,t,dt,r)
   const step=Math.sin(SVTP.ph*2), stepS=Math.sin(SVTP.ph);
   const gb=(lerp(0.012,0.03,trot)*(1-cmbK*0.7)+run*0.03)*mv;
   const off=new THREE.Vector3(-mir*stepS*gb*0.6,-Math.abs(step)*gb+breath*0.004*idle-landS*0.06-airK*0.03*(1-cmbK),0);
-  const sw=S.swap; if(sw>0){ const k=Math.sin(Math.PI*sw); off.y-=0.22*k; off.x+=mir*0.08*k; }
+  const sw=S.swap; if(sw>0&&!(typeof svDwOn==='function'&&svDwOn())){ const k=Math.sin(Math.PI*sw); off.y-=0.22*k; off.x+=mir*0.08*k; }
   pose.p.add(off); { const dG=svTpDG(); if(dG) pose.p.add(dG); }
+  if(typeof svDwPose==='function') svDwPose(pose,mir,cls);   /* BM: guardar/puxar a arma (coldre, costas) */
   /* inércia: ao girar o corpo a arma atrasa um pouco e volta por mola (mais nas armas pesadas) */
   { const yw=S.yaw||0; let yr=SVTP._gyw!=null?svTpWrap(yw-SVTP._gyw)/Math.max(dt,1e-3):0; SVTP._gyw=yw; yr=clamp(yr,-8,8);
     const mass=cls==='heavy'?1.6:cls==='pistol'?0.6:1, lag=svTpM('gyl',yr*0.022*mass*(1-aimW*0.7),dt,9,0.55);

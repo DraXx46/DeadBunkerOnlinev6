@@ -37597,7 +37597,7 @@ CMDS.sv_floresta={cheat:1,d:'sv_floresta [ir|lago] · mata nova do sul: tamanho,
 
 /* ---- BK_surv_horta.js ---- */
 /* ================= v9 · SOBREVIVÊNCIA · HORTA, FORNALHA E COZINHA (05/12) =================
-   · Canteiro (construir → Base, 1 célula na grade, só fora de casa e em terra/grama/mata; dá para andar por cima).
+   · Canteiro (construir → Base, 1 célula na grade, em qualquer lugar; direto na terra/grama/mata ao ar livre cresce ~1,5× mais rápido e colhe mais; dá para andar por cima).
      E no canteiro vazio planta a PRIMEIRA semente da mochila (a ordem da mochila escolhe). Seis culturas em `SVHT_C`:
      abóbora, trigo, milho, tomate, batata (planta a própria batata) e cenoura. Cresce pelas horas do jogo (dormir conta)
      SÓ enquanto está regado: E com água (garrafa, água do rio ou fervida) dá 24 h de água; chuva rega sozinha. Seco por
@@ -37667,6 +37667,9 @@ SVPC.horta={n:'Canteiro',hp:[160],cost:[[['madeira',2],['pregos',2]]],pn:'Cantei
 SVPC.forno={n:'Fornalha',hp:[900],cost:[[['tijolo',6],['sucata',2],['madeira',2]]],pn:'Fornalha de tijolos',gh:[1.3,1.6,1.0],max:0};
 if(!SVIT.tijolo) SVPC.forno.cost=[[['sucata',5],['madeira',3],['pregos',4]]];
 try{ const B=SVBG.find(g=>g.n==='Base'); if(B){ for(const t of ['horta','forno']) if(!B.k.includes(t)) B.k.splice(B.k.length,0,t); } SVBNM.horta='Canteiro'; SVBNM.forno='Fornalha'; }catch(e){}
+/* a lista de espaços da barra (SVBSLOT) precisa ser refeita depois de mexer nos grupos: sem isso o Canteiro e a Fornalha
+   apareciam na aba Base mas não dava para escolher (o índice deles não existia) */
+SVBSLOT.length=0; for(const g of SVBG) SVBSLOT.push(...g.k);
 try{ SVXBI.horta='M3 15h18v5H3z M6 15c0-4 2-6 2-6s2 2 2 6 M14 15c0-5 3-7 3-7s2 3 1 7'; SVXBI.forno='M5 21V8l7-5 7 5v13z M9 21v-6h6v6 M15 3v4'; }catch(e){}
 function svHtMat(col){ let m=SVHT.mats[col]; if(!m){ m=SVHT.mats[col]=svLam({color:col}); } return m; }
 const SVHTG={box:new THREE.BoxGeometry(1,1,1),sph:new THREE.SphereGeometry(1,10,7),cyl:new THREE.CylinderGeometry(1,1,1,8),cone:new THREE.ConeGeometry(1,1,6)};
@@ -37687,26 +37690,33 @@ if(typeof svPcNoBash==='function'){ const nb=svPcNoBash; svPcNoBash=function(p){
 try{ SVFR.types.add('forno'); SVBBF.forno=svFrBuild('forno'); }catch(e){}
 { const fb=svFrBoxes; svFrBoxes=function(p){ const r=fb.apply(this,arguments); if(p&&p.t==='forno'&&SVBM.pieces.includes(p)){ const x=svFrX(p), z=svFrZ(p), ax=p.ax===1, hw=ax?0.62:0.5, hd=ax?0.5:0.62; p.fbox={x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,on:true,svFr:1}; propBoxes.push(p.fbox); } return r; }; }
 /* canteiro: só lá fora, em chão de terra/grama/mata */
-function svHtWhy(gx,gz){ if(!inB(gx,gz)) return 'fora do mapa'; const u=gx-SV.OX; if(u<0||u>=SV.CW||gz>=SV.CH) return 'fora da cidade'; const k=gz*SV.CW+u, g=SV.GK[k];
-  if(indoor[gz*MW+gx]) return 'precisa de sol: dentro de casa não'; if(!(g===SVG.grass||g===SVG.park||g===SVG.forest||g===SVG.dirt)) return 'precisa de terra ou grama'; if(!svCanPlace(gx,gz)) return 'sem espaço aqui'; return ''; }
+/* o canteiro vai em qualquer lugar (vaso de terra trazida); direto na terra/grama, ao ar livre e sem piso construído,
+   a terra é fértil: cresce mais rápido (SVHT_FERT.k nas horas) e colhe mais (SVHT_FERT.q a mais, mais sementes de volta) */
+const SVHT_FERT={k:0.65,q:[1,2],back:0.2};
+function svHtSoil(gx,gz){ if(!inB(gx,gz)) return false; const u=gx-SV.OX; if(u<0||u>=SV.CW||gz>=SV.CH) return false; const g=SV.GK[gz*SV.CW+u];
+  if(indoor[gz*MW+gx]) return false; try{ if(typeof SVBB!=='undefined'&&SVBB.fl&&SVBB.fl.has&&SVBB.fl.has(svCellKey(gx,gz))) return false; }catch(e){}
+  return g===SVG.grass||g===SVG.park||g===SVG.forest||g===SVG.dirt; }
+function svHtFert(p){ return !!(p&&svHtSoil(p.gx,p.gz)); }
+function svHtWhy(gx,gz){ if(!inB(gx,gz)) return 'fora do mapa'; if(!svCanPlace(gx,gz)) return 'sem espaço aqui'; return ''; }
 SVBBF.horta=(A,gh)=>{ const D=SVPC.horta, h=A.hit;
   if(h&&h.kind==='piece'&&h.d<3&&h.p.t!=='horta'){ gh.visible=false; SVBM.act=null; return `Canteiro · mire no chão`; }
   SVBM.act=null; const why=svHtWhy(A.bx,A.bz), ok=!why&&svCostOk(D.cost[0]); gh.visible=true; gh.scale.set(1.8,0.35,1.8); gh.position.set((A.bx+0.5)*S,0.18,(A.bz+0.5)*S); gh.material.color.setHex(ok?0x6aff8a:0xff5a4a);
   if(IN.edges.has('fire')){ if(ok&&svHasTool(['martelo'])){ svCostTake(D.cost[0]); svToolUse(['martelo']); svPlace('horta',A.bx,A.bz,1); } else try{ Snd.ui('deny'); }catch(e){} }
-  return `${D.pn} · ${svCostTxt(D.cost[0])}`+(why?' · '+why:' · plante com E depois'); };
+  const fert=!why&&svHtSoil(A.bx,A.bz); if(ok&&!fert) gh.material.color.setHex(0xe8c84a);
+  return `${D.pn} · ${svCostTxt(D.cost[0])}`+(why?' · '+why:fert?' · terra fértil: cresce mais rápido e rende mais':(indoor[A.bz*MW+A.bx]?' · vaso: cresce no ritmo normal (dentro de casa a chuva não rega)':' · vaso: cresce no ritmo normal (na terra cresce mais rápido)')); };
 /* interação */
 function svHtGive(it){ const n=svBagAdd(Object.assign({},it)); if(n<(it.q||1)){ try{ const p=svPileAt(P.pos.x,P.pos.z); svStackIn(p.items,{id:it.id,q:(it.q||1)-n}); }catch(e){} toast('A mochila está cheia: o resto ficou no chão.',{bad:true}); } }
 function svHtSeedOf(){ for(const it of SVB.items){ if(SVHT_SEED[it.id]) return it; } return null; }
 function svHtWater(){ for(const id of ['agua_suja','agua']) if(svHave(id)>0) return id; return null; }
 function svHtText(p){ const c=p.crop; if(!c){ const s=svHtSeedOf(); return s?`${PRESS} para plantar ${SVHT_C[SVHT_SEED[s.id]].n} (usa a primeira semente da mochila)`:'Canteiro vazio · precisa de sementes'; }
   const C=SVHT_C[c.id]; if(c.dead) return `${C.n} morreu de sede · ${PRESS} para limpar`; if(c.g>=1) return `${PRESS} para colher ${C.n}`;
-  const pct=Math.floor(c.g*100), wet=c.w>0; return `${C.n} · ${pct}% · `+(wet?`regada (${Math.ceil(c.w)} h)`:(svHtWater()?`seca · ${PRESS} para regar`:'seca · precisa de água (garrafa ou água do rio)')); }
+  const pct=Math.floor(c.g*100), wet=c.w>0; return `${C.n} · ${pct}% · `+(svHtFert(p)?'terra fértil · ':'vaso · ')+(wet?`regada (${Math.ceil(c.w)} h)`:(svHtWater()?`seca · ${PRESS} para regar`:'seca · precisa de água (garrafa ou água do rio)')); }
 function svHtUse(p){ const c=p.crop;
   if(!c){ const s=svHtSeedOf(); if(!s){ toast('Sem sementes. Procure na despensa, no mercado ou desmonte a colheita.',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return; }
     const id=SVHT_SEED[s.id]; svTakeMat(s.id,1); p.crop={id,g:0,w:0,dry:0,dead:0}; try{ Snd.sample('dirt_step',{vol:0.5})||Snd.place(); }catch(e){} toast(`Plantou ${SVHT_C[id].n}. Agora regue.`); svHtSync(p); svHtPlants(p); try{ svSkXp(4,'plantar'); }catch(e){} return; }
   if(c.dead){ p.crop=null; svHtSync(p); svHtPlants(p); try{ Snd.place(); }catch(e){} return; }
-  if(c.g>=1){ const C=SVHT_C[c.id], n=C.out[1]+Math.floor(Math.random()*(C.out[2]-C.out[1]+1)); svHtGive({id:C.out[0],q:n}); let msg=`Colheu ${n} ${SVIT[C.out[0]].n.toLowerCase()}`;
-    if(C.back&&Math.random()<C.back){ const q=1+(Math.random()<0.4?1:0); svHtGive({id:C.seed,q}); msg+=` e ${q} ${SVIT[C.seed].n.toLowerCase()}`; }
+  if(c.g>=1){ const C=SVHT_C[c.id], fe=svHtFert(p), n=C.out[1]+Math.floor(Math.random()*(C.out[2]-C.out[1]+1))+(fe?SVHT_FERT.q[0]+Math.floor(Math.random()*(SVHT_FERT.q[1]-SVHT_FERT.q[0]+1)):0); svHtGive({id:C.out[0],q:n}); let msg=`Colheu ${n} ${SVIT[C.out[0]].n.toLowerCase()}`;
+    if(C.back&&Math.random()<Math.min(0.95,C.back+(fe?SVHT_FERT.back:0))){ const q=1+(Math.random()<0.4?1:0); svHtGive({id:C.seed,q}); msg+=` e ${q} ${SVIT[C.seed].n.toLowerCase()}`; }
     p.crop=null; toast(msg+'.'); try{ Snd.puGet(); }catch(e){} try{ svSkXp(10,'colher'); }catch(e){} svHtSync(p); svHtPlants(p); try{ if(SVI.open) svInvDraw(); }catch(e){} return; }
   const w=svHtWater(); if(!w){ toast('Precisa de água: garrafa, água do rio ou fervida.',{bad:true}); try{ Snd.ui('deny'); }catch(e){} return; }
   svTakeMat(w,1); svStackIn(SVB.items,{id:'garrafa_vazia',q:1}); c.w=24; c.dry=0; svHtSync(p); svHtTint(p); toast('Regou o canteiro (24 h).'); try{ Snd.sample('water_pour',{vol:0.6})||Snd.ui('tick'); }catch(e){} }
@@ -37723,7 +37733,7 @@ v9On('frame',dt=>{ if(CUR!=='surv'||G.state!=='playing'||typeof SVDN==='undefine
   let dh=T-SVHT.lastT; if(dh<=0) return; dh=Math.min(dh,24); SVHT.lastT=T; const rain=svHtRain();
   for(const p of SVBM.pieces){ if(p.t!=='horta'||!p.crop) continue; const c=p.crop; if(c.dead) continue; const st0=svHtStage(c);
     if(rain&&!indoor[p.gz*MW+p.gx]){ c.w=24; c.dry=0; }
-    if(c.g<1){ if(c.w>0){ const k=Math.min(dh,c.w); c.g=Math.min(1,c.g+k/SVHT_C[c.id].h); c.w=Math.max(0,c.w-dh); if(dh>k) c.dry+=dh-k; } else { c.dry+=dh; if(c.dry>36){ c.dead=1; } } }
+    if(c.g<1){ if(c.w>0){ const k=Math.min(dh,c.w); c.g=Math.min(1,c.g+k/(SVHT_C[c.id].h*(svHtFert(p)?SVHT_FERT.k:1))); c.w=Math.max(0,c.w-dh); if(dh>k) c.dry+=dh-k; } else { c.dry+=dh; if(c.dry>36){ c.dead=1; } } }
     else { c.w=Math.max(0,c.w-dh); }
     if(svHtStage(c)!==st0||c.dead) svHtPlants(p); }
   SVHT.t-=dt; if(SVHT.t<=0){ SVHT.t=1; for(const p of SVBM.pieces) if(p.t==='horta') svHtTint(p); } });

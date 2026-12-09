@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dead Bunker · Live</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#101114;--card:#1a1c21;--line:#2b2e36;--txt:#e9e9ee;--dim:#9a9caa;--red:#ff2d55;--green:#3ddc84;--gold:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+h1{font-size:18px;margin:0}h1 b{color:var(--red)}h2{font-size:15px;margin:0 0 10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#666;margin-right:6px;vertical-align:middle}.dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}.dot.wait{background:var(--gold)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1400px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+input,select,button,textarea{font:inherit;color:var(--txt);background:#0d0e11;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer;background:#24272f}button:hover{border-color:#555}button.pri{background:var(--red);border-color:var(--red);font-weight:700}button.ok{background:#1f6f45;border-color:#1f6f45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}.small{font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gbtn{text-align:left;padding:8px 10px}.gbtn b{display:block}.gbtn span{font-size:12px;color:var(--dim)}
+.abtn.bem{border-left:3px solid var(--green)}.abtn.mal{border-left:3px solid var(--red)}
+#log{height:520px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0b0c0e;border-radius:8px;padding:8px}
+#log div.erro{color:#ff8a9b}#log div.ok{color:#7dffb2}#log div.presente{color:var(--gold)}#log div.acao{color:#b7c3ff}
+.gift{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#15171b}
+.gift .acts .row{margin-top:6px}.gift input.nomes{flex:1;min-width:200px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button.sel{background:#353a46;border-color:#666}
+textarea{width:100%;height:420px;font:12px ui-monospace,Consolas,monospace}
+.err{color:#ff8a9b}.warn{background:#3a2d12;border:1px solid #6b5420;border-radius:8px;padding:8px 10px;margin-top:8px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Dead Bunker · <b>LIVE</b></h1>
+  <span id="stTik"><span class="dot"></span>TikTok</span>
+  <span id="stJogo"><span class="dot"></span>Jogo</span>
+  <span class="dim small" id="stErr"></span>
+</header>
+<main>
+<div>
+  <div class="card">
+    <h2>1. Conectar na sua live</h2>
+    <div class="row">
+      <input id="usr" placeholder="seu @ do TikTok" style="width:240px">
+      <button class="pri" id="btCon">Conectar</button>
+      <button id="btDes">Desconectar</button>
+      <button id="btTop" title="Zera o top 3 de doadores na tela do jogo">Zerar top 3</button>
+    </div>
+    <p class="dim small">Você precisa estar <b>ao vivo</b>. Se ainda não estiver, o conector tenta de novo a cada 30 s sozinho. O @ fica salvo e conecta sozinho da próxima vez.</p>
+    <div class="warn small" id="avJogo" hidden>O jogo não está conectado. Abra o Dead Bunker (launcher ou navegador) e entre na Sobrevivência. Se você desligou, digite <b>live on</b> no console do jogo.</div>
+  </div>
+  <div class="card">
+    <div class="tabs"><button data-t="sim" class="sel">Simular</button><button data-t="tab">Tabela presente → ação</button><button data-t="json">Avançado (JSON)</button></div>
+    <section id="t-sim">
+      <div class="row" style="margin-bottom:10px">
+        <input id="simQuem" value="Teste" style="width:140px" title="nome que aparece na tela">
+        <label class="dim">quantidade (combo) <input id="simQtd" type="number" min="1" max="99" value="1" style="width:70px"></label>
+      </div>
+      <h2>Presentes da tabela</h2>
+      <div class="grid" id="simGifts"></div>
+      <h2 style="margin-top:14px">Outros</h2>
+      <div class="row">
+        <input id="simNome" placeholder="presente fora da tabela" style="width:200px"><input id="simDia" type="number" min="1" value="50" style="width:90px" title="diamantes por unidade">
+        <button id="simOutro">Mandar (usa a tabela por valor)</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button data-s="curtidas">Curtidas (bate a meta)</button><button data-s="seguir">Seguiu</button><button data-s="compartilhar">Compartilhou</button>
+      </div>
+      <h2 style="margin-top:14px">Ações direto</h2>
+      <div class="grid" id="simActs"></div>
+      <p class="dim small">As ações só acontecem com você jogando na Sobrevivência; pausado elas esperam na fila.</p>
+    </section>
+    <section id="t-tab" hidden>
+      <p class="dim small">Cada presente pode ter vários nomes (o TikTok manda o nome em inglês, ex.: Rose, Finger Heart, Galaxy). <b>Multiplica</b>: o número da ação vezes o combo (5 rosas = 5 zumbis). Presente que não estiver aqui usa a tabela <b>por valor</b> (diamantes).</p>
+      <div id="tabGifts"></div>
+      <button id="addGift">+ presente</button>
+      <h2 style="margin-top:16px">Por valor (presente fora da tabela)</h2>
+      <div id="tabValor"></div>
+      <h2 style="margin-top:16px">Curtidas, seguidas, compartilhamentos e chat</h2>
+      <div id="tabOutros"></div>
+      <div class="row" style="margin-top:12px"><button class="ok" id="salvar">Salvar tabela</button><button id="padrao">Voltar ao padrão</button><span id="salvMsg" class="small"></span></div>
+    </section>
+    <section id="t-json" hidden>
+      <textarea id="json"></textarea>
+      <div class="row" style="margin-top:8px"><button class="ok" id="salvarJson">Salvar JSON</button><span id="jsonMsg" class="small"></span></div>
+    </section>
+  </div>
+</div>
+<div>
+  <div class="card"><h2>O que está acontecendo</h2><div id="log"></div></div>
+  <div class="card small dim">Ações do jogo: <span id="listaAcoes"></span></div>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let EST={}, CFG=null, ACOES=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,b){ const r=await fetch(p,{method:b===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}); const j=await r.json(); if(!r.ok) throw new Error(j.erro||r.status); return j; }
+const ACOES_PADRAO=['zumbis','corredor','brutamonte','horda','cerco','noite','neblina','chuva','tempestade','raio','alarme','lanterna','descarregar','fome','sede','arranhao','tontura','clarao','lento','tremor','curar','municao','suprimentos','limpar','escudo','dia'];
+function nomesAcoes(){ return ACOES.length?ACOES.map(a=>a.k):ACOES_PADRAO; }
+function acaoInfo(k){ return ACOES.find(a=>a.k===k); }
+function linhaLog(e){ const d=document.createElement('div'); d.className=e.tipo; d.textContent=new Date(e.t).toLocaleTimeString('pt-BR')+'  '+e.txt; const L=$('#log'); const fim=L.scrollTop+L.clientHeight>=L.scrollHeight-20; L.appendChild(d); while(L.children.length>300) L.firstChild.remove(); if(fim) L.scrollTop=L.scrollHeight; }
+function estado(e){ EST=e; if(e.acoes&&e.acoes.length){ ACOES=e.acoes; }
+  const t=$('#stTik .dot'); t.className='dot'+(e.conectado?' on':e.conectando?' wait':''); $('#stTik').lastChild.textContent=e.conectado?' TikTok @'+e.usuario:e.conectando?' conectando…':' TikTok desconectado';
+  $('#stJogo .dot').className='dot'+(e.jogos?' on':''); $('#stJogo').lastChild.textContent=e.jogos?' Jogo conectado':' Jogo não conectado';
+  $('#avJogo').hidden=!!e.jogos; $('#stErr').textContent=e.erro||''; $('#listaAcoes').textContent=nomesAcoes().join(', '); desenharSim(); }
+/* ---------- simular ---------- */
+function desenharSim(){ if(!CFG) return; const G=$('#simGifts'); G.innerHTML='';
+  for(const p of CFG.presentes){ const b=document.createElement('button'); b.className='gbtn'; b.innerHTML=`<b>${esc(p.nomes[0])}${p.diamantes?' · '+p.diamantes+'💎':''}</b><span>${p.acoes.map(a=>esc(a.acao)+(a.n!=null?' '+a.n:'')).join(' + ')}${p.multiplica?' (×combo)':''}</span>`;
+    b.onclick=()=>sim({tipo:'presente',nome:p.nomes[0],diamantes:p.diamantes||0}); G.appendChild(b); }
+  const A=$('#simActs'); A.innerHTML=''; for(const k of nomesAcoes()){ const i=acaoInfo(k)||{}; const b=document.createElement('button'); b.className='gbtn abtn '+(i.lado||''); b.title=i.d||''; b.innerHTML=`<b>${esc(i.n||k)}</b><span>${esc(k)}${i.max>1?' · padrão '+i.def:''}</span>`; b.onclick=()=>sim({tipo:'acao',acao:k}); A.appendChild(b); } }
+async function sim(o){ try{ await api('/api/simular',{quem:$('#simQuem').value||'Teste',qtd:+$('#simQtd').value||1,...o}); }catch(e){ linhaLog({t:Date.now(),tipo:'erro',txt:'Simular: '+e.message}); } }
+$('#simOutro').onclick=()=>sim({tipo:'presente',nome:$('#simNome').value||'Presente misterioso',diamantes:+$('#simDia').value||1});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sim({tipo:b.dataset.s}));
+/* ---------- tabela ---------- */
+function selAcao(v){ return `<select class="a">${nomesAcoes().map(k=>`<option ${k===v?'selected':''} value="${k}">${esc((acaoInfo(k)||{}).n||k)} (${k})</option>`).join('')}${nomesAcoes().includes(v)||!v?'':`<option selected value="${esc(v)}">${esc(v)} (?)</option>`}</select>`; }
+function blocoAcoes(acoes){ return `<div class="acts">${acoes.map(a=>`<div class="row act">${selAcao(a.acao)}<input class="n" type="number" min="1" placeholder="n" value="${a.n??''}" style="width:80px" title="quantidade/segundos (vazio = padrão)"><button class="del">✕</button></div>`).join('')}</div><button class="addA small" style="margin-top:6px">+ ação</button>`; }
+function blocoGift(p,i){ return `<div class="gift" data-d="${p.diamantes||''}"><div class="row"><input class="nomes" value="${esc(p.nomes.join(', '))}" title="nomes separados por vírgula"><label class="small"><input type="checkbox" class="mult" ${p.multiplica?'checked':''}> multiplica</label><button class="delG">remover</button></div>${blocoAcoes(p.acoes)}</div>`; }
+function blocoValor(v,i){ return `<div class="gift" data-i="${i}"><div class="row">a partir de <input class="min" type="number" min="1" value="${v.min}" style="width:90px"> 💎<label class="small"><input type="checkbox" class="mult" ${v.multiplica?'checked':''}> multiplica</label><button class="delG">remover</button></div>${blocoAcoes(v.acoes)}</div>`; }
+function desenharTabela(){ if(!CFG) return; $('#tabGifts').innerHTML=CFG.presentes.map(blocoGift).join(''); $('#tabValor').innerHTML=CFG.por_valor.map(blocoValor).join('')+'<button id="addV">+ faixa</button>';
+  const C=CFG.chat||{comandos:{}};
+  $('#tabOutros').innerHTML=`<div class="gift" data-k="curtidas"><div class="row">a cada <input class="cada" type="number" min="10" value="${CFG.curtidas?.a_cada||500}" style="width:90px"> curtidas</div>${blocoAcoes(CFG.curtidas?.acoes||[])}</div>
+   <div class="gift" data-k="seguir"><div class="row">quando alguém segue</div>${blocoAcoes(CFG.seguir?.acoes||[])}</div>
+   <div class="gift" data-k="compartilhar"><div class="row">quando alguém compartilha</div>${blocoAcoes(CFG.compartilhar?.acoes||[])}</div>
+   <div class="gift" data-k="chat"><div class="row"><label><input type="checkbox" class="chatOn" ${C.ligado?'checked':''}> comandos no chat</label> espera por pessoa <input class="eP" type="number" value="${C.espera_por_pessoa_s||60}" style="width:70px">s · geral <input class="eG" type="number" value="${C.espera_geral_s||8}" style="width:70px">s</div>
+   <p class="dim small">Um comando por linha: <code>!comando = ação n, ação</code> (ex.: <code>!zumbi = zumbis 1</code>)</p><textarea class="cmds" style="height:90px">${esc(Object.entries(C.comandos||{}).map(([k,v])=>k+' = '+v.map(a=>a.acao+(a.n!=null?' '+a.n:'')).join(', ')).join('\n'))}</textarea></div>`;
+  ligarTabela(); }
+function lerAcoes(el){ return [...el.querySelectorAll(':scope > .acts > .act')].map(r=>{ const o={acao:r.querySelector('.a').value}; const n=r.querySelector('.n').value; if(n!=='') o.n=+n; return o; }); }
+function lerTabela(){ const c=JSON.parse(JSON.stringify(CFG));
+  c.presentes=[...$('#tabGifts').children].map(g=>({...(g.dataset.d?{diamantes:+g.dataset.d}:{}),nomes:g.querySelector('.nomes').value.split(',').map(s=>s.trim()).filter(Boolean),...(g.querySelector('.mult').checked?{multiplica:true}:{}),acoes:lerAcoes(g)}));
+  c.por_valor=[...$('#tabValor').querySelectorAll('.gift')].map(g=>({min:+g.querySelector('.min').value||1,...(g.querySelector('.mult').checked?{multiplica:true}:{}),acoes:lerAcoes(g)}));
+  const o=k=>$(`#tabOutros [data-k="${k}"]`); c.curtidas={a_cada:+o('curtidas').querySelector('.cada').value||500,acoes:lerAcoes(o('curtidas'))}; c.seguir={acoes:lerAcoes(o('seguir'))}; c.compartilhar={acoes:lerAcoes(o('compartilhar'))};
+  const ch=o('chat'), cm={}; for(const l of ch.querySelector('.cmds').value.split('\n')){ const m=l.match(/^\s*(\S+)\s*=\s*(.+)$/); if(!m) continue; cm[m[1].toLowerCase()]=m[2].split(',').map(s=>s.trim().split(/\s+/)).filter(p=>p[0]).map(p=>p[1]?{acao:p[0],n:+p[1]}:{acao:p[0]}); }
+  c.chat={ligado:ch.querySelector('.chatOn').checked,espera_por_pessoa_s:+ch.querySelector('.eP').value||60,espera_geral_s:+ch.querySelector('.eG').value||8,comandos:cm}; return c; }
+function ligarTabela(){ const T=$('#t-tab');
+  T.querySelectorAll('.del').forEach(b=>b.onclick=()=>b.parentElement.remove());
+  T.querySelectorAll('.addA').forEach(b=>b.onclick=()=>{ const d=document.createElement('div'); d.innerHTML=blocoAcoes([{acao:'zumbis',n:1}]); b.previousElementSibling.appendChild(d.querySelector('.act')); ligarTabela(); });
+  T.querySelectorAll('.delG').forEach(b=>b.onclick=()=>b.closest('.gift').remove());
+  $('#addV').onclick=()=>{ CFG=lerTabela(); CFG.por_valor.push({min:1,acoes:[{acao:'zumbis',n:1}]}); desenharTabela(); }; }
+$('#addGift').onclick=()=>{ CFG=lerTabela(); CFG.presentes.push({nomes:['Nome do presente'],acoes:[{acao:'zumbis',n:1}]}); desenharTabela(); };
+async function salvarCfg(c,msgEl){ try{ await api('/api/config',c); CFG=c; msgEl.className='small'; msgEl.textContent='Salvo ✔'; desenharTabela(); desenharSim(); $('#json').value=JSON.stringify(CFG,null,2); }catch(e){ msgEl.className='small err'; msgEl.textContent='Não salvou: '+e.message; } }
+$('#salvar').onclick=()=>salvarCfg(lerTabela(),$('#salvMsg'));
+$('#padrao').onclick=async()=>{ if(!confirm('Voltar a tabela ao padrão? O que você mudou vai ser perdido.')) return; const r=await api('/api/config/padrao',{}); CFG=r.config; desenharTabela(); desenharSim(); $('#json').value=JSON.stringify(CFG,null,2); };
+$('#salvarJson').onclick=()=>{ let c; try{ c=JSON.parse($('#json').value); }catch(e){ $('#jsonMsg').className='small err'; $('#jsonMsg').textContent='JSON inválido: '+e.message; return; } salvarCfg(c,$('#jsonMsg')); };
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('sel',x===b)); for(const t of ['sim','tab','json']) $('#t-'+t).hidden=t!==b.dataset.t; if(b.dataset.t==='json') $('#json').value=JSON.stringify(CFG,null,2); if(b.dataset.t==='tab') desenharTabela(); });
+/* ---------- conexão ---------- */
+$('#btCon').onclick=()=>api('/api/conectar',{usuario:$('#usr').value}).catch(e=>alert(e.message));
+$('#btDes').onclick=()=>api('/api/desconectar',{});
+$('#btTop').onclick=()=>api('/api/zerar_top',{});
+function ws(){ const w=new WebSocket(`ws://${location.host}/painel`); w.onmessage=m=>{ const o=JSON.parse(m.data); if(o.t==='estado') estado(o); else if(o.t==='log') linhaLog(o.e); else if(o.t==='feito') linhaLog({t:Date.now(),tipo:o.ok?'ok':'erro',txt:(o.ok?'✔ no jogo: ':'✖ não deu no jogo: ')+(o.txt||o.acao)}); };
+  w.onclose=()=>{ $('#stJogo .dot').className='dot'; $('#stTik .dot').className='dot'; $('#stErr').textContent='conector fechado — abra o Iniciar-Live.bat'; setTimeout(ws,2000); }; }
+(async()=>{ const r=await api('/api/estado'); CFG=r.config; $('#usr').value=CFG.usuario||''; for(const e of r.log) linhaLog(e); estado(r); desenharTabela(); ws(); })();
+</script>
+</body>
+</html>

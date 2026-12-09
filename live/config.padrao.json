@@ -1,0 +1,381 @@
+{
+  "usuario": "",
+  "porta": 21213,
+  "grande_a_partir_de": 100,
+  "presentes": [
+    {
+      "nomes": [
+        "Rose",
+        "Rosa"
+      ],
+      "diamantes": 1,
+      "multiplica": true,
+      "acoes": [
+        {
+          "acao": "zumbis",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "TikTok"
+      ],
+      "diamantes": 1,
+      "acoes": [
+        {
+          "acao": "raio"
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "GG"
+      ],
+      "diamantes": 1,
+      "acoes": [
+        {
+          "acao": "alarme"
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Heart Me",
+        "Coração"
+      ],
+      "diamantes": 1,
+      "acoes": [
+        {
+          "acao": "municao"
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Ice Cream Cone",
+        "Casquinha de sorvete",
+        "Sorvete"
+      ],
+      "diamantes": 1,
+      "multiplica": true,
+      "acoes": [
+        {
+          "acao": "sede",
+          "n": 5
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Finger Heart",
+        "Coração com os dedos"
+      ],
+      "diamantes": 5,
+      "multiplica": true,
+      "acoes": [
+        {
+          "acao": "corredor",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Perfume"
+      ],
+      "diamantes": 20,
+      "acoes": [
+        {
+          "acao": "tontura",
+          "n": 12
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Doughnut",
+        "Donut",
+        "Rosquinha"
+      ],
+      "diamantes": 30,
+      "acoes": [
+        {
+          "acao": "fome",
+          "n": 30
+        },
+        {
+          "acao": "lanterna"
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Hand Hearts",
+        "Mãos de coração"
+      ],
+      "diamantes": 100,
+      "acoes": [
+        {
+          "acao": "horda",
+          "n": 15
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Confetti",
+        "Confete"
+      ],
+      "diamantes": 100,
+      "acoes": [
+        {
+          "acao": "clarao",
+          "n": 3
+        },
+        {
+          "acao": "zumbis",
+          "n": 5
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Corgi"
+      ],
+      "diamantes": 299,
+      "acoes": [
+        {
+          "acao": "brutamonte",
+          "n": 2
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Money Gun",
+        "Arma de dinheiro"
+      ],
+      "diamantes": 500,
+      "acoes": [
+        {
+          "acao": "descarregar"
+        },
+        {
+          "acao": "cerco",
+          "n": 16
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Galaxy",
+        "Galáxia"
+      ],
+      "diamantes": 1000,
+      "acoes": [
+        {
+          "acao": "noite"
+        },
+        {
+          "acao": "tempestade"
+        },
+        {
+          "acao": "horda",
+          "n": 40
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Lion",
+        "Leão"
+      ],
+      "diamantes": 29999,
+      "acoes": [
+        {
+          "acao": "noite"
+        },
+        {
+          "acao": "tempestade"
+        },
+        {
+          "acao": "lento",
+          "n": 30
+        },
+        {
+          "acao": "horda",
+          "n": 70
+        }
+      ]
+    },
+    {
+      "nomes": [
+        "Universe",
+        "Universo"
+      ],
+      "diamantes": 44999,
+      "acoes": [
+        {
+          "acao": "noite"
+        },
+        {
+          "acao": "neblina"
+        },
+        {
+          "acao": "brutamonte",
+          "n": 4
+        },
+        {
+          "acao": "horda",
+          "n": 70
+        }
+      ]
+    }
+  ],
+  "por_valor": [
+    {
+      "min": 1,
+      "multiplica": true,
+      "acoes": [
+        {
+          "acao": "zumbis",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "min": 5,
+      "acoes": [
+        {
+          "acao": "corredor",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "min": 10,
+      "acoes": [
+        {
+          "acao": "lanterna"
+        },
+        {
+          "acao": "zumbis",
+          "n": 3
+        }
+      ]
+    },
+    {
+      "min": 20,
+      "acoes": [
+        {
+          "acao": "neblina"
+        },
+        {
+          "acao": "zumbis",
+          "n": 4
+        }
+      ]
+    },
+    {
+      "min": 50,
+      "acoes": [
+        {
+          "acao": "brutamonte",
+          "n": 1
+        },
+        {
+          "acao": "tontura",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "min": 100,
+      "acoes": [
+        {
+          "acao": "horda",
+          "n": 15
+        }
+      ]
+    },
+    {
+      "min": 300,
+      "acoes": [
+        {
+          "acao": "noite"
+        },
+        {
+          "acao": "cerco",
+          "n": 14
+        }
+      ]
+    },
+    {
+      "min": 1000,
+      "acoes": [
+        {
+          "acao": "noite"
+        },
+        {
+          "acao": "tempestade"
+        },
+        {
+          "acao": "horda",
+          "n": 45
+        }
+      ]
+    }
+  ],
+  "curtidas": {
+    "a_cada": 500,
+    "acoes": [
+      {
+        "acao": "zumbis",
+        "n": 2
+      }
+    ]
+  },
+  "seguir": {
+    "acoes": [
+      {
+        "acao": "zumbis",
+        "n": 1
+      }
+    ]
+  },
+  "compartilhar": {
+    "acoes": [
+      {
+        "acao": "raio"
+      },
+      {
+        "acao": "corredor",
+        "n": 1
+      }
+    ]
+  },
+  "chat": {
+    "ligado": false,
+    "espera_por_pessoa_s": 60,
+    "espera_geral_s": 8,
+    "comandos": {
+      "!zumbi": [
+        {
+          "acao": "zumbis",
+          "n": 1
+        }
+      ],
+      "!raio": [
+        {
+          "acao": "raio"
+        }
+      ],
+      "!ajuda": [
+        {
+          "acao": "suprimentos"
+        }
+      ]
+    }
+  }
+}

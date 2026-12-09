@@ -1,0 +1,14 @@
+{
+  "name": "deadbunker-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conector local: lê a live do TikTok e manda presentes, curtidas e seguidas como ações para a Sobrevivência do Dead Bunker",
+  "type": "module",
+  "main": "conector.js",
+  "scripts": { "start": "node conector.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "tiktok-live-connector": "^2.5.0",
+    "ws": "^8.18.3"
+  }
+}

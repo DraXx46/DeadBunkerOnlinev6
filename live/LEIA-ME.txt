@@ -1,0 +1,42 @@
+DEAD BUNKER · LIVE INTERATIVA DO TIKTOK
+=======================================
+
+O que é: quem assiste sua live manda presentes, curte, segue ou compartilha, e isso vira
+coisas acontecendo na Sobrevivência (zumbis, horda, noite, tempestade, lanterna apagando...).
+Tem também ações que ajudam você (curar, munição, suprimentos) para quem quiser ajudar.
+
+PRIMEIRA VEZ
+1. Instale o Node.js 20 ou mais novo: https://nodejs.org/ (botão LTS). Só uma vez.
+2. Dê dois cliques em Iniciar-Live.bat. Na primeira vez ele instala o conector (precisa de internet).
+3. O painel abre no navegador: http://127.0.0.1:21213
+
+EM CADA LIVE
+1. Abra o Iniciar-Live.bat (deixe a janela preta aberta enquanto estiver ao vivo).
+2. Abra o Dead Bunker pelo launcher e entre na Sobrevivência. O jogo se conecta sozinho
+   ao conector (no canto de cima à direita aparece "● LIVE").
+3. Comece a live no TikTok (TikTok LIVE Studio ou OBS) e, no painel, digite seu @ e clique Conectar.
+   Se você ainda não estiver ao vivo ele fica tentando a cada 30 s. O @ fica salvo.
+
+TESTAR SEM LIVE
+No painel, aba "Simular": cada botão manda um presente de mentira para o jogo.
+No console do jogo também dá: live (lista as ações), live horda 30, live corredor 2 ...
+
+MUDAR O QUE CADA PRESENTE FAZ
+No painel, aba "Tabela presente → ação". Salvar grava no arquivo config.json desta pasta.
+- "multiplica": o número da ação vezes o combo (5 rosas = 5 zumbis).
+- Presente que não está na tabela usa a tabela "por valor" (diamantes).
+- Curtidas: a cada N curtidas da live, uma ação.
+- Comandos no chat (ex.: !zumbi) vêm desligados; ligue na tabela se quiser.
+
+COMANDOS DO JOGO (console)
+live            lista as ações
+live <ação> [n] testa uma ação (ex.: live horda 40)
+live info       mostra se o conector e a live estão conectados
+live off / on   desliga / liga o modo live
+live_fila       limpa a fila de ações
+
+OBSERVAÇÕES
+- A leitura da live usa uma biblioteca não oficial (tiktok-live-connector). Se o TikTok mudar
+  algo, pode parar de funcionar até a biblioteca ser atualizada: rode "npm update" nesta pasta.
+- Tudo roda só no seu computador (o conector só escuta em 127.0.0.1).
+- As ações só acontecem com você jogando na Sobrevivência. Pausado, elas esperam na fila.
